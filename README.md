@@ -7,6 +7,7 @@ economia.
 
 ```bash
 python3 construir.py --limpar     # gera publico/
+python3 verificar.py --autoteste  # prova que as redes têm dentes
 python3 verificar.py              # as redes
 python3 verificar.py --publicar   # + as travas de publicação
 python3 -m http.server 8099 --directory publico   # ver no navegador

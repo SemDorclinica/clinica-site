@@ -1,6 +1,6 @@
 slug: especialidades
-titulo: Especialidades atendidas em Macaé | Clínica SemDor
-descricao: As especialidades médicas atendidas na Clínica SemDor, em Macaé/RJ, e quando cada uma entra no acompanhamento de quem trata dor crônica.
+titulo: Especialidades e serviços em Macaé | Clínica SemDor
+descricao: As especialidades médicas e os serviços da Clínica SemDor, em Macaé/RJ, e quando cada um entra no acompanhamento de quem trata dor crônica.
 tipo: institucional
 menu:
 ordem: 5
@@ -9,54 +9,79 @@ prioridade: 0.8
 <section>
   <div class="faixa">
     <p class="chapeu">Atendimento</p>
-    <h1>Especialidades</h1>
+    <h1>Especialidades e serviços</h1>
     <p class="lede">
       Quem trata dor crônica costuma precisar de mais de uma frente ao mesmo
-      tempo. As consultas abaixo existem para isso — e são coordenadas, para você
-      não repetir a mesma história em cada porta.
+      tempo. O que está abaixo existe para isso — e é coordenado, para você não
+      repetir a mesma história em cada porta.
     </p>
 
-    <div class="aviso aviso-atencao">
-      <p>
-        <strong>[[PENDENTE: lista assinada das especialidades atendidas hoje]]</strong> —
-        a lista abaixo é a que consta no sistema da clínica. O site anterior
-        anunciava quatro áreas que não constam em lugar nenhum. Anunciar serviço
-        não prestado é publicidade enganosa; anunciar especialidade sem RQE é
-        infração ao CFM.
-      </p>
-    </div>
+    <h2 class="secao-titulo">Especialidades médicas</h2>
+    <p>
+      Consultas com médico, indicadas conforme a avaliação. A responsabilidade
+      técnica está no rodapé de cada página clínica, com o registro no CRM.
+    </p>
 
     <div class="areas">
-      <article class="area">
-        <h3><a href="/clinica-da-dor/">Clínica da Dor</a></h3>
-        <div><p>Avaliação e condução do quadro doloroso persistente.</p></div>
-      </article>
-      <article class="area">
-        <h3><a href="/acupuntura-medica/">Acupuntura</a></h3>
-        <div><p>Acupuntura e eletroacupuntura aplicadas por médico, com cobertura de convênio.</p></div>
-      </article>
-      <article class="area">
-        <h3>Psiquiatria</h3>
-        <div>
-          <p>Acompanhamento em saúde mental, frequentemente necessário quando a dor
-             já alterou sono, humor e rotina.</p>
+{{ especialidades }}
+    </div>
+  </div>
+</section>
+
+<section class="calma">
+  <div class="faixa">
+    <h2 class="secao-titulo">Outros serviços da clínica</h2>
+    <p>
+      Estes não são especialidades médicas: são prestados por profissionais de
+      outras áreas da saúde, cada um com registro no conselho da própria
+      profissão, e entram no plano de tratamento quando a avaliação indica.
+    </p>
+
+    <div class="areas">
+{{ servicos }}
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="faixa">
+    <p class="chapeu">Perguntas frequentes</p>
+    <h2 class="secao-titulo">O que perguntam antes de escolher</h2>
+
+    <div class="perguntas">
+      <details>
+        <summary>Preciso passar pelo médico antes de fazer fisioterapia ou psicologia?</summary>
+        <div class="resposta">
+          <p>
+            Na clínica, a avaliação médica é o que define o plano de tratamento e
+            como as frentes se combinam. Se você já vem acompanhado em outro
+            lugar, traga os relatórios: eles encurtam a avaliação.
+          </p>
         </div>
-      </article>
-      <article class="area">
-        <h3>Geriatria</h3>
-        <div>
-          <p>Atenção à pessoa idosa, com foco em autonomia, revisão de medicamentos
-             e prevenção de quedas.</p>
+      </details>
+
+      <details>
+        <summary>A terapia infusional serve para qualquer pessoa?</summary>
+        <div class="resposta">
+          <p>
+            Não. A infusão é feita sempre sob prescrição médica, com indicação
+            individual definida na consulta. Não há pacote pronto nem indicação
+            por conta própria, e a sala tem acompanhamento de enfermagem do
+            início ao fim, com registro do que foi administrado.
+          </p>
         </div>
-      </article>
-      <article class="area">
-        <h3>Endocrinologia</h3>
-        <div><p>Diagnóstico e acompanhamento de condições hormonais e metabólicas.</p></div>
-      </article>
-      <article class="area">
-        <h3>Ginecologia</h3>
-        <div><p>Acompanhamento da saúde da mulher.</p></div>
-      </article>
+      </details>
+
+      <details>
+        <summary>Tudo isso é atendido pelo convênio?</summary>
+        <div class="resposta">
+          <p>
+            A cobertura depende do seu plano e do procedimento. A
+            <a href="/convenios/">página de convênios</a> lista os planos
+            atendidos, e a recepção confirma a cobertura antes de você marcar.
+          </p>
+        </div>
+      </details>
     </div>
   </div>
 </section>

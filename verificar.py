@@ -3,6 +3,7 @@
 
     python3 verificar.py              → confere o que está em publico/
     python3 verificar.py --publicar   → acrescenta as travas de PUBLICAÇÃO
+    python3 verificar.py --autoteste  → prova que as checagens têm dentes
 
 No espírito de `tools/verificar-suite.py` do sistema: cada checagem existe
 porque um defeito real passou por ali. A de número 3 é a mais importante deste
@@ -19,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import unicodedata
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -161,6 +163,78 @@ TEXTO_DE_EXEMPLO = re.compile(
 )
 
 
+# Checagem 15 — operadora nomeada e não atendida.
+#
+# Nasce do defeito real: o site anterior anunciava BRADESCO e SULAMÉRICA, e a
+# lista que a cliente assinou em 11/09/2026 não tem Bradesco. Convênio publicado
+# que a clínica não atende traz o paciente para uma recusa no balcão, e ele não
+# volta — é a checagem 10 (NAP) aplicada à lista de planos.
+#
+# ⚠️ A lista é de nomes INEQUÍVOCOS. Ficaram DE FORA de propósito "Assim",
+#    "Vale" e "Unimed Vale" — são palavras comuns do português, e checagem que
+#    grita em prosa legítima é checagem que alguém desliga. Ruído medido antes
+#    de ligar: ZERO ocorrências no site construído.
+OPERADORAS_CONHECIDAS = [
+    "Bradesco", "SulAmérica", "Amil", "Unimed", "Petrobras", "Hapvida",
+    "NotreDame", "Intermédica", "Porto Seguro", "Golden Cross", "Care Plus",
+    "Omint", "Mediservice", "Cassi", "Geap", "Capesesp", "Ameplan",
+    "Prevent Senior", "Allianz", "Sompo",
+]
+
+
+def _sem_acento(texto: str) -> str:
+    forma = unicodedata.normalize("NFKD", texto.lower())
+    return "".join(ch for ch in forma if not unicodedata.combining(ch))
+
+
+def _chave(texto: str) -> str:
+    """Nome de marca reduzido à comparação: sem acento, sem espaço, minúsculo.
+
+    "Sulamérica", "Sul América" e "SulAmérica" são a mesma operadora escrita por
+    três pessoas diferentes. Serve para comparar UM NOME com OUTRO — nunca para
+    procurar dentro de um texto (ver `_padrao`).
+    """
+    return re.sub(r"[^a-z0-9]", "", _sem_acento(texto))
+
+
+def _padrao(marca: str) -> re.Pattern:
+    """A marca como ela aparece DENTRO de um texto, com fronteira de palavra.
+
+    ⚠️ Procurar a chave colada dentro do texto colado é o que faz uma checagem
+    nascer com ruído latente: `_chave("Amil")` está dentro de
+    `_chave("família")`, e hoje isso só não acusa porque a Amil é atendida. No
+    dia em que ela saísse da lista, toda página que escrevesse "família" viraria
+    erro — e checagem que grita em prosa legítima é checagem que alguém desliga.
+    A fronteira resolve, e o `\s*` entre as palavras mantém "Sul América",
+    "SulAmérica" e "sul america" como a mesma coisa.
+    """
+    palavras = re.findall(r"[A-ZÀ-Ý]?[a-zà-ÿ0-9]+", marca)
+    return re.compile(r"\b" + r"\s*".join(_sem_acento(w) for w in palavras) + r"\b")
+
+
+def operadoras_permitidas() -> set[str]:
+    """O que `dados/clinica.py` autoriza, já normalizado.
+
+    "Petrobras (AMS)" libera as duas formas: o parêntese é o nome pelo qual o
+    paciente procura, e ele aparece sozinho em prosa.
+    """
+    permitidas = set()
+    for nome in c.operadoras():
+        permitidas.add(_chave(nome))
+        for pedaco in re.split(r"[()]", nome):
+            if pedaco.strip():
+                permitidas.add(_chave(pedaco))
+    return permitidas
+
+
+def operadoras_indevidas(bruto: str) -> list[str]:
+    """As marcas que a página nomeia e `dados.CONVENIOS` não autoriza."""
+    permitidas = operadoras_permitidas()
+    texto = _sem_acento(bruto)
+    return [m for m in OPERADORAS_CONHECIDAS
+            if _chave(m) not in permitidas and _padrao(m).search(texto)]
+
+
 def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: bool) -> None:
     L, bruto = ler(arquivo)
 
@@ -258,6 +332,12 @@ def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: boo
         erro(rel, "14. sem <main>")
     if 'aria-label="Principal"' not in bruto:
         erro(rel, "14. <nav> principal sem aria-label")
+
+    # 15 — operadora nomeada que a clínica não atende
+    for marca in operadoras_indevidas(bruto):
+        erro(rel, f"15. ⛔ nomeia {marca!r}, que não está em dados.CONVENIOS — "
+                  "convênio publicado e não atendido traz o paciente para uma "
+                  "recusa no balcão")
 
     # Publicação: as pendências são CONTADAS, não listadas uma a uma. Trezentas
     # linhas repetindo o mesmo endereço que falta não é relatório — é ruído, e
@@ -377,7 +457,56 @@ def checar_conjunto(publicando: bool) -> None:
                 "estatico/fontes", f"fonte ausente: {fonte} (rode estatico/fontes/baixar.sh)")
 
 
+def autoteste() -> int:
+    """Prova que as checagens têm dentes — e que não mordem o que está certo.
+
+    Chama as MESMAS funções da varredura, nunca uma cópia da regra: autoteste
+    que reimplementa a lógica fica verde exatamente quando a checagem quebra,
+    porque a cópia dentro dele não quebra junto.
+    """
+    falhas = []
+
+    # 15, o caso REAL: o Bradesco que o site anterior anunciava e que a lista
+    # assinada pela cliente não tem.
+    if "Bradesco" not in operadoras_indevidas("<p>Atendemos Bradesco e Amil.</p>"):
+        falhas.append("15 não acusou 'Bradesco' — a checagem nasceu cega")
+
+    # 15, legítimo: exatamente o que está em dados.CONVENIOS.
+    achado = operadoras_indevidas(
+        "<p>Atendemos Unimed, SulAmérica, Petrobras (AMS), Amil e particular.</p>")
+    if achado:
+        falhas.append(f"15 acusou o que está autorizado: {achado}")
+
+    # 15, legítimo: a mesma marca escrita como o paciente escreve — sem acento
+    # e com espaço. Comparar texto cru deixaria passar a divergência.
+    if operadoras_indevidas("<p>Sul America, Petrobras e Unimed.</p>"):
+        falhas.append("15 não normalizou acento e espaço")
+
+    # 15, legítimo: prosa com as palavras comuns que a lista EXCLUI de
+    # propósito. É aqui que uma lista descuidada vira ruído.
+    if operadoras_indevidas("<p>Assim que a recepção conferir, avisamos. "
+                            "Vale trazer a carteirinha.</p>"):
+        falhas.append("15 acusou palavra comum do português")
+
+    # 15, a FRONTEIRA: "amil" está dentro de "família", e "cassi" dentro de
+    # "cassino". Sem fronteira de palavra a checagem nasce com ruído que só
+    # aparece no dia em que a marca sair de dados.CONVENIOS — e aí ninguém
+    # ligaria o defeito à causa. Medido com uma marca que NÃO é atendida.
+    if operadoras_indevidas("<p>Traga um familiar. A sala tem cassino? Não.</p>"):
+        falhas.append("15 casou marca no meio de palavra — falta fronteira")
+
+    for f in falhas:
+        print(f"  ERRO   autoteste: {f}")
+    if falhas:
+        print(f"\n✗ {len(falhas)} autoteste(s) reprovado(s).")
+        return 1
+    print("✓ autoteste: 5 caso(s), todos certos.")
+    return 0
+
+
 def main() -> int:
+    if "--autoteste" in sys.argv:
+        return autoteste()
     publicando = "--publicar" in sys.argv
     checar_conjunto(publicando)
 

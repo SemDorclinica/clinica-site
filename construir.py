@@ -175,6 +175,68 @@ def telefone_link() -> str:
     return str(c.TELEFONE["e164"]).replace(" ", "")
 
 
+def _area(nome: str, resumo: str, pagina: str = "") -> str:
+    """Uma linha da lista de duas colunas (nome | o que é).
+
+    A mesma `.area` que a página de especialidades já usava — antes de desenhar
+    lista, procure a irmã dela. Duas listas da mesma suíte com caras diferentes
+    fazem o leitor procurar a diferença que não existe.
+    """
+    # O caminho passa por T() como todo o resto: a regra do arquivo é "todo
+    # texto que vem de dados/ escapa", e regra com exceção é regra que a
+    # próxima linha esquece.
+    titulo = f'<a href="{T(pagina)}">{T(nome)}</a>' if pagina else T(nome)
+    return (f'      <article class="area">\n'
+            f'        <h3>{titulo}</h3>\n'
+            f'        <div><p>{T(resumo)}</p></div>\n'
+            f'      </article>')
+
+
+def blocos_especialidades() -> str:
+    return "\n".join(_area(e["nome"], e["resumo"], e["pagina"]) for e in c.ESPECIALIDADES)
+
+
+def blocos_servicos() -> str:
+    # O conselho de cada um NÃO sai por linha: dois dos quatro diriam "CREFITO",
+    # e crachá igual em quase toda linha não distingue nada. Quem responde por
+    # cada serviço é assunto do texto da seção, uma vez.
+    return "\n".join(_area(s["nome"], s["resumo"]) for s in c.SERVICOS)
+
+
+def lista_convenios() -> str:
+    """Os planos, num lugar só.
+
+    A lista aparece na página de convênios e no início. Escrita à mão nos dois,
+    divergiria na primeira mudança de contrato — e o paciente leria um plano no
+    início e não o acharia na página que existe para responder isso. É o
+    argumento do NAP aplicado à lista de convênios, e a checagem 15 o cobra.
+    """
+    linhas = []
+    for plano in c.CONVENIOS:
+        nota = (f' <span class="nota">{T(plano["observacao"])}</span>'
+                if plano["observacao"] else "")
+        linhas.append(f'      <li><span class="plano">{T(plano["nome"])}</span>{nota}</li>')
+    return '    <ul class="planos lista-limpa">\n' + "\n".join(linhas) + "\n    </ul>"
+
+
+def frase_convenios() -> str:
+    """Os mesmos planos, no meio de uma frase.
+
+    A home cita os convênios em prosa e a página de convênios os lista. Escrever
+    a prosa à mão seria a SEGUNDA definição da lista — e a que ficaria para trás
+    no dia em que um contrato mudasse, deixando a home anunciando um plano que a
+    página ao lado não tem. As duas saem daqui.
+
+    "Particular" entra em minúscula: não é marca, é forma de pagar, e com
+    maiúscula no meio da frase ele se lê como o nome de mais uma operadora.
+    """
+    nomes = [p["nome"] if p["nome"] != "Particular" else "particular"
+             for p in c.CONVENIOS]
+    if len(nomes) == 1:
+        return nomes[0]
+    return ", ".join(nomes[:-1]) + " e " + nomes[-1]
+
+
 def assinatura_medica() -> str:
     """A linha que a Resolução CFM 2.336/2023 torna obrigatória.
 
@@ -234,7 +296,15 @@ def jsonld_clinica() -> dict:
         },
         "telephone": str(c.TELEFONE["e164"]),
         "email": str(c.EMAIL),
-        "medicalSpecialty": c.ESPECIALIDADES_NO_SISTEMA,
+        # ⚠️ `medicalSpecialty` leva SÓ as especialidades médicas. Fisioterapia,
+        # psicologia e reabilitação são profissões próprias, com conselho
+        # próprio: declará-las como especialidade da clínica é afirmar, para o
+        # buscador, um registro que elas não têm — a mesma regra da CFM
+        # 2.336/2023 que divide a página em duas seções.
+        "medicalSpecialty": [e["nome"] for e in c.ESPECIALIDADES],
+        "availableService": [
+            {"@type": "MedicalTherapy", "name": s["nome"]} for s in c.SERVICOS
+        ],
         "areaServed": {"@type": "City", "name": "Macaé"},
     }
     if c.ENDERECO["latitude"] and c.ENDERECO["longitude"]:
@@ -253,7 +323,11 @@ def jsonld_medico() -> dict:
         "@type": "Physician",
         "@id": f"{c.BASE}/#medico",
         "name": str(m["nome"]),
-        "medicalSpecialty": c.ESPECIALIDADES_NO_SISTEMA,
+        # A especialidade AQUI é a DELE, não a da clínica — e ela ainda não foi
+        # confirmada. A propriedade fica de fora enquanto isso: JSON-LD é lido
+        # por máquina, e um marcador de pendência ali seria afirmar ao buscador
+        # um texto que não é especialidade nenhuma. Quem segura a publicação é o
+        # marcador na PÁGINA do médico, que é onde uma pessoa o lê.
         "worksFor": {"@id": f"{c.BASE}/#clinica"},
         "identifier": {"@type": "PropertyValue", "name": "CRM", "value": str(m["crm"])},
     }
@@ -328,6 +402,10 @@ def construir(limpar: bool = False) -> int:
         "medico_crm": T(c.MEDICO["crm"]),
         "medico_rqe": T(c.MEDICO["rqe"]),
         "assinatura_medica": assinatura_medica(),
+        "convenios": lista_convenios(),
+        "convenios_frase": T(frase_convenios()),
+        "especialidades": blocos_especialidades(),
+        "servicos": blocos_servicos(),
         "ano": str(date.today().year),
     }
 

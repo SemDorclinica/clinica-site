@@ -49,29 +49,48 @@ existe no sistema** — o único "Gustavo" lá é nome de fixture de teste.
 | Dois parágrafos sobre a prática | Escritos com o médico. Texto genérico não serve a ninguém |
 | **Quem é o Diretor Técnico Médico** | É quem responde pelo site perante o conselho |
 
-## 4. O que a clínica faz — o item mais sério
+## 4. O que a clínica faz — ✅ RESPONDIDO em 11/09/2026
 
-⚠️ **O site anterior anunciava serviços que não existem no sistema da clínica.**
+A cliente confirmou, por escrito: **presta todos os serviços listados**, e
+atende **Unimed, SulAmérica, Petrobras (AMS), Amil e particular**.
 
-| Anunciado antes | No sistema |
-|---|---|
-| Acupuntura, Clínica da Dor, BSV, Psiquiatria, Endocrinologia, Geriatria, Ginecologia | ✅ Existem |
-| **Fisioterapia** | ⚠️ Não é especialidade; existe só como perfil de usuário |
-| **Psicologia** | ❌ Zero ocorrências no repositório inteiro |
-| **Soroterapia** | ❌ Zero ocorrências. Existe "sala de infusão", que é outra coisa |
-| **Reabilitação Cardiopulmonar** | ❌ Zero ocorrências |
+Está em `dados/clinica.py` (`ESPECIALIDADES`, `SERVICOS`, `CONVENIOS`), e daí
+sai para as páginas — a lista existe num lugar só.
 
-E os convênios: o site antigo listava **Sulamérica** e **Bradesco**, e nenhum
-dos dois está no sistema, que semeia Unimed Costa do Sol (Padrão), Unimed Costa
-do Sol Intercâmbio, Amil e Petrobras.
+⚠️ **BRADESCO SAIU.** O site anterior o anunciava e ele não está na lista da
+cliente. A **checagem 15** passou a recusar qualquer página que nomeie operadora
+fora de `dados.CONVENIOS`, justamente para ele não voltar por descuido.
 
-O catálogo do sistema é aberto — a clínica pode oferecer e não ter cadastrado.
-Mas **a lista publicada tem de ser a lista real**: anunciar serviço não prestado
-traz o paciente para uma recusa no balcão, e é publicidade enganosa (CDC art.
-37) antes de ser problema de conselho.
+### O que a resposta abriu, e ainda falta
 
-**Precisa:** lista assinada de especialidades (com o RQE de cada uma) e de
-convênios.
+**(a) Quatro serviços não são especialidades médicas.** A Resolução CFM
+2.336/2023 só permite anunciar como *especialidade* o que tem **RQE**. Por isso
+a página saiu em duas seções, e falta o **responsável e o registro no conselho**
+de cada um:
+
+| Serviço | Conselho | Falta |
+|---|---|---|
+| Fisioterapia | CREFITO | nome e registro do responsável |
+| Psicologia | CRP | nome e registro do responsável |
+| Reabilitação cardiopulmonar | conforme quem conduz | nome e registro do responsável |
+| Terapia infusional (soroterapia) | CRM prescreve, COREN executa | quem prescreve e quem responde pela sala |
+
+**Não bloqueia a publicação** — a lista publicada já é verdadeira. Nomear o
+profissional é melhoria (e é o que o Google cobra como autoridade em saúde),
+não requisito de veracidade.
+
+**(b) A redação da terapia infusional precisa do aval do Diretor Técnico.** A
+2.336/2023 proíbe **prometer resultado** e **divulgar método não reconhecido**:
+"soro da imunidade", "soro da disposição" e lista de benefícios caem ali. O
+texto que está no site descreve o que a clínica faz e o que o sistema comprova
+— infusão **sob prescrição**, com indicação individual e acompanhamento de
+enfermagem — **sem lista de benefícios**. É a mesma forma da página do BSV, que
+carrega a frase do TCLE do advogado. Está em §6, com as demais aprovações.
+
+**(c) Confirmar a Unimed.** O site escreve "Unimed · Costa do Sol e
+intercâmbio", e o FAQ responde a pergunta de quem veio de fora com o plano da
+cidade de origem — pergunta real numa cidade de petróleo. O sistema semeia as
+duas linhas; confirmar que o intercâmbio é de fato atendido.
 
 ## 5. Fotografia
 
@@ -93,6 +112,7 @@ Banco de imagens com estetoscópio é reconhecível e não constrói confiança.
 | **Nome e e-mail do Encarregado (DPO)** | Clínica — LGPD art. 41, §1º |
 | Procedimento de resposta a incidente | Clínica, com nosso apoio |
 | **Aprovação do conteúdo clínico** | Diretor Técnico Médico, por escrito |
+| **Aval da redação da terapia infusional** | Diretor Técnico — ver §4 (b). É o texto de maior risco do site perante a CFM 2.336/2023 |
 
 ## 7. Identidade visual
 
@@ -102,6 +122,16 @@ Banco de imagens com estetoscópio é reconhecível e não constrói confiança.
 
 ## 8. Infraestrutura (nossa, não da cliente)
 
+- [ ] **Cadastrar a SULAMÉRICA no sistema** — Configurações → Convênios, no
+      Gerente. A migration semeia só Unimed Costa do Sol (Padrão), Unimed Costa
+      do Sol Intercâmbio, Amil e Petrobras; **SulAmérica não está lá**. Sem o
+      `ConvenioCadastro`, o paciente é atendido e a guia não nasce certa: o
+      lançamento cai na recusa da parcela 92 ou a ficha fica em "a definir", e o
+      lote TISS sai com o registro ANS global.
+      ⚠️ **Clicar em "Adicionar".** Renomear a linha "Personalizado" foi o gesto
+      que fez oito pacientes da Sul América faturarem como "Porto Saúde"
+      (parcela 68) — o nome de uma operadora de verdade na guia de outra.
+      Preencher também o **formato do número da guia** e o **registro ANS**.
 - [ ] Levantar onde o DNS está hoje e para onde o domínio aponta — `infra/dns.md` §1
 - [ ] **Cifrar os backups do prontuário** — `infra/deploy-na-vps.md` §1. Bloqueante
 - [ ] Baixar as fontes — `estatico/fontes/baixar.sh`

@@ -37,6 +37,13 @@ jobs:
       - name: Construir
         run: python3 construir.py --limpar
 
+      # ANTES de medir o site: medir a régua. Checagem que nasce cega responde
+      # "está limpo" sobre um site que não está, e é o pior desfecho possível
+      # de uma rede — pior do que não a ter, porque ela dá a impressão de
+      # cobertura. O autoteste chama as mesmas funções da varredura.
+      - name: Autoteste das checagens
+        run: python3 verificar.py --autoteste
+
       - name: Verificar
         run: python3 verificar.py
 
@@ -99,7 +106,7 @@ jobs:
       - name: Por que não publicou
         if: steps.portao.outcome == 'failure'
         run: |
-          echo "::notice title=Site não publicado::Há dado que a cliente ainda não confirmou. A lista está em docs/pendencias.md; o branco \`publicado\` segue no commit anterior."
+          echo "::notice title=Site não publicado::Há dado que a cliente ainda não confirmou. A lista está em docs/pendencias.md; o branch \`publicado\` segue no commit anterior."
 
       # Escreve o resultado no branch `publicado`. A VPS BUSCA esse branch —
       # nada aqui tem credencial de escrita na máquina do prontuário, e é essa

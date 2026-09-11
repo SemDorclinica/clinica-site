@@ -142,21 +142,96 @@ DIRETOR_TECNICO = Pendente("quem responde pelo material publicado (CFM 2.336/202
 # ─────────────────────────────────────────────────────────────────────────────
 # O QUE A CLÍNICA FAZ
 #
-# ⚠️ As seis abaixo são as que o sistema SEMEIA (migration
-# 20260721120000_ModalidadesEspecialidadesDinamicas). O catálogo é aberto: a
-# clínica pode oferecer mais e não ter cadastrado. O site antigo anunciava
-# Fisioterapia, Psicologia, Soroterapia e Reabilitação Cardiopulmonar —
-# nenhuma existe no sistema, e as três últimas não aparecem uma única vez em
-# todo o repositório. Anunciar serviço não prestado é publicidade enganosa
-# (CDC art. 37) antes de ser problema de conselho.
+# ✅ Confirmado pela cliente em 11/09/2026, por escrito.
+#
+# ⚠️ ESPECIALIDADE e SERVIÇO são coisas diferentes aqui, e a diferença é a
+#    Resolução CFM 2.336/2023: só se anuncia como ESPECIALIDADE o que tem RQE,
+#    e toda peça leva nome + CRM. Fisioterapia (CREFITO), Psicologia (CRP) e
+#    reabilitação são profissões próprias — anunciá-las como "especialidade da
+#    clínica" é afirmar um registro que elas não têm. Por isso a página sai em
+#    duas seções, e o JSON-LD segue o mesmo corte (`medicalSpecialty` só com as
+#    médicas; o resto em `availableService`).
 # ─────────────────────────────────────────────────────────────────────────────
 
-ESPECIALIDADES_CONFIRMADAS = Pendente(
-    "lista assinada do que a clínica atende hoje",
-    "conferir contra o catálogo do sistema e contra o RQE de cada profissional",
-)
+ESPECIALIDADES = [
+    {
+        "nome": "Clínica da Dor",
+        "pagina": "/clinica-da-dor/",
+        "resumo": "Avaliação e condução do quadro doloroso persistente.",
+    },
+    {
+        "nome": "Acupuntura",
+        "pagina": "/acupuntura-medica/",
+        "resumo": "Acupuntura e eletroacupuntura aplicadas por médico, com cobertura de convênio.",
+    },
+    {
+        "nome": "Psiquiatria",
+        "pagina": "",
+        "resumo": "Acompanhamento em saúde mental, frequentemente necessário quando a dor "
+                  "já alterou sono, humor e rotina.",
+    },
+    {
+        "nome": "Geriatria",
+        "pagina": "",
+        "resumo": "Atenção à pessoa idosa, com foco em autonomia, revisão de medicamentos "
+                  "e prevenção de quedas.",
+    },
+    {
+        "nome": "Endocrinologia",
+        "pagina": "",
+        "resumo": "Diagnóstico e acompanhamento de condições hormonais e metabólicas.",
+    },
+    {
+        "nome": "Ginecologia",
+        "pagina": "",
+        "resumo": "Acompanhamento da saúde da mulher.",
+    },
+]
 
-# O que o sistema semeia, para a conversa com a cliente partir de algo.
+# ⚠️ SOROTERAPIA — a redação é deliberada e não pode ser "melhorada" sem o
+#    Diretor Técnico. A 2.336/2023 proíbe PROMETER RESULTADO e divulgar método
+#    não reconhecido: "soro da imunidade", "soro da disposição" e lista de
+#    benefícios caem ali. O que a clínica faz, e o que o sistema comprova
+#    (folha de infusão, checagem de enfermagem com COREN, retificação com
+#    motivo), é terapia infusional SOB PRESCRIÇÃO, com indicação individual —
+#    e é assim, sem lista de benefícios, que ela vai ao site. É a mesma forma
+#    da página do BSV, que carrega a frase do TCLE do advogado.
+SERVICOS = [
+    {
+        "nome": "Fisioterapia",
+        "resumo": "Reabilitação do movimento e da função, com plano individual definido "
+                  "após avaliação.",
+        "conselho": "CREFITO",
+    },
+    {
+        "nome": "Psicologia",
+        "resumo": "Acompanhamento psicológico, indicado quando a dor persistente já alterou "
+                  "sono, humor e rotina.",
+        "conselho": "CRP",
+    },
+    {
+        "nome": "Reabilitação cardiopulmonar",
+        "resumo": "Programa de condicionamento acompanhado, conduzido a partir da avaliação "
+                  "e da indicação clínica.",
+        "conselho": "CREFITO",
+    },
+    {
+        "nome": "Terapia infusional (soroterapia)",
+        "resumo": "Infusão feita na clínica, sempre sob prescrição médica e com indicação "
+                  "individual. A sala tem acompanhamento de enfermagem do início ao fim, "
+                  "com registro item a item do que foi administrado.",
+        "conselho": "prescrição pelo médico; execução pela enfermagem (COREN)",
+    },
+]
+
+# O que o sistema SEMEIA na migration 20260721120000. O catálogo é aberto, e a
+# clínica presta mais do que ele conhece — o que está aqui existe para a
+# divergência ficar VISÍVEL, não para limitar o site.
+#
+# ⚠️ DIVERGÊNCIA MEDIDA: nenhum dos quatro itens de SERVICOS está no enum
+#    `Especialidade` nem no catálogo. Isso não impede o atendimento (eles não
+#    geram guia por especialidade), e não impede o site — mas é o que explica
+#    por que a varredura do repositório não os achava.
 ESPECIALIDADES_NO_SISTEMA = [
     "Acupuntura",
     "Clínica da Dor",
@@ -174,13 +249,43 @@ MODALIDADES_NO_SISTEMA = [
     "Consulta",
 ]
 
-# ⚠️ O print do site anterior listava Sulamérica e Bradesco. Nenhum dos dois
-#    está no sistema. Publicar convênio que a clínica não atende faz o paciente
-#    vir, ser recusado no balcão e não voltar.
-CONVENIOS_CONFIRMADOS = Pendente(
-    "lista assinada dos convênios aceitos",
-    "conferir contra Configurações → Convênios no Gerente",
-)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CONVÊNIOS
+#
+# ✅ Confirmado pela cliente em 11/09/2026: Unimed, SulAmérica, Petrobras,
+#    Amil e particular.
+#
+# ⚠️ BRADESCO SAIU. O site anterior o anunciava e ele NÃO está na lista da
+#    cliente. Convênio publicado que a clínica não atende traz o paciente para
+#    uma recusa no balcão — e ele não volta.
+#
+# ⚠️ DIVERGÊNCIA MEDIDA, e esta tem consequência no faturamento: a migration
+#    20260718130000_ConveniosDinamicos semeia EXATAMENTE Unimed Costa do Sol
+#    (Padrão), Unimed Costa do Sol Intercâmbio, Amil e Petrobras. A SULAMÉRICA
+#    NÃO ESTÁ LÁ. Sem um ConvenioCadastro para ela, o paciente é atendido e a
+#    guia não nasce certa: o lançamento cai na recusa da parcela 92 ou a ficha
+#    fica em "a definir", e o lote TISS sai com o registro ANS global.
+#    O cadastro é em Configurações → Convênios, clicando em ADICIONAR —
+#    nunca renomeando a linha "Personalizado", que foi o gesto que fez oito
+#    pacientes da Sul América faturarem como "Porto Saúde" (parcela 68).
+#    Está escrito em docs/pendencias.md §8.
+# ─────────────────────────────────────────────────────────────────────────────
+
+CONVENIOS = [
+    {"nome": "Unimed", "observacao": "Costa do Sol e intercâmbio"},
+    {"nome": "SulAmérica", "observacao": ""},
+    {"nome": "Petrobras (AMS)", "observacao": ""},
+    {"nome": "Amil", "observacao": ""},
+    {"nome": "Particular", "observacao": "com recibo para reembolso"},
+]
+
+# Só os planos. "Particular" não é operadora, e a checagem 15 compara nomes de
+# operadora — deixá-lo aqui faria a palavra "particular", que aparece em prosa
+# no site inteiro, virar nome de plano.
+def operadoras() -> list[str]:
+    return [c["nome"] for c in CONVENIOS if c["nome"] != "Particular"]
+
 
 CONVENIOS_NO_SISTEMA = [
     "Unimed Costa do Sol (Padrão)",

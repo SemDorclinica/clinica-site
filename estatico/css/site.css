@@ -183,6 +183,17 @@ section.calma{background:var(--fundo);border-top:0}
 .area p{margin:0;font-size:1rem}
 .area .quando{color:var(--texto-3);font-size:.95rem;margin-top:.45rem}
 
+/* ── Planos atendidos ──────────────────────────────────────────────────────
+   Nome e observação na MESMA linha, e não numa grade de duas colunas: três dos
+   cinco planos não têm observação, e coluna reservada que fica vazia em três de
+   cinco linhas é vão em branco com aparência de dado que não carregou. */
+.planos{margin-top:2.25rem;border-top:1px solid var(--linha);max-width:var(--leitura)}
+.planos li{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .9rem;
+  padding-block:1.05rem;border-bottom:1px solid var(--linha)}
+.planos .plano{font-size:1.18rem;font-weight:600;color:var(--texto)}
+.planos .nota{color:var(--texto-3);font-size:.98rem}
+.planos + p{margin-top:1.6rem}
+
 /* ── Perguntas (details nativo, zero JavaScript) ────────────────────────── */
 .perguntas{margin-top:2.25rem;max-width:var(--leitura)}
 .perguntas details{border-top:1px solid var(--linha)}
