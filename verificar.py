@@ -624,6 +624,20 @@ def autoteste() -> int:
             if "2x" in cheio:
                 falhas.append("foto() prometeu @2x que não existe no disco")
 
+            # Só o JPEG — o caso MAIS provável: alguém solta o arquivo sem
+            # rodar `gerar-fotos.sh`. Um `<source>` apontando para um AVIF que
+            # não existe daria imagem quebrada em Chrome e Firefox e passaria
+            # batido em quem cai no JPEG.
+            for ext in ("webp", "avif"):
+                (falso / "img" / f"medico-home.{ext}").unlink()
+            so_jpg = construir.foto("medico-home", 720, 810, "x")
+            if "<source" in so_jpg:
+                falhas.append("foto() prometeu <source> de formato que não está no disco")
+            if 'src="/estatico/img/medico-home.jpg"' not in so_jpg or "PENDENTE" in so_jpg:
+                falhas.append("foto() não usou o JPEG solto")
+            for ext in ("webp", "avif"):
+                (falso / "img" / f"medico-home.{ext}").write_bytes(b"x")
+
             (falso / "img" / "medico-home@2x.jpg").write_bytes(b"x")
             if "medico-home@2x.jpg 2x" not in construir.foto("medico-home", 720, 810, "x"):
                 falhas.append("foto() ignorou o @2x que existe — a tela retina fica na 1x")
@@ -677,7 +691,7 @@ def autoteste() -> int:
     if falhas:
         print(f"\n✗ {len(falhas)} autoteste(s) reprovado(s).")
         return 1
-    print("✓ autoteste: 22 caso(s), todos certos.")
+    print("✓ autoteste: 24 caso(s), todos certos.")
     return 0
 
 
