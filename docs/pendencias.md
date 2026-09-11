@@ -130,9 +130,13 @@ mesma razão do Bradesco: anunciar serviço não confirmado traz o paciente para
 uma recusa no balcão, e cuidado paliativo é o assunto em que essa recusa dói
 mais.
 
+A **pergunta** ("a clínica atende pacientes idosos?") é legítima e entrou no
+site — respondida só pela **geriatria**, que está confirmada. O que ficou de
+fora foi a metade não confirmada da resposta antiga.
+
 | Pergunta | Resposta esperada |
 |---|---|
-| A clínica presta **cuidados paliativos**? | Se sim, entra na lista e ganha página — é busca de alta intenção e quase ninguém a disputa em Macaé. Se não, o texto antigo sai de circulação em todo lugar onde ainda esteja |
+| A clínica presta **cuidados paliativos**? | Se sim, entra na lista, ganha página e a resposta do FAQ cresce — é busca de alta intenção e quase ninguém a disputa em Macaé. Se não, o texto antigo sai de circulação em todo lugar onde ainda esteja |
 
 **(d) O mesmo FAQ nomeia Sulamérica e Bradesco.** É exatamente o texto que a
 **checagem 15** existe para recusar, e ela foi medida contra ele: acusa os dois.
