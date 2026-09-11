@@ -78,7 +78,15 @@ jobs:
       - name: Acessibilidade (WCAG 2.2 AA, sob a CSP de produção)
         run: |
           python3 ferramentas/servidor-csp.py 8099 &
-          sleep 2
+          # Espera o servidor ATENDER, em vez de chutar um `sleep`: chute curto
+          # dá "connection refused" que se lê como script quebrado, e chute
+          # longo paga a espera em toda execução. 15 s é teto, não espera.
+          for _ in $(seq 30); do
+            curl -sfo /dev/null http://127.0.0.1:8099/ && break
+            sleep 0.5
+          done
+          curl -sfI http://127.0.0.1:8099/ | grep -qi content-security-policy \
+            || { echo "⛔ o servidor não subiu com a CSP"; exit 1; }
           npm i --no-save --silent playwright @axe-core/playwright
           npx playwright install --with-deps chromium
           node ferramentas/acessibilidade.mjs
