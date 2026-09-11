@@ -68,9 +68,16 @@ jobs:
       # Acessibilidade. O público desta clínica é idoso e com dor, e a Lei
       # 13.146/2015 art. 63 exige acessibilidade em sítios da internet. O npm
       # aqui é FERRAMENTA: nada dele vai para o site publicado.
-      - name: Acessibilidade (WCAG 2.2 AA)
+      #
+      # ⚠️ O servidor é o `servidor-csp.py`, e NÃO o `http.server`: ele manda os
+      #    headers LIDOS de `infra/nginx.conf`, então a auditoria roda sob a
+      #    MESMA Content-Security-Policy da clínica. Com o `http.server`, 20
+      #    atributos `style=` inline atravessaram 17 checagens, o axe-core e
+      #    toda a conferência visual — em produção a CSP os bloquearia em
+      #    silêncio, e a única forma de notar era servir com ela ligada.
+      - name: Acessibilidade (WCAG 2.2 AA, sob a CSP de produção)
         run: |
-          python3 -m http.server 8099 --directory publico &
+          python3 ferramentas/servidor-csp.py 8099 &
           sleep 2
           npm i --no-save --silent playwright @axe-core/playwright
           npx playwright install --with-deps chromium

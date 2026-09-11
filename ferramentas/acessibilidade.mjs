@@ -31,6 +31,26 @@ const pagina = await (await navegador.newContext({
   viewport: { width: 1366, height: 900 },
 })).newPage();
 
+/* ⚠️ A CSP também é auditada aqui, e ela NÃO é assunto de acessibilidade —
+ *    está neste arquivo porque é o único que já visita as 11 páginas num
+ *    navegador de verdade. O axe não olha CSP; quem acusa é o console.
+ *
+ *    A rede nasce de um defeito real: 20 atributos `style=` inline passaram
+ *    por 17 checagens, por esta auditoria e por toda conferência visual,
+ *    porque o servidor local não mandava CSP nenhuma. Sob a política de
+ *    produção o navegador os bloqueia EM SILÊNCIO — a página carrega e só o
+ *    espaçamento some. Servir com a CSS ligada sem escutar o console
+ *    resolveria metade: a página renderizaria como na clínica, e a violação
+ *    continuaria invisível.
+ */
+let csp = 0;
+pagina.on('console', m => {
+  if (/Content Security Policy|Refused to (load|apply|execute)/i.test(m.text())) {
+    console.log(`\n  ⛔ CSP: ${m.text().slice(0, 200)}`);
+    csp++;
+  }
+});
+
 let total = 0;
 for (const rota of rotas) {
   await pagina.goto(BASE + rota, { waitUntil: 'load' });
@@ -50,6 +70,9 @@ for (const rota of rotas) {
 console.log(total
   ? `\n✗ ${total} violação(ões) de WCAG 2.2 AA`
   : `\n✓ nenhuma violação de WCAG 2.2 AA em ${rotas.length} páginas`);
+console.log(csp
+  ? `✗ ${csp} violação(ões) da CSP — o navegador BLOQUEIA isso na clínica`
+  : `✓ nenhuma violação da CSP de produção`);
 
 await navegador.close();
-process.exit(total ? 1 : 0);
+process.exit(total + csp ? 1 : 0);
