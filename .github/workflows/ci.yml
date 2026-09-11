@@ -1,7 +1,11 @@
 name: Construir e verificar
 
-# Roda em TODO push e em todo PR. Custa segundos: é Python da biblioteca padrão
-# sobre onze arquivos HTML — não há dependência a instalar, nem cache a aquecer.
+# Roda em TODO push e em todo PR.
+#
+# A construção e as redes custam SEGUNDOS — é Python da biblioteca padrão sobre
+# onze arquivos HTML, sem dependência a instalar. O minuto do job inteiro é do
+# passo de acessibilidade, que instala o Chromium; ele é ferramenta de
+# conferência, não do site.
 on:
   push:
   pull_request:
