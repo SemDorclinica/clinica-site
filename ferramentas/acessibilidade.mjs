@@ -8,6 +8,11 @@
  *   python3 -m http.server 8099 --directory publico &
  *   npm i --no-save playwright @axe-core/playwright
  *   node ferramentas/acessibilidade.mjs
+ *
+ * Onde já houver um Chromium instalado, aponte-o em vez de baixar outro:
+ *   CHROMIUM=/opt/pw-browsers/chromium-1194/chrome-linux/chrome node ferramentas/acessibilidade.mjs
+ * Sem isso o Playwright procura a build DELE e morre com "Executable doesn't
+ * exist", que se lê como script quebrado e não como navegador ausente.
  */
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';

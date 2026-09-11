@@ -11,7 +11,7 @@ import struct
 import zlib
 from pathlib import Path
 
-AQUI = Path(__file__).resolve().parent
+AQUI = Path(__file__).resolve().parent.parent / "estatico" / "img"
 AZUL = (0x12, 0x3A, 0x9E)
 NAVY = (0x07, 0x32, 0x9A)
 

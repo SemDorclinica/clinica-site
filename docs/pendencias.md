@@ -120,43 +120,59 @@ texto que está no site descreve o que a clínica faz e o que o sistema comprova
 enfermagem — **sem lista de benefícios**. É a mesma forma da página do BSV, que
 carrega a frase do TCLE do advogado. Está em §6, com as demais aprovações.
 
-**(c) Confirmar a Unimed.** O site escreve "Unimed · Costa do Sol e
+**(c) ⚠️ O FAQ do site anterior anuncia "Cuidados Paliativos" — e ele NÃO
+está na lista que a clínica confirmou.** A resposta a *"a clínica atende
+pacientes idosos?"* diz, com todas as letras, que *"Geriatria e Cuidados
+Paliativos é uma das especialidades da clínica"*. São duas declarações escritas
+da própria clínica se contradizendo, e a mais específica e mais recente — a
+lista de serviços de 11/09/2026 — é a que vale. **Não foi para o site**, pela
+mesma razão do Bradesco: anunciar serviço não confirmado traz o paciente para
+uma recusa no balcão, e cuidado paliativo é o assunto em que essa recusa dói
+mais.
+
+| Pergunta | Resposta esperada |
+|---|---|
+| A clínica presta **cuidados paliativos**? | Se sim, entra na lista e ganha página — é busca de alta intenção e quase ninguém a disputa em Macaé. Se não, o texto antigo sai de circulação em todo lugar onde ainda esteja |
+
+**(d) O mesmo FAQ nomeia Sulamérica e Bradesco.** É exatamente o texto que a
+**checagem 15** existe para recusar, e ela foi medida contra ele: acusa os dois.
+A rede não é teórica — ela pega o conteúdo real que a clínica tinha no ar.
+
+**(e) Confirmar a Unimed.** O site escreve "Unimed · Costa do Sol e
 intercâmbio", e o FAQ responde a pergunta de quem veio de fora com o plano da
 cidade de origem — pergunta real numa cidade de petróleo. O sistema semeia as
 duas linhas; confirmar que o intercâmbio é de fato atendido.
 
-## 5. Fotografia — ⛔ o que chegou em 11/09/2026 não pode ir ao site
+## 5. Fotografia
 
-Chegaram dois retratos do médico. **Os dois têm marcas de imagem gerada por
-IA**, e as marcas são concretas:
+**Os retratos do Dr. Gustavo Lacerda foram confirmados pela clínica e VÃO ao
+site.** Falta chegarem como **arquivo** — as imagens enviadas em 11/09/2026
+vieram renderizadas na conversa, e não em disco, então não há bytes para
+redimensionar e publicar.
 
-- o nome bordado no jaleco (“Dr. Gustavo Lacerda”) sai com as letras
-  **derretidas**, no padrão típico de texto sintetizado;
-- o brasão na manga é **rabisco ilegível** onde deveria haver texto;
-- o relógio muda de mostrador entre as duas fotos, e o estetoscópio tem tubo e
-  olivas mal formados;
-- as duas são a **mesma pose, mesma luz, mesmo fundo**, mudando só detalhes do
-  jaleco — a assinatura de variações geradas a partir de uma imagem.
+**Como mandar:** dentro de um **`.zip`** (foi assim que o PDF do manual chegou
+em disco), ou colocando os arquivos direto em `marca/fotos/` no repositório.
+Quanto maiores os originais, melhor — os derivados saem deles, e não se
+recupera detalhe que não veio.
 
-Três razões para não publicar, e a primeira é a do cliente:
+O site já está preparado: `ferramentas/gerar-fotos.sh` produz AVIF, WebP e
+JPEG a partir de `marca/fotos/`, e o gerador troca o placeholder pela foto
+sozinho assim que os derivados existirem. Nenhum HTML precisa ser editado.
 
-1. **“Não queremos traços de IA no site”** foi a instrução que abriu este
-   projeto. Retrato sintético do responsável técnico é o traço mais visível
-   possível, na página que existe para dizer quem ele é.
-2. **CFM 2.336/2023**: publicidade médica não pode ser falsa. Um retrato que
-   não é o médico é afirmação falsa sobre a pessoa que responde pela clínica.
-3. É a **garantia aparente** que este projeto recusa desde sempre: parece
-   prova de que existe um profissional ali, e não é.
+### O que o site usa
 
-**Precisa:** uma sessão de fotos de verdade. Celular recente com luz da janela
-resolve — o que não resolve é imagem gerada nem banco de imagens.
+| Onde | Qual foto | Medida |
+|---|---|---|
+| Abertura da home | retrato mais aberto | 720×810 (e 2× para tela retina) |
+| Página do médico | retrato mais fechado | 480×600 — **hoje ela não tem foto nenhuma**, e é a página que existe para dizer quem ele é |
+| Compartilhamento (og:image) | recorte da mesma | 1200×630 — é o que aparece quando o link vai por WhatsApp |
+
+### O que ainda falta fotografar
 
 - Fachada e recepção
 - Consultório
-- O médico — retrato, e não foto de crachá
 - Sala onde o procedimento é feito, se for adequado mostrar
-- Imagem de compartilhamento (1200×630) para quando o link for enviado por WhatsApp
-- **Captura do mapa** com o pino e os links do Google Maps e do Waze
+- **Captura do mapa** com o pino, e os links do Google Maps e do Waze
 
 ## 6. Jurídico
 
@@ -198,3 +214,17 @@ python3 construir.py --limpar && python3 verificar.py --publicar
 
 A saída lista cada pendência e em quantas páginas ela aparece. Quando ela
 fechar, o site pode ir ao ar.
+
+### E antes de publicar, com a CSP de verdade ligada
+
+```bash
+python3 ferramentas/servidor-csp.py 8098 &
+CHROMIUM=... node ferramentas/acessibilidade.mjs      # BASE=http://127.0.0.1:8098
+```
+
+⚠️ O `python3 -m http.server` **não manda CSP nenhuma**, e foi assim que 20
+atributos `style=` inline atravessaram 17 checagens, o axe-core e toda a
+conferência visual: local eles aplicavam, e em produção o navegador os
+bloquearia **em silêncio** — a página carrega, só o espaçamento some. Estão
+corrigidos, a checagem 18 recusa o atributo de volta, e este servidor é o que
+pega a próxima família que a CSP bloqueia e nenhuma regra prevê.

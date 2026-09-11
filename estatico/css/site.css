@@ -236,6 +236,22 @@ section.calma{background:var(--fundo);border-top:0}
   background:var(--fundo);border-top:1px solid var(--linha);font-size:.97rem}
 
 /* ── Chamada final ──────────────────────────────────────────────────────── */
+/* ⚠️ Estas regras substituem 20 atributos `style=` inline, e a razão não é
+   estética: a CSP de produção é `style-src 'self'`, SEM `unsafe-inline` — todo
+   estilo em atributo é BLOQUEADO pelo navegador. Nada falha, a página carrega,
+   e só o espaçamento some. Como o servidor local não manda CSP, isso não
+   aparece em nenhuma conferência feita aqui: aparece na clínica. A checagem 18
+   recusa o atributo de volta. */
+address{font-style:normal}
+.chamada .acoes{margin-top:1.75rem;margin-bottom:0}
+/* Subtítulo que ABRE um bloco novo dentro de uma seção longa — a política de
+   privacidade e o BSV são texto corrido, e sem o respiro os blocos se colam. */
+.adiante{margin-top:2.5rem}
+/* Só o h2 que vem DEPOIS do endereço — o primeiro abre a coluna e não leva
+   respiro em cima, senão a coluna nasce afundada. */
+.contato address+h2{margin-top:2rem}
+.contato .lista-limpa+p{margin-top:1rem}
+.contato .acoes{margin-top:1.75rem}
 .chamada{background:var(--azul);color:#fff;border-top:0}
 .chamada h2,.chamada strong{color:#fff}
 .chamada p{color:#DCE6FA}

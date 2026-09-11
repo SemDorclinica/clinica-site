@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gera os ícones do site a partir do SÍMBOLO REAL da marca.
 
-    python3 estatico/img/gerar-icones.py
+    python3 ferramentas/gerar-icones.py
 
 ⚠️ Por que este arquivo existe: até 11/09/2026 o favicon do site era uma GOTA
    desenhada à mão por quem escreveu o site, porque o repositório do sistema só
@@ -26,7 +26,7 @@ _spec = importlib.util.spec_from_file_location("reduzir", AQUI / "reduzir-png.py
 _red = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_red)
 
-ORIGEM = AQUI.parent.parent / "marca" / "simbolo-cor-original.png"
+ORIGEM = AQUI.parent / "marca" / "simbolo-cor-original.png"
 
 # O símbolo é mais alto que largo (512×651). O ícone é QUADRADO, então quem
 # manda é a ALTURA, e sobra margem nos lados. 90% deixa o ar que todo favicon
@@ -57,7 +57,7 @@ def main() -> int:
         raise SystemExit(f"{ORIGEM}: esperava RGBA, veio {canais} canais")
     for lado in (32, 180):
         tela = quadrado(px, larg, alt, canais, lado)
-        destino = AQUI / f"icone-{lado}.png"
+        destino = AQUI.parent / "estatico" / "img" / f"icone-{lado}.png"
         _red.gravar_png(destino, tela, lado, lado, canais)
         print(f"{destino.name}: {lado}×{lado}, {destino.stat().st_size / 1024:.1f} KB")
     return 0

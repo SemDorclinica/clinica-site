@@ -96,6 +96,14 @@ class Leitor(HTMLParser):
         elif tag == "img":
             self.imgs.append(a)
             self._classificar(a.get("src", ""))
+            self._srcset(a.get("srcset", ""))
+        elif tag == "source":
+            # ⚠️ Sem isto, `<picture>` é um ponto CEGO. Um caminho errado num
+            #    `srcset` não dá erro nenhum: o navegador cai no `<img>` de
+            #    fallback e ninguém nota que o AVIF nunca carregou. E a
+            #    checagem 5 — de que o `script-src 'none'` e o resto do CSP
+            #    dependem — deixaria de ver um `<source>` apontando para fora.
+            self._srcset(a.get("srcset", ""))
         elif tag == "script":
             self.scripts.append(a)
             if (a.get("type") or "").lower() == "application/ld+json":
@@ -111,6 +119,12 @@ class Leitor(HTMLParser):
         for chave in a:
             if chave.lower().startswith("on"):
                 self.handlers.append(chave)
+
+    def _srcset(self, valor: str) -> None:
+        """`srcset="a.avif 1x, b.avif 2x"` → classifica cada URL."""
+        for parte in valor.split(","):
+            url = parte.strip().split()[0] if parte.strip() else ""
+            self._classificar(url)
 
     def _classificar(self, href: str) -> None:
         if not href:
@@ -449,6 +463,78 @@ def checar_conjunto(publicando: bool) -> None:
                 aviso(str(arquivo.relative_to(SAIDA)),
                       f"12. {tamanho // 1024} KB (teto {tetos[arquivo.suffix] // 1024} KB)")
 
+    # 16 — peso por imagem
+    #
+    # A checagem 12 só olha `.html` e `.css`, e por isso NADA hoje impediria uma
+    # foto de 3 MB entrar no site. Foto pesada é o defeito mais comum de site de
+    # clínica, e ele cai justamente no primeiro carregamento em 4G, que é como o
+    # paciente chega.
+    #
+    # ⚠️ O teto foi MEDIDO, não inventado: a maior imagem do site hoje é o logo,
+    #    com 28 KB, e nenhuma foto de retrato bem comprimida passa de 180 KB.
+    #    A checagem nasce com ZERO ruído. Teto chutado vira ruído, e ruído é o
+    #    que faz alguém desligar a checagem.
+    #
+    # ⚠️ Não há teto de "primeira visita" AINDA, de propósito: a home pesa 125 KB
+    #    hoje e ninguém sabe quanto a foto real vai somar. O número sai da
+    #    medição depois que a foto chegar — inventá-lo agora seria o mesmo
+    #    defeito que este comentário descreve.
+    TETO_IMAGEM = 180_000
+    for arquivo in (SAIDA / "estatico" / "img").rglob("*"):
+        if arquivo.is_file() and arquivo.suffix.lower() in (
+                ".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif"):
+            tamanho = arquivo.stat().st_size
+            if tamanho > TETO_IMAGEM:
+                (erro if publicando else aviso)(
+                    str(arquivo.relative_to(SAIDA)),
+                    f"16. {tamanho // 1024} KB (teto {TETO_IMAGEM // 1024} KB) — "
+                    "comprima antes de publicar")
+
+    # 17 — ferramenta de build não vai ao ar
+    #
+    # Até 11/09/2026 o site servia `reduzir-png.py`, `gerar-png.py`,
+    # `gerar-icones.py` e um `__pycache__/*.pyc`, porque `copiar_estatico()`
+    # copiava a pasta inteira. As ferramentas foram para `ferramentas/` e o
+    # copiador ganhou filtro; esta é a rede que impede a próxima de voltar.
+    for arquivo in SAIDA.rglob("*"):
+        if not arquivo.is_file():
+            continue
+        rel = str(arquivo.relative_to(SAIDA))
+        if arquivo.suffix.lower() in (".py", ".pyc", ".sh", ".mjs") or "__pycache__" in rel:
+            erro(rel, "17. ⛔ ferramenta de build publicada — ela pertence a "
+                      "`ferramentas/`, não a `estatico/`")
+
+    # 18 — nenhum `style=` inline, e nenhum `data:` URI
+    #
+    # ⚠️ As DUAS metades nascem do mesmo lugar: a CSP de produção
+    #    (`infra/nginx.conf`) é `style-src 'self'` e `img-src 'self'`.
+    #
+    #    O atributo `style=` é BLOQUEADO por `style-src` sem `unsafe-inline` —
+    #    e bloqueado em silêncio: a página carrega, só o espaçamento não se
+    #    aplica. Como o servidor local não manda CSP nenhuma, isso NUNCA
+    #    aparece em conferência feita aqui; aparece na clínica. Eram 20
+    #    atributos em 10 das 11 páginas até 11/09/2026, e nenhuma das 17
+    #    checagens os via.
+    #
+    #    O `data:` é o buraco espelhado: ele não começa com `/` nem com
+    #    `http`, então a checagem 4 (link quebrado) e a 5 (recurso de
+    #    terceiro) o ignoram — passa CALADO por todas as redes. A CSP concedia
+    #    `data:` a imagens e NADA o usava: permissão concedida para nada é
+    #    permissão que sobra para o que for injetado, e ela saiu do nginx no
+    #    mesmo commit.
+    #
+    # ⚠️ Ruído MEDIDO antes de ligar: 0 atributos e 0 URIs depois da correção.
+    #    Ela nasce sem uma linha de ruído.
+    for arquivo in paginas:
+        rel = str(arquivo.relative_to(SAIDA))
+        bruto = arquivo.read_text(encoding="utf-8")
+        for achado in re.findall(r'style="[^"]*"', bruto):
+            erro(rel, f"18. `{achado}` inline — a CSP `style-src 'self'` o "
+                      f"BLOQUEIA em produção, calado. Vire regra em site.css")
+        for achado in set(re.findall(r'\bdata:[a-z]+/[a-z0-9.+-]+', bruto)):
+            erro(rel, f"18. `{achado}` — URI `data:` passa calado pelas "
+                      f"checagens 4 e 5, e a CSP não o permite mais")
+
     # As fontes: se faltarem, o site cai no fallback e continua legível — por
     # isso é aviso, não erro. Mas publicar sem elas muda o desenho.
     for fonte in ("plex-sans-400.woff2", "plex-sans-600.woff2", "plex-serif-600.woff2"):
@@ -498,12 +584,100 @@ def autoteste() -> int:
     if operadoras_indevidas("<p>Traga um familiar. A sala tem cassino? Não.</p>"):
         falhas.append("15 casou marca no meio de palavra — falta fronteira")
 
+    # A AUTO-TROCA das fotos, nos DOIS sentidos. Ela é a única peça do site que
+    # ninguém exercita até o dia em que os arquivos chegarem — e quando falha,
+    # falha CALADA: o placeholder simplesmente fica, o portão continua
+    # bloqueando, e a leitura natural é que as fotos ainda não vieram. Os
+    # derivados são escritos num diretório de mentira e a função é chamada com
+    # ele, para nada tocar em `estatico/img/`.
+    import tempfile
+
+    import construir
+
+    original = construir.ESTATICO
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            falso = Path(tmp)
+            (falso / "img").mkdir()
+            construir.ESTATICO = falso
+
+            # SEM os arquivos: o marcador tem de sair, senão o portão não vê a
+            # pendência e o site publica com a arte genérica no lugar do médico.
+            vazio = construir.foto("medico-home", 720, 810, "x", pendencia="p")
+            if "[[PENDENTE: p]]" not in vazio:
+                falhas.append("foto() não marcou a pendência sem os derivados")
+            if "<picture" in vazio:
+                falhas.append("foto() montou <picture> apontando para arquivo ausente")
+
+            # COM os arquivos: <picture> completo, e o 2x só quando ele existe.
+            for nome in ("medico-home.jpg", "medico-home.webp", "medico-home.avif"):
+                (falso / "img" / nome).write_bytes(b"x")
+            cheio = construir.foto("medico-home", 720, 810, "x", prioridade=True)
+            for exigido in ('<picture', 'type="image/avif"', 'type="image/webp"',
+                            'src="/estatico/img/medico-home.jpg"',
+                            'width="720"', 'height="810"',
+                            'fetchpriority="high"'):
+                if exigido not in cheio:
+                    falhas.append(f"foto() não montou {exigido!r} com os derivados no lugar")
+            if "PENDENTE" in cheio:
+                falhas.append("foto() manteve a pendência com os derivados no lugar")
+            if "2x" in cheio:
+                falhas.append("foto() prometeu @2x que não existe no disco")
+
+            (falso / "img" / "medico-home@2x.jpg").write_bytes(b"x")
+            if "medico-home@2x.jpg 2x" not in construir.foto("medico-home", 720, 810, "x"):
+                falhas.append("foto() ignorou o @2x que existe — a tela retina fica na 1x")
+
+            # O og:image segue a MESMA troca: o .jpg é gerado por
+            # `gerar-fotos.sh` e, apontado à mão para o .png, ninguém o lê.
+            if not construir.imagem_social().endswith("compartilhamento.png"):
+                falhas.append("imagem_social() não caiu na arte sem a foto")
+            (falso / "img" / "compartilhamento.jpg").write_bytes(b"x")
+            if not construir.imagem_social().endswith("compartilhamento.jpg"):
+                falhas.append("imagem_social() ignorou a foto de compartilhamento")
+    finally:
+        construir.ESTATICO = original
+
+    # O FAQPage, que é DERIVADO do HTML — e por isso falha calado: o bloco
+    # simplesmente não sai, a página continua perfeita, e ninguém descobre que
+    # as 26 perguntas deixaram de ser extraíveis pelo buscador.
+    faq = construir.jsonld_faq(
+        '<details><summary>Dói?</summary><div class="resposta">'
+        '<p>N&atilde;o. Veja a <a href="/x/">p&aacute;gina</a>.</p></div></details>'
+        '<details><summary>Tem?</summary><div class="resposta">'
+        '<p>[[PENDENTE: confirmar]]</p></div></details>')
+    if not faq or faq.get("@type") != "FAQPage":
+        falhas.append("jsonld_faq não montou o FAQPage a partir do <details>")
+    else:
+        itens = faq["mainEntity"]
+        if len(itens) != 1:
+            falhas.append(f"jsonld_faq devolveu {len(itens)} pergunta(s); a pendente tinha de ficar fora")
+        elif itens[0]["acceptedAnswer"]["text"] != "Não. Veja a página.":
+            falhas.append(f"jsonld_faq não limpou tag/entidade: {itens[0]['acceptedAnswer']['text']!r}")
+    if construir.jsonld_faq("<p>Uma página sem FAQ nenhum.</p>") is not None:
+        falhas.append("jsonld_faq inventou FAQPage numa página sem perguntas")
+
+    # 18, os dois sentidos. Ela procura no texto cru, então o risco é o
+    # espelhado: calar no que a CSP bloqueia, ou gritar na prosa que fala de
+    # "data:" sem ser URI nenhuma — e checagem que grita no certo é checagem
+    # que alguém desliga.
+    inline = re.findall(r'style="[^"]*"', '<div class="acoes" style="margin-top:1rem">')
+    if not inline:
+        falhas.append("18 não achou o atributo style= inline")
+    if re.findall(r'style="[^"]*"', '<div class="acoes">'):
+        falhas.append("18 acusou marcação sem style= inline")
+    if not re.findall(r"\bdata:[a-z]+/[a-z0-9.+-]+", 'src="data:image/svg+xml,x"'):
+        falhas.append("18 não achou o URI data:")
+    if re.findall(r"\bdata:[a-z]+/[a-z0-9.+-]+",
+                  "<p>A data: 11/09/2026. Metadata: nenhum.</p>"):
+        falhas.append("18 acusou prosa que fala de data — falta a forma do MIME")
+
     for f in falhas:
         print(f"  ERRO   autoteste: {f}")
     if falhas:
         print(f"\n✗ {len(falhas)} autoteste(s) reprovado(s).")
         return 1
-    print("✓ autoteste: 8 caso(s), todos certos.")
+    print("✓ autoteste: 22 caso(s), todos certos.")
     return 0
 
 

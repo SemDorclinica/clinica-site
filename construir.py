@@ -263,6 +263,60 @@ def frase_convenios() -> str:
     return ", ".join(nomes[:-1]) + " e " + nomes[-1]
 
 
+def foto(nome: str, largura: int, altura: int, alt: str,
+         *, prioridade: bool = False, pendencia: str = "") -> str:
+    """`<picture>` quando os derivados existem; o placeholder enquanto não.
+
+    É o que faz soltar os arquivos em `marca/fotos/` e rodar
+    `ferramentas/gerar-fotos.sh` ser o ÚNICO passo: nenhum HTML precisa ser
+    editado, e a pendência some do portão sozinha. O contrário — markup escrito
+    à mão apontando para arquivo que não existe — quebraria a checagem 4 e
+    obrigaria a editar as páginas duas vezes, uma agora e outra quando as fotos
+    chegassem.
+
+    AVIF e WebP entram só se o arquivo estiver lá. O `<img>` com o JPEG é o
+    último filho e não é opcional: é ele que todo navegador entende, e é dele
+    que saem `alt`, `width` e `height`, que a checagem 7 exige.
+    """
+    img = ESTATICO / "img"
+    if not (img / f"{nome}.jpg").exists():
+        marcador = pendencia or "fotografia real"
+        return (f'<img src="/estatico/img/consultorio.svg" width="{largura}" '
+                f'height="{altura}" alt="[[PENDENTE: {marcador}]]">')
+
+    def conjunto(ext: str) -> str:
+        um = f"/estatico/img/{nome}.{ext}"
+        dois = img / f"{nome}@2x.{ext}"
+        return f"{um} 1x, /estatico/img/{nome}@2x.{ext} 2x" if dois.exists() else um
+
+    fontes = "".join(
+        f'\n      <source type="image/{ext}" srcset="{conjunto(ext)}">'
+        for ext in ("avif", "webp") if (img / f"{nome}.{ext}").exists()
+    )
+    # A foto da abertura é o LCP da página: sem `lazy`, e com prioridade alta.
+    # As de baixo da dobra carregam preguiçosamente — é o inverso, e trocar os
+    # dois atrasa justamente a imagem que a pessoa vê primeiro.
+    carga = ('decoding="async" fetchpriority="high"' if prioridade
+             else 'decoding="async" loading="lazy"')
+    return (f'<picture>{fontes}\n      '
+            f'<img src="/estatico/img/{nome}.jpg" srcset="{conjunto("jpg")}" '
+            f'width="{largura}" height="{altura}" alt="{T(alt)}" {carga}>\n    </picture>')
+
+
+def imagem_social() -> str:
+    """O `og:image` — o JPEG recortado da foto quando ele existe, senão a arte.
+
+    Mesmo auto-troca do `foto()`, e pela mesma razão: `gerar-fotos.sh` escreve
+    `compartilhamento.jpg` e o modelo apontava, fixo, para o `.png` de marca —
+    o arquivo era gerado e NENHUMA página o lia. Dado gravado sem leitor, na
+    variante em que o defeito não falha em lugar nenhum: o link no WhatsApp
+    continua abrindo com a arte, e ninguém descobre que a foto nunca chegou lá.
+    """
+    if (ESTATICO / "img" / "compartilhamento.jpg").exists():
+        return f"{c.BASE}/estatico/img/compartilhamento.jpg"
+    return f"{c.BASE}/estatico/img/compartilhamento.png"
+
+
 def nome_medico() -> str:
     """Como o nome é LIDO: com o tratamento na frente."""
     m = c.MEDICO
@@ -465,6 +519,55 @@ def jsonld_migalhas(pagina: Pagina, titulo: str) -> dict | None:
     }
 
 
+def jsonld_faq(corpo: str) -> dict | None:
+    """`FAQPage` EXTRAÍDO do corpo já renderizado, nunca escrito à mão.
+
+    São 28 perguntas em `<details>` espalhadas por sete páginas, e nenhuma
+    delas era extraível pelo buscador — é o bloco que vira resposta destacada
+    e que os motores de resposta citam. Conteúdo que existe na página e o
+    buscador não alcança é o defeito recorrente deste projeto na forma de SEO.
+
+    ⚠️ A extração é do HTML FINAL, e essa é a decisão que sustenta tudo o mais:
+    uma segunda lista de perguntas em Python divergiria da página na primeira
+    correção de texto — e aí o buscador passaria a exibir uma resposta que a
+    página não dá, que é pior do que não ter o bloco. Derivado, ele não tem
+    como divergir: se a resposta muda no HTML, muda aqui.
+
+    Perguntas com marcador de pendência ficam de FORA: afirmar ao buscador um
+    `[[PENDENTE: …]]` seria publicar o rascunho como resposta oficial.
+    """
+    perguntas = []
+    for bruto in re.findall(r"<details>(.*?)</details>", corpo, re.S):
+        titulo = re.search(r"<summary>(.*?)</summary>", bruto, re.S)
+        resposta = re.search(r'<div class="resposta">(.*?)</div>', bruto, re.S)
+        if not (titulo and resposta):
+            continue
+        q, a = texto_puro(titulo.group(1)), texto_puro(resposta.group(1))
+        if not q or not a or "[[PENDENTE" in q or "[[PENDENTE" in a:
+            continue
+        perguntas.append({
+            "@type": "Question",
+            "name": q,
+            "acceptedAnswer": {"@type": "Answer", "text": a},
+        })
+    if not perguntas:
+        return None
+    return {"@context": "https://schema.org", "@type": "FAQPage",
+            "mainEntity": perguntas}
+
+
+def texto_puro(marcacao: str) -> str:
+    """O texto que a PESSOA lê: sem tag, sem entidade e sem espaço sobrando.
+
+    O `text` do schema.org é texto, não marcação — deixar `<a href=...>` ali
+    faria o buscador exibir a tag crua na resposta destacada.
+    """
+    # ⚠️ O parâmetro NÃO se chama `html`: o módulo `html` é o que traz o
+    #    `unescape`, e a variável local o apagaria dentro da função.
+    limpo = re.sub(r"<[^>]+>", "", marcacao)
+    return " ".join(html.unescape(limpo).split())
+
+
 def bloco_jsonld(dados: list) -> str:
     saida = []
     for d in dados:
@@ -522,6 +625,15 @@ def construir(limpar: bool = False) -> int:
         "medico_registro": registro_medico(),
         "medico_especialista": especialista_medico(),
         "credenciais_medico": credenciais_medico(),
+        "foto_home": foto(
+            "medico-home", 720, 810,
+            f"{nome_medico()} no consultório da Clínica SemDor, em Macaé",
+            prioridade=True, pendencia="fotografia real do consultório ou do médico"),
+        "foto_medico": foto(
+            "medico-ficha", 480, 600,
+            f"Retrato de {nome_medico()}, diretor técnico da Clínica SemDor",
+            pendencia="retrato do médico para a página dele"),
+        "imagem_social": imagem_social(),
         "assinatura_medica": assinatura_medica(),
         "convenios": lista_convenios(),
         "convenios_frase": T(frase_convenios()),
@@ -537,6 +649,7 @@ def construir(limpar: bool = False) -> int:
         descricao = render(p.descricao, comuns) if "{{" in p.descricao else p.descricao
         corpo = render(p.corpo, comuns) if "{{" in p.corpo else p.corpo
         jsonld = [jsonld_clinica(), jsonld_migalhas(p, titulo)]
+        jsonld.append(jsonld_faq(corpo))
         if p.slug == "dr-gustavo-lacerda":
             jsonld.append(jsonld_medico())
 
@@ -590,11 +703,31 @@ def escrever_robots() -> None:
     )
 
 
+# O que NUNCA vai ao ar, mesmo que alguém deixe em `estatico/`.
+#
+# ⚠️ Até 11/09/2026 o site publicado servia `reduzir-png.py`, `gerar-png.py`,
+#    `gerar-icones.py` e um `__pycache__/*.pyc` — ferramenta de build numa URL
+#    pública. Não é buraco de segurança (são scripts inofensivos), mas conta ao
+#    visitante a pilha que roda aqui, pesa à toa, e o `.pyc` varia por máquina,
+#    o que faria o branch `publicado` mudar sozinho a cada build.
+#    As ferramentas foram para `ferramentas/`, que é onde o `acessibilidade.mjs`
+#    já morava — `estatico/` passou a significar, por construção, "o que vai ao
+#    ar". Este filtro é a segunda barreira: a ferramenta que alguém largar aqui
+#    por engano amanhã não é publicada.
+NAO_PUBLICAR = {".py", ".pyc", ".sh", ".mjs", ".md"}
+
+
 def copiar_estatico() -> None:
     destino = SAIDA / "estatico"
     if destino.exists():
         shutil.rmtree(destino)
-    shutil.copytree(ESTATICO, destino)
+    shutil.copytree(
+        ESTATICO, destino,
+        ignore=lambda _pasta, nomes: [
+            n for n in nomes
+            if n == "__pycache__" or Path(n).suffix.lower() in NAO_PUBLICAR
+        ],
+    )
 
 
 if __name__ == "__main__":
