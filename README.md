@@ -85,10 +85,16 @@ permanece no Brasil e sob controle da clínica. O que torna isso seguro:
 
 ## Publicar
 
-`main` → o CI constrói, verifica, roda o portão de publicação e escreve o
-resultado no branch `publicado`. **A VPS busca esse branch** (timer de 5 min):
-nenhuma credencial de escrita na máquina do prontuário existe fora dela.
-Reverter é apontar o branch para o commit anterior.
+`main` → o CI constrói, verifica e **só então** escreve o resultado no branch
+`publicado`. **A VPS busca esse branch** (timer de 5 min): nenhuma credencial de
+escrita na máquina do prontuário existe fora dela. Reverter é apontar o branch
+para o commit anterior.
+
+⚠️ **Enquanto houver pendência de conteúdo, o branch `publicado` não é
+escrito** — o CI fica verde (o *site* está certo) e o job de publicação
+registra por que não publicou. É o portão: o site não vai ao ar com dado que a
+cliente não confirmou, e o sinal do CI continua servindo para apontar defeito de
+verdade em vez de viver vermelho.
 
 Roteiro completo: `infra/deploy-na-vps.md`. DNS e blindagem do domínio:
 `infra/dns.md`.
