@@ -156,6 +156,32 @@ def endereco_linha() -> str:
     return " · ".join(partes)
 
 
+_DIA_PT = {"Monday": "segunda", "Tuesday": "terça", "Wednesday": "quarta",
+           "Thursday": "quinta", "Friday": "sexta", "Saturday": "sábado",
+           "Sunday": "domingo"}
+
+
+def _hora_br(hhmm: str) -> str:
+    """08:00 → "8h";  08:30 → "8h30". É como se lê horário em português."""
+    h, m = hhmm.split(":")
+    return f"{int(h)}h" if m == "00" else f"{int(h)}h{m}"
+
+
+def horario_texto() -> str:
+    """A frase do horário, derivada do que o JSON-LD também usa.
+
+    Escrita à mão ao lado da estrutura, ela diria uma coisa para a pessoa e
+    outra para o buscador no dia em que o horário mudasse — e o horário é o
+    dado que mais muda numa clínica.
+    """
+    s = c.HORARIO_SEMANA
+    dias = [_DIA_PT[d] for d in s["dias"]]
+    faixa = (f"{dias[0].capitalize()} a {dias[-1]}" if len(dias) > 2
+             else " e ".join(d.capitalize() for d in dias))
+    frase = f'{faixa}, {_hora_br(s["abre"])} às {_hora_br(s["fecha"])}'
+    return f'{frase} · {c.HORARIO_RESSALVA}' if c.HORARIO_RESSALVA else frase
+
+
 def link_whatsapp(mensagem: str = "") -> str:
     # Pendente sai inteiro: mutilar o marcador ("[[PENDENTE:WhatsAppem55...]]")
     # faria a mesma pendência aparecer com dois nomes na lista de verificação, e
@@ -272,6 +298,40 @@ def especialista_medico() -> str:
     return f'{T(m["rqe"])} — {T(m["especialidades"])}'
 
 
+def credenciais_medico() -> str:
+    """As linhas da ficha do médico, montadas do dado.
+
+    ⚠️ A ORDEM é a da Resolução CFM 2.336/2023 lida ao pé da letra: primeiro o
+    que tem REGISTRO (CRM, depois RQE), e só então o que é formação, título e
+    atuação. Quem lê de cima para baixo vê primeiro o que o conselho reconhece
+    e depois o resto — invertido, uma pós-graduação apareceria com o mesmo peso
+    de um registro de especialista, que é o engano que a norma existe para
+    impedir.
+    """
+    m = c.MEDICO
+    linhas = [
+        ("Registro profissional", T(m["crm"])),
+        ("Registro de especialista", especialista_medico()),
+    ]
+    for f in m["formacao"]:
+        linhas.append(("Formação", f'{T(f["o_que"])} — {T(f["onde"])}'))
+    for titulo in m["titulos"]:
+        linhas.append(("Título", T(titulo)))
+    linhas.append(("Atuação", T(" · ".join(m["atuacao"]))))
+
+    # O rótulo repetido some a partir da segunda linha do mesmo assunto: três
+    # <dt> dizendo "Formação" em sequência é a mesma palavra ocupando espaço
+    # três vezes sem distinguir nada — e a checagem 11 acusa rótulo repetido,
+    # com razão, porque foi assim que o site anterior publicou "Fibromialgia"
+    # cinco vezes.
+    saida, anterior = [], None
+    for rotulo, valor in linhas:
+        dt = "" if rotulo == anterior else T(rotulo)
+        saida.append(f'      <div><dt>{dt}</dt><dd>{valor}</dd></div>')
+        anterior = rotulo
+    return "\n".join(saida)
+
+
 def assinatura_medica() -> str:
     """A linha que a Resolução CFM 2.336/2023 torna obrigatória.
 
@@ -321,7 +381,11 @@ def jsonld_clinica() -> dict:
         "url": c.BASE,
         "address": {
             "@type": "PostalAddress",
-            "streetAddress": str(e["logradouro"]),
+            # A sala entra no streetAddress: o Google casa o endereço do site
+            # com o do Google Business Profile caractere por caractere, e ali
+            # ela também está. NAP que diverge é o erro mais caro do SEO local.
+            "streetAddress": (f'{e["logradouro"]}, {e["complemento"]}'
+                              if e["complemento"] else str(e["logradouro"])),
             "addressLocality": e["cidade"],
             "addressRegion": e["uf"],
             "postalCode": str(e["cep"]),
@@ -339,6 +403,17 @@ def jsonld_clinica() -> dict:
             {"@type": "MedicalTherapy", "name": s["nome"]} for s in c.SERVICOS
         ],
         "areaServed": {"@type": "City", "name": "Macaé"},
+        # ⚠️ SÓ a semana. "Sábado sob agendamento" não é horário de
+        # funcionamento, e declará-lo aqui faria o mapa do Google anunciar a
+        # clínica aberta num dia em que não há ninguém — o paciente com dor vai
+        # até lá, encontra a porta fechada, e não volta. A ressalva é texto na
+        # página, para gente ler.
+        "openingHoursSpecification": [{
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": c.HORARIO_SEMANA["dias"],
+            "opens": c.HORARIO_SEMANA["abre"],
+            "closes": c.HORARIO_SEMANA["fecha"],
+        }],
     }
     if c.ENDERECO["latitude"] and c.ENDERECO["longitude"]:
         dado["geo"] = {
@@ -436,7 +511,7 @@ def construir(limpar: bool = False) -> int:
         "whatsapp": T(c.WHATSAPP["exibicao"]),
         "whatsapp_link": T(link_whatsapp()),
         "email": T(c.EMAIL),
-        "horario": T(c.HORARIO),
+        "horario": T(horario_texto()),
         "medico_nome": T(nome_medico()),
         "medico_titulo": T(c.MEDICO["titulo"]),
         "medico_crm": T(c.MEDICO["crm"]),
@@ -446,6 +521,7 @@ def construir(limpar: bool = False) -> int:
         #    publicar uma linha que diverge da do rodapé.
         "medico_registro": registro_medico(),
         "medico_especialista": especialista_medico(),
+        "credenciais_medico": credenciais_medico(),
         "assinatura_medica": assinatura_medica(),
         "convenios": lista_convenios(),
         "convenios_frase": T(frase_convenios()),

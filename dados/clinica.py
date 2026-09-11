@@ -75,42 +75,62 @@ DOMINIOS_REDIRECIONADOS = ["clinicacdm.com.br", "www.clinicacdm.com.br", f"www.{
 # ONDE E QUANDO
 # ─────────────────────────────────────────────────────────────────────────────
 
-# ⚠️ Fontes externas (perfil da Unimed via agendaconvenio e a Associação Médica
-#    de Macaé) indicam "R. Dr. Luiz Bellegard, 407 — Imbetiba, Macaé/RJ".
-#    Indício NÃO é confirmação: endereço errado no site e no Google Business
-#    Profile manda paciente ao lugar errado e quebra o NAP.
+# O endereço foi confirmado pela cliente em 11/09/2026, e ele BATE com o que as
+# fontes externas (perfil da Unimed via agendaconvenio, Associação Médica de
+# Macaé) já indicavam. O indício estava certo — e continuou sendo tratado como
+# indício até alguém confirmar, porque endereço errado no site e no Google
+# Business Profile manda paciente ao lugar errado e quebra o NAP.
 ENDERECO = {
-    "logradouro": Pendente("logradouro e número", "confirmar com a clínica"),
-    "bairro": Pendente("bairro"),
+    # ✅ Confirmado pela cliente em 11/09/2026 — e bate com o que as fontes
+    #    externas (Unimed/agendaconvenio, Associação Médica de Macaé) indicavam.
+    "logradouro": "R. Dr. Luiz Bellegard, 407",
+    "complemento": "Sala 702",
+    "bairro": "Imbetiba",
     "cidade": "Macaé",
     "uf": "RJ",
-    "cep": Pendente("CEP"),
-    "complemento": "",
+    "cep": "27913-260",
     # Coordenadas para o JSON-LD (LocalBusiness.geo) e para o link do mapa.
+    # ⚠️ Estas NÃO se deduzem do endereço: um geocodificador erra o prédio com
+    #    frequência, e pino errado manda o paciente com dor para a calçada
+    #    errada. Sai do Google Maps, arrastando o pino até a porta.
     "latitude": Pendente("latitude", "pino exato no Google Maps"),
     "longitude": Pendente("longitude", "pino exato no Google Maps"),
 }
 
-# Formato E.164 (sem espaço, com +55) para os links; o texto é só exibição.
-TELEFONE = {
-    "exibicao": Pendente("telefone fixo"),
-    "e164": Pendente("telefone fixo em +55DDNNNNNNNNN"),
-}
+# ⚠️ A clínica informou UM número, e ele é o WhatsApp: (22) 9 9957-7446 — o
+#    mesmo que aparecia no site anterior. Não foi informado telefone fixo.
+#    Como o número é de celular, ele TOCA, e por isso o botão "Ligar" usa o
+#    mesmo — mas é suposição minha, não confirmação: se a linha for só de
+#    WhatsApp e ninguém atender chamada, o botão manda o paciente para o vazio.
+#    Está em docs/pendencias.md como pergunta de uma linha.
+#    Formato E.164 (sem espaço, com +55) para os links; o texto é só exibição.
+_NUMERO = {"exibicao": "(22) 99957-7446", "e164": "+5522999577446"}
 
-# O print do site anterior trazia (22) 9 9957-7446. Confirmar: é o número que a
-# clínica de fato atende? O sistema abre wa.me com o telefone DO PACIENTE, nunca
-# com um número da clínica — então este dado não existe no repositório do app.
-WHATSAPP = {
-    "exibicao": Pendente("WhatsApp"),
-    "e164": Pendente("WhatsApp em +55DDNNNNNNNNN"),
-}
+TELEFONE = dict(_NUMERO)
+WHATSAPP = dict(_NUMERO)
 
 EMAIL = Pendente("e-mail de contato")
 
-# Uma linha por faixa contínua. O sistema só guarda jornada POR PROFISSIONAL
-# (denominador da taxa de ocupação) — isso não é horário de atendimento ao
-# público e não serve aqui.
-HORARIO = Pendente("horário de funcionamento, dia a dia")
+# ✅ Confirmado em 11/09/2026: segunda a sexta, 8h às 18h; sábados sob
+#    agendamento.
+#
+# ⚠️ São DOIS campos porque são duas coisas, e a diferença importa: o
+#    `openingHoursSpecification` do JSON-LD é lido por MÁQUINA e diz ao Google
+#    quando a clínica está aberta. "Sábado sob agendamento" NÃO é horário de
+#    funcionamento — declará-lo como 8h-18h de sábado faria o mapa anunciar
+#    aberto um dia em que não há ninguém, e paciente com dor que vai até lá no
+#    sábado não volta. A estrutura leva só a semana; a ressalva é texto, para
+#    gente ler.
+#
+# ⚠️ E a frase da tela é DERIVADA destes dois, nunca escrita à mão ao lado —
+#    senão o dia em que o horário mudar teria duas verdades sobre quando a
+#    clínica abre. Quem monta é `horario_texto()`.
+HORARIO_SEMANA = {
+    "dias": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    "abre": "08:00",
+    "fecha": "18:00",
+}
+HORARIO_RESSALVA = "sábados sob agendamento"
 
 REDES = {
     "instagram": Pendente("perfil do Instagram"),
@@ -149,7 +169,26 @@ MEDICO = {
     #    qual o conselho procura. Dois nomes para um papel fariam o leitor
     #    procurar a diferença que não existe.
     "titulo": "Diretor técnico",
-    "formacao": Pendente("formação: graduação, pós-graduações, títulos"),
+    # ✅ Confirmado pela cliente em 11/09/2026.
+    #
+    # ⚠️ PÓS-GRADUAÇÃO NÃO É ESPECIALIDADE, e a distinção não é de estilo — é o
+    #    que a Resolução CFM 2.336/2023 regula. Só se anuncia como
+    #    ESPECIALISTA o que tem RQE; pós-graduação é FORMAÇÃO, e sai listada
+    #    como formação, com a instituição. Escrever "especialista em Clínica da
+    #    Dor pela USP" sobre um curso de pós é a infração clássica da norma, e
+    #    é exatamente o que o texto que a clínica mandou dizia.
+    "formacao": [
+        {"o_que": "Medicina", "onde": "Universidade Gama Filho"},
+        {"o_que": "Pós-graduação em Clínica da Dor", "onde": "USP"},
+        {"o_que": "Pós-graduação em Geriatria", "onde": "UERJ"},
+    ],
+    "titulos": ["Membro Titular do Colégio Médico Brasileiro de Acupuntura"],
+    # ⚠️ ATUAÇÃO é a palavra segura para "as áreas em que ele trabalha" quando
+    #    elas não têm RQE. Dizer em que se atua é permitido; chamar de
+    #    especialidade o que não é registrado, não. É a mesma lista do texto da
+    #    clínica, com o verbo trocado — e o verbo é a diferença entre informar
+    #    e infringir.
+    "atuacao": ["Clínica da dor", "Acupuntura médica", "Geriatria"],
     # ⚠️ Ele tem UM RQE, e um RQE registra UMA especialidade. A CFM 2.336/2023
     #    só permite anunciar como especialidade o que tem registro — então
     #    saber QUAL é o 42252 não é detalhe: é o que a página pode escrever ao
@@ -159,7 +198,18 @@ MEDICO = {
         "qual especialidade o RQE 42252 registra",
         "consulta pública do CFM, ou a carteira do especialista",
     ),
-    "resumo": Pendente("dois parágrafos sobre a prática clínica"),
+    # ⚠️ A clínica mandou um parágrafo e ele NÃO pode ir como veio, por dois
+    #    motivos — a proposta corrigida está em docs/pendencias.md §3, pronta
+    #    para o médico aprovar:
+    #    (a) "especialista em Clínica da Dor, Acupuntura Médica e Geriatria"
+    #        anuncia TRÊS especialidades sobre UM RQE;
+    #    (b) "diagnóstico preciso" promete resultado, que a 2.336/2023 proíbe
+    #        junto com a autopromoção. É também a regra de escrita deste
+    #        projeto: adjetivo sai, fato verificável fica.
+    "resumo": Pendente(
+        "dois parágrafos sobre a prática clínica",
+        "há uma proposta em docs/pendencias.md §3 — falta o médico aprovar",
+    ),
 }
 
 # ✅ Confirmado em 11/09/2026: o diretor técnico é o próprio Dr. Gustavo

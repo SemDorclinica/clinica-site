@@ -15,19 +15,16 @@ revisado_em: 2026-09-11
 
     <div class="aviso aviso-atencao">
       <p>
-        Nome, CRM e RQE foram confirmados pela clínica em 11/09/2026. O que
-        falta está marcado abaixo — e o mais importante é dizer <em>de qual
-        especialidade</em> é o RQE: a Resolução CFM 2.336/2023 só permite
-        anunciar especialidade que tenha registro, e um número sem a
-        especialidade ao lado não diz o que ele registra.
+        Falta dizer <em>de qual especialidade</em> é o RQE 42252. A Resolução
+        CFM 2.336/2023 só permite anunciar como especialidade o que tem
+        registro — por isso as pós-graduações aparecem abaixo como
+        <strong>formação</strong>, e as áreas em que ele trabalha como
+        <strong>atuação</strong>, e não como especialidade.
       </p>
     </div>
 
     <dl class="credenciais">
-      <div><dt>Registro profissional</dt><dd>{{ medico_crm }}</dd></div>
-      <div><dt>Registro de especialista</dt><dd>{{ medico_especialista }}</dd></div>
-      <div><dt>Graduação</dt><dd>[[PENDENTE: instituição e ano]]</dd></div>
-      <div><dt>Atuação</dt><dd>[[PENDENTE: áreas em que atende]]</dd></div>
+{{ credenciais_medico }}
     </dl>
   </div>
 </section>
@@ -50,7 +47,7 @@ revisado_em: 2026-09-11
     <p>{{ endereco }} · {{ horario }}</p>
     <div class="acoes" style="margin-top:1.75rem;margin-bottom:0">
       <a class="botao botao-principal" href="{{ whatsapp_link }}" rel="noopener">WhatsApp {{ whatsapp }}</a>
-      <a class="botao botao-simples" href="tel:{{ telefone_link }}">{{ telefone }}</a>
+      <a class="botao botao-simples" href="tel:{{ telefone_link }}">Ligar: {{ telefone }}</a>
     </div>
   </div>
 </section>

@@ -16,38 +16,68 @@ Esta é a pauta da reunião com a cliente — imprimir e percorrer.
 | ~~CNPJ~~ ✅ `30.384.806/0001-91` | Já no rodapé e na política de privacidade | — |
 | CNES | Dados estruturados de estabelecimento de saúde | Cadastro do estabelecimento |
 
-## 2. Onde e quando — o NAP
+## 2. Onde e quando — ✅ QUASE FECHADO em 11/09/2026
+
+**R. Dr. Luiz Bellegard, 407 · Sala 702 · Imbetiba · Macaé/RJ · CEP 27913-260**
+**(22) 99957-7446 · segunda a sexta, 8h às 18h · sábados sob agendamento**
 
 Nome, endereço e telefone precisam ser **idênticos, caractere por caractere**,
-no site, no Google Business Profile, na Doctoralia e na AMMacaé. Divergência
-faz o Google deixar de ter certeza de que as fichas são o mesmo lugar, e o
-mapa é a maior fonte de paciente para clínica.
+no site, no Google Business Profile, na Doctoralia e na AMMacaé — inclusive a
+sala. Divergência faz o Google deixar de ter certeza de que as fichas são o
+mesmo lugar, e o mapa é a maior fonte de paciente para clínica.
 
-| Dado | Observação |
+| Ainda falta | Por quê |
 |---|---|
-| **Endereço completo com CEP** | Fontes externas indicam *R. Dr. Luiz Bellegard, 407 — Imbetiba*. **Indício, não confirmação** |
-| Latitude e longitude | Pino exato no Google Maps; entra nos dados estruturados |
-| **Telefone** | Em `(22) 0000-0000` e em `+5522...` |
-| **WhatsApp** | O print do site antigo trazia `(22) 9 9957-7446`. Confirmar |
-| E-mail de contato | |
-| **Horário de funcionamento** | Dia a dia. O sistema só tem jornada por profissional, que é outra coisa |
-| Redes sociais | Perfis oficiais |
-| Estacionamento e acessibilidade | Perguntas reais de quem tem dor e limitação de movimento |
+| **Latitude e longitude** | O pino exato, arrastado até a porta no Google Maps. **Não se deduz do endereço**: geocodificador erra o prédio com frequência, e pino errado manda quem está com dor para a calçada errada |
+| **E-mail de contato** | Aparece nas 11 páginas |
+| Links do Google Maps e do Waze, e a captura do mapa | Página de contato |
+| Estacionamento e acessibilidade do prédio | Perguntas reais de quem tem dor e limitação de movimento |
+| O **nome do edifício** | A cliente escreveu "Sl 702 Ed" — o nome do prédio parece ter sido cortado, e é por ele que muita gente acha o lugar |
+| **O (22) 99957-7446 atende chamada de voz?** | Só o WhatsApp foi informado. Como é celular, presumi que toca e o botão "Ligar" usa o mesmo número. **Se for linha só de WhatsApp, o botão sai do site** — mandar o paciente para uma chamada que ninguém atende é pior do que não oferecer |
 
 ## 3. Responsável técnico — ✅ QUASE FECHADO em 11/09/2026
 
-A cliente confirmou: **Dr. Gustavo Lacerda · CRM-RJ 52-990914 · RQE 42252**, e
-ele é também o **Diretor Técnico Médico** que responde pelo material publicado.
+**Dr. Gustavo Lacerda · CRM-RJ 52-990914 · RQE 42252**, também o **diretor
+técnico** que responde pelo material publicado. Formação e títulos já estão na
+página.
 
-A linha do CFM 2.336/2023 sai agora de um lugar só (`registro_medico()`) — ela
-estava escrita à mão em oito páginas, e é a linha que o conselho obriga em
-toda peça.
+### ⚠️ O texto enviado NÃO pode ir como veio
+
+A clínica mandou:
+
+> *"Dr. Gustavo Lacerda — **especialista em** Clínica da Dor (USP), Acupuntura
+> Médica e Geriatria — oferece **diagnóstico preciso** e tratamento integrado
+> para cada caso."*
+
+Dois problemas, os dois na Resolução CFM 2.336/2023:
+
+1. **Três especialidades anunciadas sobre UM RQE.** Só se anuncia como
+   *especialista* o que tem registro, e o RQE 42252 é um só. **Pós-graduação
+   não é especialidade** — "especialista em Clínica da Dor pela USP" sobre um
+   curso de pós é a infração clássica da norma. Por isso, no site, as
+   pós-graduações entraram como **formação** e as áreas como **atuação**: o
+   conteúdo é o mesmo, o verbo é que muda — e o verbo é a diferença entre
+   informar e infringir.
+2. **"Diagnóstico preciso" promete resultado**, o que a norma proíbe junto com
+   a autopromoção. É também a regra de escrita deste projeto: adjetivo sai,
+   fato verificável fica.
+
+**Proposta, para o médico aprovar** (é o mesmo conteúdo, sem os dois problemas):
+
+> Dr. Gustavo Lacerda atende em clínica da dor, acupuntura médica e geriatria.
+> Formou-se em Medicina pela Universidade Gama Filho, é pós-graduado em Clínica
+> da Dor pela USP e em Geriatria pela UERJ, e é Membro Titular do Colégio
+> Médico Brasileiro de Acupuntura. A consulta começa por uma avaliação —
+> história, exame e revisão do que já foi tentado —, e é ela que define o
+> tratamento.
+
+Falta o **segundo parágrafo**, que só ele pode escrever: que tipo de caso chega
+ao consultório e o que o paciente pode esperar da condução do tratamento.
 
 | Ainda falta | Observação |
 |---|---|
-| **De qual especialidade é o RQE 42252** | Um RQE registra **uma** especialidade. A norma só permite anunciar especialidade COM registro, e um número sem dizer de quê não informa nada. Está na consulta pública do CFM |
-| Formação | Graduação (instituição e ano), pós-graduações, títulos |
-| Dois parágrafos sobre a prática | Escritos com o médico. Texto genérico não serve a ninguém |
+| **De qual especialidade é o RQE 42252** | Um RQE registra **uma** coisa. Está na consulta pública do CFM. É o que decide o que a página pode escrever ao lado do número |
+| Aprovar a proposta acima | E escrever o segundo parágrafo |
 
 ## 4. O que a clínica faz — ✅ RESPONDIDO em 11/09/2026
 
