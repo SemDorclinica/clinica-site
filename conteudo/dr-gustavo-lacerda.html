@@ -1,0 +1,56 @@
+slug: dr-gustavo-lacerda
+titulo: {{ medico_nome }} — responsável técnico | Clínica SemDor Macaé
+descricao: Formação, registro e áreas de atuação do responsável técnico da Clínica SemDor, em Macaé/RJ.
+tipo: clinica
+menu: O médico
+ordem: 8
+prioridade: 0.8
+revisado_em: 2026-09-11
+---
+<section>
+  <div class="faixa">
+    <p class="chapeu">Responsável técnico</p>
+    <h1>{{ medico_nome }}</h1>
+    <p class="lede">CRM {{ medico_crm }} · RQE {{ medico_rqe }}</p>
+
+    <div class="aviso aviso-atencao">
+      <p>
+        <strong>[[PENDENTE: formação, títulos e especialidades com RQE]]</strong> —
+        conferir contra a carteira do CRM antes de publicar. A Resolução CFM
+        2.336/2023 só permite anunciar especialidade que tenha registro, e é o
+        Diretor Técnico Médico quem responde por este texto.
+      </p>
+    </div>
+
+    <dl class="credenciais">
+      <div><dt>Registro profissional</dt><dd>CRM {{ medico_crm }}</dd></div>
+      <div><dt>Registro de especialista</dt><dd>RQE {{ medico_rqe }}</dd></div>
+      <div><dt>Graduação</dt><dd>[[PENDENTE: instituição e ano]]</dd></div>
+      <div><dt>Especialização</dt><dd>[[PENDENTE: títulos com RQE correspondente]]</dd></div>
+      <div><dt>Atuação</dt><dd>[[PENDENTE: áreas confirmadas]]</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="calma">
+  <div class="faixa">
+    <h2 class="secao-titulo">Como atende</h2>
+    <p>[[PENDENTE: dois parágrafos sobre a prática clínica, escritos com o médico]]</p>
+    <p>
+      O que deve constar aqui, para servir ao paciente e ao buscador: qual é a
+      abordagem, que tipo de caso chega ao consultório, e o que o paciente pode
+      esperar da condução do tratamento. Texto genérico não ajuda nenhum dos dois.
+    </p>
+  </div>
+</section>
+
+<section class="chamada">
+  <div class="faixa">
+    <h2>Marcar uma consulta</h2>
+    <p>{{ endereco }} · {{ horario }}</p>
+    <div class="acoes" style="margin-top:1.75rem;margin-bottom:0">
+      <a class="botao botao-principal" href="{{ whatsapp_link }}" rel="noopener">WhatsApp {{ whatsapp }}</a>
+      <a class="botao botao-simples" href="tel:{{ telefone_link }}">{{ telefone }}</a>
+    </div>
+  </div>
+</section>

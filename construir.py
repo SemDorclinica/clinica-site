@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""Gera o site estático. Python 3, biblioteca padrão, zero dependência.
+
+    python3 construir.py            → escreve em publico/
+    python3 construir.py --limpar   → apaga publico/ antes
+
+Por que um gerador de 300 linhas em vez de um SSG pronto: o site não pode
+carregar `node_modules`, nem um binário que se atualiza sozinho, nem um
+ecossistema de plugins. `tools/` do sistema já é Python e a equipe já o roda.
+O que este arquivo faz é o que um SSG faria, sem o que um SSG traz junto.
+
+O HTML final é escrito UMA vez, aqui. O servidor não monta nada — ele entrega
+arquivo. É por isso que não existe interpretador exposto na VPS.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import shutil
+import sys
+from datetime import date
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent
+sys.path.insert(0, str(RAIZ))
+
+from dados import clinica as c  # noqa: E402
+
+SAIDA = RAIZ / "publico"
+CONTEUDO = RAIZ / "conteudo"
+MODELOS = RAIZ / "modelos"
+ESTATICO = RAIZ / "estatico"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Leitura do conteúdo
+# ─────────────────────────────────────────────────────────────────────────────
+
+class Pagina:
+    """Uma página do site: metadados no topo do arquivo, corpo em HTML abaixo."""
+
+    def __init__(self, arquivo: Path, meta: dict, corpo: str):
+        self.arquivo = arquivo
+        self.meta = meta
+        self.corpo = corpo
+        self.slug = meta.get("slug", arquivo.stem)
+        self.titulo = meta.get("titulo", "")
+        self.descricao = meta.get("descricao", "")
+        self.tipo = meta.get("tipo", "institucional")
+        self.menu = meta.get("menu", "")
+        self.ordem = int(meta.get("ordem", "999"))
+        self.prioridade = meta.get("prioridade", "0.7")
+
+    @property
+    def caminho(self) -> str:
+        """O caminho na URL. A raiz é '/', o resto é '/slug/' com barra final."""
+        if self.slug == "inicio":
+            return "/"
+        if self.slug == "404":
+            return "/404.html"   # o nginx a serve como error_page, sem barra
+        return f"/{self.slug}/"
+
+    @property
+    def url(self) -> str:
+        return c.BASE + self.caminho
+
+    @property
+    def destino(self) -> Path:
+        if self.slug == "inicio":
+            return SAIDA / "index.html"
+        if self.slug == "404":
+            return SAIDA / "404.html"
+        return SAIDA / f"{self.slug}/index.html"
+
+    @property
+    def no_sitemap(self) -> bool:
+        """A 404 fica FORA do sitemap: submeter uma página de erro para
+        indexação é pedir que o buscador a mostre a alguém."""
+        return self.slug != "404"
+
+    @property
+    def clinica(self) -> bool:
+        """Página de conteúdo médico — exige a linha de revisão do CFM."""
+        return self.tipo == "clinica"
+
+
+def ler_paginas() -> list[Pagina]:
+    paginas = []
+    for arquivo in sorted(CONTEUDO.rglob("*.html")):
+        texto = arquivo.read_text(encoding="utf-8")
+        if "\n---\n" not in texto:
+            raise SystemExit(f"{arquivo}: falta o separador '---' entre metadados e corpo")
+        cabecalho, corpo = texto.split("\n---\n", 1)
+        meta = {}
+        for linha in cabecalho.splitlines():
+            linha = linha.strip()
+            if not linha or linha.startswith("#"):
+                continue
+            if ":" not in linha:
+                raise SystemExit(f"{arquivo}: metadado sem ':' → {linha!r}")
+            chave, valor = linha.split(":", 1)
+            meta[chave.strip()] = valor.strip()
+        paginas.append(Pagina(arquivo, meta, corpo.strip()))
+
+    vistos = {}
+    for p in paginas:
+        if p.slug in vistos:
+            raise SystemExit(f"slug repetido {p.slug!r}: {p.arquivo} e {vistos[p.slug]}")
+        vistos[p.slug] = p.arquivo
+    return paginas
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Substituição no modelo
+#
+# `{{ chave }}` troca pelo valor. Não há laço nem condicional de propósito: no
+# dia em que o modelo precisar de lógica, a lógica vem para cá, onde ela é
+# Python de verdade e dá para ler.
+# ─────────────────────────────────────────────────────────────────────────────
+
+def render(modelo: str, valores: dict) -> str:
+    def troca(m):
+        chave = m.group(1).strip()
+        if chave not in valores:
+            raise SystemExit(f"modelo usa {{{{ {chave} }}}} e o gerador não define essa chave")
+        return str(valores[chave])
+
+    resultado = re.sub(r"\{\{([^}]+)\}\}", troca, modelo)
+    sobrou = re.findall(r"\{\{[^}]*\}\}", resultado)
+    if sobrou:
+        raise SystemExit(f"sobrou marcador no HTML gerado: {sobrou}")
+    return resultado
+
+
+def T(texto) -> str:
+    """Escapa para HTML. Todo texto que vem de `dados/` passa por aqui.
+
+    Mesmo argumento do `Paginas.T` do Clinica.Web: nome de uma letra porque
+    aparece em toda interpolação, e a regra é não ter exceção.
+    """
+    return html.escape(str(texto), quote=True)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Dados derivados
+# ─────────────────────────────────────────────────────────────────────────────
+
+def endereco_linha() -> str:
+    e = c.ENDERECO
+    partes = [str(e["logradouro"])]
+    if e["complemento"]:
+        partes.append(str(e["complemento"]))
+    partes += [str(e["bairro"]), f"{e['cidade']}/{e['uf']}"]
+    return " · ".join(partes)
+
+
+def link_whatsapp(mensagem: str = "") -> str:
+    # Pendente sai inteiro: mutilar o marcador ("[[PENDENTE:WhatsAppem55...]]")
+    # faria a mesma pendência aparecer com dois nomes na lista de verificação, e
+    # lista com a mesma coisa escrita de dois jeitos manda procurar duas.
+    if isinstance(c.WHATSAPP["e164"], c.Pendente):
+        return str(c.WHATSAPP["e164"])
+    numero = str(c.WHATSAPP["e164"]).replace("+", "").replace(" ", "")
+    if mensagem:
+        from urllib.parse import quote
+        return f"https://wa.me/{numero}?text={quote(mensagem)}"
+    return f"https://wa.me/{numero}"
+
+
+def telefone_link() -> str:
+    if isinstance(c.TELEFONE["e164"], c.Pendente):
+        return str(c.TELEFONE["e164"])
+    return str(c.TELEFONE["e164"]).replace(" ", "")
+
+
+def assinatura_medica() -> str:
+    """A linha que a Resolução CFM 2.336/2023 torna obrigatória.
+
+    Nome, CRM e especialidade em toda peça. Sai em TODA página clínica — e
+    `verificar.py` recusa a página clínica que não a tiver.
+    """
+    m = c.MEDICO
+    return (
+        f'<p class="assinatura-medica">Responsável técnico: '
+        f'<strong>{T(m["nome"])}</strong> — CRM {T(m["crm"])} · RQE {T(m["rqe"])}</p>'
+    )
+
+
+def revisao(pagina: Pagina) -> str:
+    if not pagina.clinica:
+        return ""
+    quando = pagina.meta.get("revisado_em", str(date.today()))
+    m = c.MEDICO
+    return (
+        f'<aside class="revisao"><p>Conteúdo revisado em '
+        f'<time datetime="{T(quando)}">{T(_data_br(quando))}</time> por '
+        f'{T(m["nome"])} — CRM {T(m["crm"])} · RQE {T(m["rqe"])}.</p></aside>'
+    )
+
+
+def _data_br(iso: str) -> str:
+    try:
+        a, m, d = iso.split("-")
+        return f"{d}/{m}/{a}"
+    except ValueError:
+        return iso
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# JSON-LD
+#
+# O buscador lê isto para saber que o site é de uma clínica médica, onde ela
+# fica e quem atende. É o que alimenta o painel lateral e a busca no mapa — e é
+# também o que os motores de resposta citam.
+# ─────────────────────────────────────────────────────────────────────────────
+
+def jsonld_clinica() -> dict:
+    e = c.ENDERECO
+    dado = {
+        "@context": "https://schema.org",
+        "@type": "MedicalClinic",
+        "@id": f"{c.BASE}/#clinica",
+        "name": c.NOME,
+        "url": c.BASE,
+        "address": {
+            "@type": "PostalAddress",
+            "streetAddress": str(e["logradouro"]),
+            "addressLocality": e["cidade"],
+            "addressRegion": e["uf"],
+            "postalCode": str(e["cep"]),
+            "addressCountry": "BR",
+        },
+        "telephone": str(c.TELEFONE["e164"]),
+        "email": str(c.EMAIL),
+        "medicalSpecialty": c.ESPECIALIDADES_NO_SISTEMA,
+        "areaServed": {"@type": "City", "name": "Macaé"},
+    }
+    if c.ENDERECO["latitude"] and c.ENDERECO["longitude"]:
+        dado["geo"] = {
+            "@type": "GeoCoordinates",
+            "latitude": e["latitude"],
+            "longitude": e["longitude"],
+        }
+    return dado
+
+
+def jsonld_medico() -> dict:
+    m = c.MEDICO
+    return {
+        "@context": "https://schema.org",
+        "@type": "Physician",
+        "@id": f"{c.BASE}/#medico",
+        "name": str(m["nome"]),
+        "medicalSpecialty": c.ESPECIALIDADES_NO_SISTEMA,
+        "worksFor": {"@id": f"{c.BASE}/#clinica"},
+        "identifier": {"@type": "PropertyValue", "name": "CRM", "value": str(m["crm"])},
+    }
+
+
+def jsonld_migalhas(pagina: Pagina, titulo: str) -> dict | None:
+    """Recebe o título JÁ interpolado.
+
+    Com o título cru, um `{{ medico_nome }}` no metadado viajaria para dentro do
+    JSON-LD e sairia no HTML como marcador — que é o defeito que a checagem de
+    sobra do `render` pegou.
+    """
+    if pagina.slug == "inicio":
+        return None
+    return {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Início", "item": c.BASE + "/"},
+            {"@type": "ListItem", "position": 2, "name": titulo, "item": pagina.url},
+        ],
+    }
+
+
+def bloco_jsonld(dados: list) -> str:
+    saida = []
+    for d in dados:
+        if d is None:
+            continue
+        texto = json.dumps(d, ensure_ascii=False, indent=2)
+        # `</script>` dentro de JSON fecharia a tag no parser do navegador.
+        texto = texto.replace("</", "<\\/")
+        saida.append(f'<script type="application/ld+json">{texto}</script>')
+    return "\n".join(saida)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Montagem
+# ─────────────────────────────────────────────────────────────────────────────
+
+def menu(paginas: list[Pagina], atual: Pagina) -> str:
+    itens = sorted((p for p in paginas if p.menu), key=lambda p: p.ordem)
+    linhas = []
+    for p in itens:
+        marca = ' aria-current="page"' if p.slug == atual.slug else ""
+        linhas.append(f'<li><a href="{p.caminho}"{marca}>{T(p.menu)}</a></li>')
+    return "\n".join(linhas)
+
+
+def construir(limpar: bool = False) -> int:
+    if limpar and SAIDA.exists():
+        shutil.rmtree(SAIDA)
+    SAIDA.mkdir(exist_ok=True)
+
+    paginas = ler_paginas()
+    base = (MODELOS / "base.html").read_text(encoding="utf-8")
+    rodape = (MODELOS / "rodape.html").read_text(encoding="utf-8")
+
+    comuns = {
+        "nome": T(c.NOME),
+        "dominio": c.DOMINIO,
+        "base": c.BASE,
+        "endereco": T(endereco_linha()),
+        "cep": T(c.ENDERECO["cep"]),
+        "telefone": T(c.TELEFONE["exibicao"]),
+        "telefone_link": T(telefone_link()),
+        "whatsapp": T(c.WHATSAPP["exibicao"]),
+        "whatsapp_link": T(link_whatsapp()),
+        "email": T(c.EMAIL),
+        "horario": T(c.HORARIO),
+        "medico_nome": T(c.MEDICO["nome"]),
+        "medico_crm": T(c.MEDICO["crm"]),
+        "medico_rqe": T(c.MEDICO["rqe"]),
+        "assinatura_medica": assinatura_medica(),
+        "ano": str(date.today().year),
+    }
+
+    for p in paginas:
+        # Metadados também interpolam: o título da página do responsável técnico
+        # é o nome dele, e ele mora em dados/clinica.py como todo o resto.
+        titulo = render(p.titulo, comuns) if "{{" in p.titulo else p.titulo
+        descricao = render(p.descricao, comuns) if "{{" in p.descricao else p.descricao
+        corpo = render(p.corpo, comuns) if "{{" in p.corpo else p.corpo
+        jsonld = [jsonld_clinica(), jsonld_migalhas(p, titulo)]
+        if p.slug == "dr-gustavo-lacerda":
+            jsonld.append(jsonld_medico())
+
+        pagina_html = render(base, {
+            **comuns,
+            "titulo": T(titulo),
+            "descricao": T(descricao),
+            "canonical": p.url,
+            "menu": menu(paginas, p),
+            "corpo": corpo,
+            "revisao": revisao(p),
+            "rodape": render(rodape, comuns),
+            "jsonld": bloco_jsonld(jsonld),
+            "classe_pagina": f"pagina-{p.slug}",
+        })
+
+        p.destino.parent.mkdir(parents=True, exist_ok=True)
+        p.destino.write_text(pagina_html, encoding="utf-8")
+
+    escrever_sitemap(paginas)
+    escrever_robots()
+    copiar_estatico()
+
+    print(f"{len(paginas)} páginas em {SAIDA}")
+    return 0
+
+
+def escrever_sitemap(paginas: list[Pagina]) -> None:
+    hoje = date.today().isoformat()
+    linhas = ['<?xml version="1.0" encoding="UTF-8"?>',
+              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for p in sorted((p for p in paginas if p.no_sitemap), key=lambda p: p.ordem):
+        linhas += ["  <url>",
+                   f"    <loc>{p.url}</loc>",
+                   f"    <lastmod>{p.meta.get('revisado_em', hoje)}</lastmod>",
+                   f"    <priority>{p.prioridade}</priority>",
+                   "  </url>"]
+    linhas.append("</urlset>")
+    (SAIDA / "sitemap.xml").write_text("\n".join(linhas) + "\n", encoding="utf-8")
+
+
+def escrever_robots() -> None:
+    # Permitir tudo é a decisão. O site anterior saiu com `noindex` do ambiente
+    # de desenvolvimento e nunca foi indexado — é o defeito que este projeto
+    # existe para corrigir, e `verificar.py` tem checagem própria para ele.
+    (SAIDA / "robots.txt").write_text(
+        "User-agent: *\n"
+        "Allow: /\n\n"
+        f"Sitemap: {c.BASE}/sitemap.xml\n",
+        encoding="utf-8",
+    )
+
+
+def copiar_estatico() -> None:
+    destino = SAIDA / "estatico"
+    if destino.exists():
+        shutil.rmtree(destino)
+    shutil.copytree(ESTATICO, destino)
+
+
+if __name__ == "__main__":
+    raise SystemExit(construir(limpar="--limpar" in sys.argv))

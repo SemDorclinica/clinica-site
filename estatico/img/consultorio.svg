@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 810" width="720" height="810">
+  <rect width="720" height="810" fill="#FEE2E2"/>
+  <rect x="8" y="8" width="704" height="794" fill="none"
+        stroke="#B91C1C" stroke-width="3" stroke-dasharray="14 10"/>
+  <text x="50%" y="48%" text-anchor="middle" fill="#B91C1C"
+        font-family="system-ui, sans-serif" font-size="34" font-weight="700">IMAGEM PENDENTE</text>
+  <text x="50%" y="58%" text-anchor="middle" fill="#B91C1C"
+        font-family="system-ui, sans-serif" font-size="20">fotografia real do consultorio</text>
+</svg>

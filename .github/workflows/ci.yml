@@ -1,0 +1,90 @@
+name: Construir e verificar
+
+# Roda em TODO push e em todo PR. Custa segundos: é Python da biblioteca padrão
+# sobre onze arquivos HTML — não há dependência a instalar, nem cache a aquecer.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write        # para escrever o branch `publicado`
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Nenhum `pip install`, nenhum `npm ci`. Se um dia aparecer aqui uma
+      # instalação de dependência, é sinal de que o projeto saiu do desenho.
+
+      - name: Baixar as fontes
+        run: bash estatico/fontes/baixar.sh
+
+      - name: Construir
+        run: python3 construir.py --limpar
+
+      - name: Verificar
+        run: python3 verificar.py
+
+      # O portão. Em `main` ele é BLOQUEANTE: nada vai ao ar com dado que a
+      # cliente não confirmou nem com conteúdo de exemplo. Nas outras branches
+      # ele informa, para dar para trabalhar com o site pela metade.
+      - name: Verificar para publicação
+        id: publicacao
+        continue-on-error: ${{ github.ref != 'refs/heads/main' }}
+        run: python3 verificar.py --publicar
+
+      # Acessibilidade. O público desta clínica é idoso e com dor, e a Lei
+      # 13.146/2015 art. 63 exige acessibilidade em sítios da internet. O npm
+      # aqui é FERRAMENTA: nada dele vai para o site publicado.
+      - name: Acessibilidade (WCAG 2.2 AA)
+        run: |
+          python3 -m http.server 8099 --directory publico &
+          sleep 2
+          npm i --no-save --silent playwright @axe-core/playwright
+          npx playwright install --with-deps chromium
+          node ferramentas/acessibilidade.mjs
+
+      - name: Guardar o site construído
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: publico/
+          retention-days: 14
+
+  publicar:
+    needs: verificar
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+
+      - run: bash estatico/fontes/baixar.sh
+      - run: python3 construir.py --limpar
+      - run: python3 verificar.py --publicar
+
+      # Escreve o resultado no branch `publicado`. A VPS BUSCA esse branch —
+      # nada aqui tem credencial de escrita na máquina do prontuário, e é essa
+      # a diferença entre "o GitHub pode escrever na VPS" e "a VPS lê um repo".
+      - name: Publicar no branch `publicado`
+        run: |
+          git config user.name  "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan publicado
+          git rm -rf --cached . >/dev/null
+          find . -maxdepth 1 ! -name . ! -name .git ! -name publico -exec rm -rf {} +
+          git add -f publico
+          git commit -m "Publicar ${GITHUB_SHA::7}"
+          git push --force origin publicado

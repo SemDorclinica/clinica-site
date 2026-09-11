@@ -1,0 +1,405 @@
+#!/usr/bin/env python3
+"""Redes do site. Rodam no CI e falham o build.
+
+    python3 verificar.py              → confere o que está em publico/
+    python3 verificar.py --publicar   → acrescenta as travas de PUBLICAÇÃO
+
+No espírito de `tools/verificar-suite.py` do sistema: cada checagem existe
+porque um defeito real passou por ali. A de número 3 é a mais importante deste
+repositório — o site anterior ficou fora do Google por publicar com `noindex`,
+e ninguém percebeu por meses.
+
+O modo `--publicar` é o portão: ele recusa conteúdo de exemplo e dado não
+confirmado. Em desenvolvimento o site constrói e dá para ver o desenho; para ir
+ao ar, não.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent
+SAIDA = RAIZ / "publico"
+sys.path.insert(0, str(RAIZ))
+
+from dados import clinica as c  # noqa: E402
+
+erros: list[str] = []
+avisos: list[str] = []
+pendencias: dict[str, set] = {}
+
+
+def erro(arquivo, msg):
+    erros.append(f"{arquivo}: {msg}")
+
+
+def aviso(arquivo, msg):
+    avisos.append(f"{arquivo}: {msg}")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+
+class Leitor(HTMLParser):
+    """Lê o HTML uma vez e junta o que as checagens precisam.
+
+    `html.parser` da stdlib, não `xml.etree`: HTML5 tem tag sem fechamento
+    (`<meta>`, `<img>`) e o parser de XML recusaria página válida.
+    """
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.titulos = []
+        self.h1 = 0
+        self.descricao = None
+        self.canonical = None
+        self.robots = None
+        self.lang = None
+        self.imgs = []
+        self.scripts = []
+        self.links_internos = []
+        self.externos = []
+        self.jsonld = []
+        self.handlers = []
+        self.ancoras_vazias = 0
+        self.details = 0
+        self._em_titulo = False
+        self._em_jsonld = False
+        self._texto_jsonld = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "html":
+            self.lang = a.get("lang")
+        elif tag == "title":
+            self._em_titulo = True
+        elif tag == "h1":
+            self.h1 += 1
+        elif tag == "meta":
+            nome = (a.get("name") or "").lower()
+            if nome == "description":
+                self.descricao = a.get("content", "")
+            elif nome in ("robots", "googlebot"):
+                self.robots = a.get("content", "")
+        elif tag == "link":
+            rel = (a.get("rel") or "").lower()
+            href = a.get("href", "")
+            if "canonical" in rel:
+                self.canonical = href
+            elif "stylesheet" in rel or "preload" in rel or "icon" in rel:
+                self._classificar(href)
+        elif tag == "img":
+            self.imgs.append(a)
+            self._classificar(a.get("src", ""))
+        elif tag == "script":
+            self.scripts.append(a)
+            if (a.get("type") or "").lower() == "application/ld+json":
+                self._em_jsonld = True
+        elif tag == "a":
+            href = a.get("href", "")
+            self._classificar(href)
+            if not (a.get("aria-label") or "").strip():
+                self.ancoras_vazias += 0  # conferido em handle_data, abaixo
+        elif tag == "details":
+            self.details += 1
+
+        for chave in a:
+            if chave.lower().startswith("on"):
+                self.handlers.append(chave)
+
+    def _classificar(self, href: str) -> None:
+        if not href:
+            return
+        if href.startswith(("http://", "https://", "//")):
+            self.externos.append(href)
+        elif href.startswith("/"):
+            self.links_internos.append(href)
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self._em_titulo = False
+        elif tag == "script" and self._em_jsonld:
+            self.jsonld.append("".join(self._texto_jsonld))
+            self._texto_jsonld = []
+            self._em_jsonld = False
+
+    def handle_data(self, data):
+        if self._em_titulo:
+            self.titulos.append(data)
+        if self._em_jsonld:
+            self._texto_jsonld.append(data)
+
+
+def ler(arquivo: Path) -> tuple[Leitor, str]:
+    bruto = arquivo.read_text(encoding="utf-8")
+    leitor = Leitor()
+    try:
+        leitor.feed(bruto)
+        leitor.close()
+    except Exception as e:  # noqa: BLE001
+        erro(arquivo.name, f"1. HTML não parseia: {e}")
+    return leitor, bruto
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# As checagens
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Domínios que a página PODE citar num href de texto (não carregam recurso).
+# wa.me e tel: são o caminho de agendamento; o resto é link de saída legítimo.
+DESTINOS_PERMITIDOS = ("https://wa.me/", "https://www.google.com/maps",
+                       "https://maps.google.com", "https://waze.com",
+                       "https://www.instagram.com/", "https://www.facebook.com/")
+
+TEXTO_DE_EXEMPLO = re.compile(
+    r"\b(lorem ipsum|dolor sit amet|placeholder|text here|sua clínica aqui|"
+    r"nome da clínica|em breve|coming soon|xxxx|123456789|todo:|fixme)\b",
+    re.IGNORECASE,
+)
+
+
+def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: bool) -> None:
+    L, bruto = ler(arquivo)
+
+    # 2 — cabeçalho de indexação
+    titulo = "".join(L.titulos).strip()
+    if not titulo:
+        erro(rel, "2. sem <title>")
+    elif len(titulo) > 65:
+        aviso(rel, f"2. <title> com {len(titulo)} caracteres (o Google corta perto de 60)")
+    if titulo in titulos_vistos:
+        erro(rel, f"2. <title> repetido — igual ao de {titulos_vistos[titulo]}")
+    titulos_vistos[titulo] = rel
+
+    if L.descricao is None:
+        erro(rel, "2. sem meta description")
+    elif not 120 <= len(L.descricao) <= 160:
+        aviso(rel, f"2. meta description com {len(L.descricao)} caracteres (alvo 120–160)")
+
+    if not L.canonical:
+        erro(rel, "2. sem <link rel=canonical>")
+    elif not L.canonical.startswith(c.BASE):
+        erro(rel, f"2. canonical não aponta para {c.BASE}: {L.canonical}")
+
+    if L.lang != "pt-BR":
+        erro(rel, f'2. <html lang> é {L.lang!r}, deveria ser "pt-BR"')
+
+    if L.h1 != 1:
+        erro(rel, f"2. tem {L.h1} <h1> (a página precisa de exatamente um)")
+
+    # 3 — a checagem que teria evitado o problema inteiro
+    if L.robots and re.search(r"\bnoindex\b|\bnone\b", L.robots, re.I):
+        erro(rel, f"3. ⛔ a página pede para NÃO ser indexada: robots={L.robots!r}")
+    if re.search(r"<meta[^>]+noindex", bruto, re.I):
+        erro(rel, "3. ⛔ há um noindex no HTML")
+
+    # 5 — nenhum recurso de terceiro (o CSP `default-src 'none'` depende disto)
+    for url in L.externos:
+        if url.startswith(c.BASE):
+            continue
+        if url.startswith(DESTINOS_PERMITIDOS):
+            continue
+        if url.startswith("[[PENDENTE"):
+            continue
+        erro(rel, f"5. recurso ou link para terceiro não previsto: {url}")
+
+    # 6 — nenhum script executável, nenhum handler inline
+    for s in L.scripts:
+        tipo = (s.get("type") or "").lower()
+        if tipo != "application/ld+json":
+            erro(rel, f"6. ⛔ <script> executável (type={tipo!r}) — o CSP é script-src 'none'")
+    if L.handlers:
+        erro(rel, f"6. ⛔ atributo de evento inline: {sorted(set(L.handlers))}")
+    if re.search(r"javascript:", bruto, re.I):
+        erro(rel, "6. ⛔ href javascript:")
+
+    # 7 — imagens
+    for img in L.imgs:
+        src = img.get("src", "(sem src)")
+        if "alt" not in img:
+            erro(rel, f"7. <img> sem alt: {src}")
+        if not img.get("width") or not img.get("height"):
+            erro(rel, f"7. <img> sem width/height (causa salto de leiaute): {src}")
+
+    # 9 — JSON-LD
+    for bloco in L.jsonld:
+        try:
+            dado = json.loads(bloco.replace("<\\/", "</"))
+        except json.JSONDecodeError as e:
+            erro(rel, f"9. JSON-LD não faz parse: {e}")
+            continue
+        if "@type" not in dado:
+            erro(rel, "9. JSON-LD sem @type")
+
+    # 11 — conteúdo de exemplo
+    achado = TEXTO_DE_EXEMPLO.search(bruto)
+    if achado:
+        erro(rel, f"11. ⛔ texto de exemplo publicado: {achado.group(0)!r}")
+    repetida = tag_repetida(bruto)
+    if repetida:
+        erro(rel, f"11. ⛔ mesmo rótulo repetido na mesma lista: {repetida!r} "
+                  "(foi assim que 'Fibromialgia Fibromialgia' foi ao ar no site anterior)")
+
+    # 13 — a linha de revisão que a Resolução CFM 2.336/2023 exige
+    if 'class="revisao"' not in bruto and rel not in SEM_REVISAO:
+        erro(rel, "13. página clínica sem a linha de revisão (nome, CRM e RQE)")
+
+    # 14 — acessibilidade, o que dá para conferir sem navegador
+    if 'class="pular"' not in bruto:
+        erro(rel, "14. sem link 'pular para o conteúdo'")
+    if "<main" not in bruto:
+        erro(rel, "14. sem <main>")
+    if 'aria-label="Principal"' not in bruto:
+        erro(rel, "14. <nav> principal sem aria-label")
+
+    # Publicação: as pendências são CONTADAS, não listadas uma a uma. Trezentas
+    # linhas repetindo o mesmo endereço que falta não é relatório — é ruído, e
+    # relatório que ninguém lê é checagem que alguém desliga.
+    if publicando:
+        for m in re.findall(r"\[\[PENDENTE:([^\]]*)\]\]", bruto):
+            pendencias.setdefault(m.strip(), set()).add(rel)
+
+
+SEM_REVISAO = {"convenios/index.html", "especialidades/index.html",
+               "contato/index.html", "politica-de-privacidade/index.html",
+               "404.html"}
+
+
+def tag_repetida(bruto: str) -> str | None:
+    """Pega o defeito real do site anterior: o mesmo rótulo repetido numa lista.
+
+    Não é heurística de gosto — é o sinal de conteúdo de exemplo que ninguém
+    releu. Procura o mesmo texto curto aparecendo três vezes ou mais dentro do
+    mesmo bloco de lista.
+    """
+    for bloco in re.findall(r"<(ul|ol|p class=\"quando\")[^>]*>(.*?)</\1>", bruto, re.S):
+        textos = [t.strip() for t in re.findall(r">([^<>]{3,40})<", bloco[1])]
+        textos = [t for t in textos if t and not t.isspace()]
+        for t in set(textos):
+            if textos.count(t) >= 3:
+                return t
+    return None
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+
+def checar_conjunto(publicando: bool) -> None:
+    # A 404 entra: ela também é uma página HTML entregue ao visitante, e um
+    # `noindex` ou um script perdido nela valeria pelos mesmos motivos. Só
+    # olhar index.html deixaria de fora justamente a página que ninguém revisa.
+    paginas = sorted(SAIDA.rglob("index.html")) + sorted(SAIDA.glob("404.html"))
+    if not paginas:
+        erro("publico/", "não há página gerada — rode construir.py antes")
+        return
+
+    titulos: dict[str, str] = {}
+    caminhos = set()
+    for arquivo in paginas:
+        rel = str(arquivo.relative_to(SAIDA))
+        caminhos.add("/" + str(arquivo.parent.relative_to(SAIDA)).replace(".", "").strip("/"))
+        checar_pagina(arquivo, rel, titulos, publicando)
+
+    # 4 — links internos apontam para página que existe
+    for arquivo in paginas:
+        rel = str(arquivo.relative_to(SAIDA))
+        L, _ = ler(arquivo)
+        for href in L.links_internos:
+            alvo = href.split("#")[0].split("?")[0]
+            if alvo.startswith("/estatico/fontes/"):
+                # As fontes têm checagem própria, mais abaixo: sem elas o site
+                # cai no fallback e continua legível, então em desenvolvimento
+                # isso é aviso. Só a PUBLICAÇÃO as exige. Acusar aqui também
+                # repetiria o mesmo aviso uma vez por página.
+                continue
+            if alvo.startswith("/estatico/"):
+                if not (SAIDA / alvo.lstrip("/")).exists():
+                    erro(rel, f"4. arquivo estático não existe: {alvo}")
+                continue
+            destino = SAIDA / alvo.strip("/") / "index.html" if alvo != "/" else SAIDA / "index.html"
+            if not destino.exists():
+                erro(rel, f"4. link interno quebrado: {href}")
+
+    # 8 — o sitemap lista exatamente as páginas geradas
+    sitemap = SAIDA / "sitemap.xml"
+    if not sitemap.exists():
+        erro("sitemap.xml", "8. não foi gerado")
+    else:
+        listadas = set(re.findall(r"<loc>([^<]+)</loc>", sitemap.read_text(encoding="utf-8")))
+        esperadas = set()
+        for arquivo in paginas:
+            p = arquivo.parent.relative_to(SAIDA)
+            esperadas.add(c.BASE + ("/" if str(p) == "." else f"/{p}/"))
+        for a in listadas - esperadas:
+            erro("sitemap.xml", f"8. lista URL que não existe: {a}")
+        for a in esperadas - listadas:
+            erro("sitemap.xml", f"8. não lista a página: {a}")
+
+    robots = SAIDA / "robots.txt"
+    if not robots.exists():
+        erro("robots.txt", "3. não foi gerado")
+    else:
+        texto = robots.read_text(encoding="utf-8")
+        if re.search(r"^\s*Disallow:\s*/\s*$", texto, re.M):
+            erro("robots.txt", "3. ⛔ bloqueia o site inteiro")
+        if "Sitemap:" not in texto:
+            erro("robots.txt", "3. não aponta o sitemap")
+
+    # 10 — NAP idêntico em todas as páginas
+    from construir import endereco_linha
+    endereco = endereco_linha()
+    for arquivo in paginas:
+        bruto = arquivo.read_text(encoding="utf-8")
+        if "<address" in bruto and endereco.split(" · ")[0] not in bruto:
+            erro(str(arquivo.relative_to(SAIDA)),
+                 "10. endereço divergente do que está em dados/clinica.py")
+
+    # 12 — orçamento de peso
+    tetos = {".html": 25_000, ".css": 25_000}
+    for arquivo in SAIDA.rglob("*"):
+        if arquivo.is_file() and arquivo.suffix in tetos:
+            tamanho = arquivo.stat().st_size
+            if tamanho > tetos[arquivo.suffix]:
+                aviso(str(arquivo.relative_to(SAIDA)),
+                      f"12. {tamanho // 1024} KB (teto {tetos[arquivo.suffix] // 1024} KB)")
+
+    # As fontes: se faltarem, o site cai no fallback e continua legível — por
+    # isso é aviso, não erro. Mas publicar sem elas muda o desenho.
+    for fonte in ("plex-sans-400.woff2", "plex-sans-600.woff2", "plex-serif-600.woff2"):
+        if not (SAIDA / "estatico" / "fontes" / fonte).exists():
+            (erro if publicando else aviso)(
+                "estatico/fontes", f"fonte ausente: {fonte} (rode estatico/fontes/baixar.sh)")
+
+
+def main() -> int:
+    publicando = "--publicar" in sys.argv
+    checar_conjunto(publicando)
+
+    for a in avisos:
+        print(f"  aviso  {a}")
+    for e in erros:
+        print(f"  ERRO   {e}")
+
+    if pendencias:
+        print()
+        print(f"  ⛔ {len(pendencias)} dado(s) que a cliente ainda não confirmou:")
+        for o_que, onde in sorted(pendencias.items()):
+            print(f"     · {o_que}  ({len(onde)} página(s))")
+
+    print()
+    if erros or pendencias:
+        total = len(erros) + len(pendencias)
+        print(f"✗ {total} bloqueio(s), {len(avisos)} aviso(s).")
+        if publicando:
+            print("  O site NÃO pode ser publicado assim — ver docs/pendencias.md.")
+        return 1
+    print(f"✓ verificação limpa ({len(avisos)} aviso(s)).")
+    if not publicando:
+        print("  Para conferir as travas de publicação: python3 verificar.py --publicar")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

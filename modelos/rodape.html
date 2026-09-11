@@ -1,0 +1,49 @@
+<footer class="rodape">
+  <div class="faixa rodape-grade">
+
+    <div class="rodape-bloco">
+      <p class="rodape-marca">{{ nome }}</p>
+      <address>
+        {{ endereco }}<br>
+        CEP {{ cep }}
+      </address>
+      <p class="rodape-links">
+        <a href="/contato/">Como chegar</a>
+      </p>
+    </div>
+
+    <div class="rodape-bloco">
+      <h2>Contato</h2>
+      <ul class="lista-limpa">
+        <li><a href="tel:{{ telefone_link }}">{{ telefone }}</a></li>
+        <li><a href="{{ whatsapp_link }}" rel="noopener">WhatsApp {{ whatsapp }}</a></li>
+        <li><a href="mailto:{{ email }}">{{ email }}</a></li>
+      </ul>
+      <p class="rodape-horario">{{ horario }}</p>
+    </div>
+
+    <div class="rodape-bloco">
+      <h2>Atendimento</h2>
+      <ul class="lista-limpa">
+        <li><a href="/especialidades/">Especialidades</a></li>
+        <li><a href="/convenios/">Convênios</a></li>
+        <li><a href="/primeira-consulta/">Primeira consulta</a></li>
+        <li><a href="/dr-gustavo-lacerda/">O médico</a></li>
+      </ul>
+    </div>
+
+  </div>
+
+  <div class="faixa rodape-legal">
+    <!-- Resolução CFM 2.336/2023: nome, CRM e especialidade em toda peça. -->
+    <p>Responsável técnico: {{ medico_nome }} — CRM {{ medico_crm }} · RQE {{ medico_rqe }}</p>
+    <p>
+      Este site tem caráter informativo e não substitui consulta, diagnóstico
+      ou tratamento médico.
+    </p>
+    <p class="rodape-fecho">
+      <span>© {{ ano }} {{ nome }}</span>
+      <a href="/politica-de-privacidade/">Política de Privacidade</a>
+    </p>
+  </div>
+</footer>

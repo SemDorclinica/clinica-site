@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>{{ titulo }}</title>
+<meta name="description" content="{{ descricao }}">
+<link rel="canonical" href="{{ canonical }}">
+
+<!-- Indexação LIBERADA, explicitamente. O site anterior ficou fora do Google
+     por publicar com o `noindex` do ambiente de desenvolvimento ainda ligado;
+     declarar o oposto aqui, à vista, é mais barato que descobrir de novo. -->
+<meta name="robots" content="index, follow, max-image-preview:large">
+
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="{{ nome }}">
+<meta property="og:title" content="{{ titulo }}">
+<meta property="og:description" content="{{ descricao }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:image" content="{{ base }}/estatico/img/compartilhamento.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<meta name="theme-color" content="#123A9E">
+
+<link rel="icon" href="/estatico/img/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/estatico/img/icone-180.png">
+
+<!-- A fonte é nossa e é servida daqui. Google Fonts entregaria o IP de cada
+     visitante a um terceiro fora do Brasil — é o art. 33 que a migração do
+     banco para a Locaweb fechou, e não vamos reabri-lo por tipografia. -->
+<link rel="preload" href="/estatico/fontes/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/estatico/fontes/plex-serif-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/estatico/css/site.css">
+
+{{ jsonld }}
+</head>
+
+<body class="{{ classe_pagina }}">
+
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topo">
+  <div class="faixa">
+    <a class="marca" href="/" aria-label="{{ nome }} — página inicial">
+      <img src="/estatico/img/logo.png" alt="" width="176" height="55" fetchpriority="high">
+      <span class="vga">{{ nome }}</span>
+    </a>
+
+    <nav class="navegacao" aria-label="Principal">
+      <ul>
+        {{ menu }}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo">
+{{ corpo }}
+{{ revisao }}
+</main>
+
+{{ rodape }}
+
+</body>
+</html>

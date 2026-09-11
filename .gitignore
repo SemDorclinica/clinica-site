@@ -1,0 +1,9 @@
+publico/
+estatico/fontes/*.woff2
+estatico/fontes/*.woff
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+package-lock.json
+package.json
