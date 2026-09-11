@@ -36,12 +36,22 @@ jobs:
       - name: Verificar
         run: python3 verificar.py
 
-      # O portão. Em `main` ele é BLOQUEANTE: nada vai ao ar com dado que a
-      # cliente não confirmou nem com conteúdo de exemplo. Nas outras branches
-      # ele informa, para dar para trabalhar com o site pela metade.
-      - name: Verificar para publicação
-        id: publicacao
-        continue-on-error: ${{ github.ref != 'refs/heads/main' }}
+      # ⚠️ INFORMATIVO, nunca bloqueante aqui — e a distinção é a razão de este
+      # passo existir separado do de cima.
+      #
+      # O passo anterior mede se o SITE está certo: HTML, links, acessibilidade,
+      # indexação liberada. Este mede se o CONTEÚDO está confirmado pela cliente,
+      # e ele vai ficar vermelho por semanas até a Fase 0 fechar. Falhar o build
+      # por isso deixaria o repositório permanentemente vermelho — e CI que vive
+      # vermelho é CI que ninguém olha no dia em que um defeito de verdade
+      # aparecer.
+      #
+      # Quem BLOQUEIA é o job `publicar`, abaixo: ele simplesmente não escreve o
+      # branch `publicado` enquanto houver pendência. O site não vai ao ar do
+      # mesmo jeito; o que muda é que o sinal do CI continua significando
+      # alguma coisa.
+      - name: Estado das pendências de conteúdo
+        continue-on-error: true
         run: python3 verificar.py --publicar
 
       # Acessibilidade. O público desta clínica é idoso e com dor, e a Lei
@@ -73,12 +83,25 @@ jobs:
 
       - run: bash estatico/fontes/baixar.sh
       - run: python3 construir.py --limpar
-      - run: python3 verificar.py --publicar
+
+      # O PORTÃO de verdade. Falhando, o passo seguinte não roda e o site não
+      # vai ao ar — sem pintar o build de vermelho por uma pendência de conteúdo
+      # que é de quem confirma o dado, não de quem escreve o código.
+      - name: Portão de publicação
+        id: portao
+        continue-on-error: true
+        run: python3 verificar.py --publicar
+
+      - name: Por que não publicou
+        if: steps.portao.outcome == 'failure'
+        run: |
+          echo "::notice title=Site não publicado::Há dado que a cliente ainda não confirmou. A lista está em docs/pendencias.md; o branco \`publicado\` segue no commit anterior."
 
       # Escreve o resultado no branch `publicado`. A VPS BUSCA esse branch —
       # nada aqui tem credencial de escrita na máquina do prontuário, e é essa
       # a diferença entre "o GitHub pode escrever na VPS" e "a VPS lê um repo".
       - name: Publicar no branch `publicado`
+        if: steps.portao.outcome == 'success'
         run: |
           git config user.name  "ci"
           git config user.email "ci@users.noreply.github.com"
