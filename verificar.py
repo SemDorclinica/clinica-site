@@ -473,14 +473,17 @@ def autoteste() -> int:
 
     # 15, legítimo: exatamente o que está em dados.CONVENIOS.
     achado = operadoras_indevidas(
-        "<p>Atendemos Unimed, SulAmérica, Petrobras (AMS), Amil e particular.</p>")
+        "<p>Atendemos Unimed, Petrobras (AMS), Amil e particular.</p>")
     if achado:
         falhas.append(f"15 acusou o que está autorizado: {achado}")
 
-    # 15, legítimo: a mesma marca escrita como o paciente escreve — sem acento
-    # e com espaço. Comparar texto cru deixaria passar a divergência.
-    if operadoras_indevidas("<p>Sul America, Petrobras e Unimed.</p>"):
-        falhas.append("15 não normalizou acento e espaço")
+    # 15, a NORMALIZAÇÃO: a SulAmérica entrou na lista por engano em 11/09/2026
+    # e a cliente desfez no mesmo dia. Ela tem de ser acusada em QUALQUER
+    # grafia — quem a escrever de novo vai escrever como se fala, e comparar
+    # texto cru deixaria passar justamente a forma mais provável.
+    for grafia in ("SulAmérica", "Sul América", "Sul America", "sulamerica"):
+        if "SulAmérica" not in operadoras_indevidas(f"<p>Atendemos {grafia}.</p>"):
+            falhas.append(f"15 não acusou a SulAmérica escrita {grafia!r}")
 
     # 15, legítimo: prosa com as palavras comuns que a lista EXCLUI de
     # propósito. É aqui que uma lista descuidada vira ruído.
@@ -500,7 +503,7 @@ def autoteste() -> int:
     if falhas:
         print(f"\n✗ {len(falhas)} autoteste(s) reprovado(s).")
         return 1
-    print("✓ autoteste: 5 caso(s), todos certos.")
+    print("✓ autoteste: 8 caso(s), todos certos.")
     return 0
 
 

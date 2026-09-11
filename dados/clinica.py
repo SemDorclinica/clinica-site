@@ -59,7 +59,8 @@ def pendentes(*valores) -> list:
 NOME = "Clínica SemDor"
 NOME_COMPLETO = "Clínica SemDor — Macaé/RJ"
 RAZAO_SOCIAL = Pendente("razão social", "contrato social")
-CNPJ = Pendente("CNPJ", "contrato social")
+# ✅ Confirmado pela cliente em 11/09/2026. Dígitos verificadores conferidos.
+CNPJ = "30.384.806/0001-91"
 CNES = Pendente("CNES", "cadastro do estabelecimento")
 
 # O domínio canônico. O outro (clinicacdm.com.br) redireciona 301 para cá e
@@ -126,17 +127,46 @@ REDES = {
 # "Gustavo" lá é nome de fixture de teste.
 # ─────────────────────────────────────────────────────────────────────────────
 
+# ⚠️ `crm` e `rqe` guardam a linha COMO ELA DEVE APARECER, com o rótulo dentro.
+#    Antes o rótulo era escrito à mão no HTML ("CRM {{ medico_crm }} · RQE
+#    {{ medico_rqe }}") em OITO lugares — rodapé, home, página do médico e a
+#    linha de revisão de cada página clínica. A Resolução CFM 2.336/2023 obriga
+#    essa linha em toda peça, e oito cópias divergem na primeira correção. Quem
+#    monta é `registro_medico()`, e o gerador NÃO expõe mais as duas metades
+#    separadas de propósito: sem `medico_rqe`, uma página que tentasse remontar
+#    a frase à mão quebra o build em vez de divergir em silêncio.
+#    Guardar o rótulo dentro do dado também resolve o dia em que houver um
+#    segundo RQE — a string cresce, e nenhum modelo precisa ser tocado.
 MEDICO = {
-    "nome": Pendente("nome completo do responsável técnico"),
-    "crm": Pendente("CRM (UF e número, como sai na carteira)"),
-    "rqe": Pendente("RQE por especialidade registrada"),
-    "titulo": "Responsável técnico",
+    "tratamento": "Dr.",
+    "nome": "Gustavo Lacerda",
+    "crm": "CRM-RJ 52-990914",
+    "rqe": "RQE 42252",
+    # ⚠️ "Diretor técnico" e não "responsável técnico": é o termo da Resolução
+    #    CFM 2.336/2023, que é a norma que obriga esta linha em toda peça do
+    #    ESTABELECIMENTO. A cliente escreveu "Responsável Técnico" ao confirmar,
+    #    e é a mesma pessoa e o mesmo papel — o que muda é usar a palavra pela
+    #    qual o conselho procura. Dois nomes para um papel fariam o leitor
+    #    procurar a diferença que não existe.
+    "titulo": "Diretor técnico",
     "formacao": Pendente("formação: graduação, pós-graduações, títulos"),
-    "especialidades": Pendente("especialidades COM registro (RQE)"),
+    # ⚠️ Ele tem UM RQE, e um RQE registra UMA especialidade. A CFM 2.336/2023
+    #    só permite anunciar como especialidade o que tem registro — então
+    #    saber QUAL é o 42252 não é detalhe: é o que a página pode escrever ao
+    #    lado do número. Sem isso o site diz "RQE 42252" sem dizer de quê, que
+    #    é um registro sem o que ele registra.
+    "especialidades": Pendente(
+        "qual especialidade o RQE 42252 registra",
+        "consulta pública do CFM, ou a carteira do especialista",
+    ),
     "resumo": Pendente("dois parágrafos sobre a prática clínica"),
 }
 
-DIRETOR_TECNICO = Pendente("quem responde pelo material publicado (CFM 2.336/2023)")
+# ✅ Confirmado em 11/09/2026: o diretor técnico é o próprio Dr. Gustavo
+#    Lacerda. NÃO existe uma constante separada para ele de propósito — seria
+#    dado gravado sem leitor, e o segundo nome na mesma linha do rodapé seria a
+#    mesma pessoa escrita duas vezes. Quem responde é `MEDICO`, e o papel é
+#    `MEDICO["titulo"]`.
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -253,32 +283,30 @@ MODALIDADES_NO_SISTEMA = [
 # ─────────────────────────────────────────────────────────────────────────────
 # CONVÊNIOS
 #
-# ✅ Confirmado pela cliente em 11/09/2026: Unimed, SulAmérica, Petrobras,
-#    Amil e particular.
+# ✅ Confirmado pela cliente em 11/09/2026, e CORRIGIDO por ela no mesmo dia:
+#    Unimed, Petrobras (AMS), Amil e particular. A SULAMÉRICA SAIU — ela entrou
+#    na primeira resposta por engano e a cliente desfez.
 #
-# ⚠️ BRADESCO SAIU. O site anterior o anunciava e ele NÃO está na lista da
-#    cliente. Convênio publicado que a clínica não atende traz o paciente para
-#    uma recusa no balcão — e ele não volta.
+# ⚠️ BRADESCO e SULAMÉRICA ficam de fora, e é a mesma regra: o site anterior
+#    anunciava os dois, e convênio publicado que a clínica não atende traz o
+#    paciente para uma recusa no balcão — ele não volta, e é publicidade
+#    enganosa antes de ser problema de conselho. A checagem 15 recusa qualquer
+#    página que nomeie operadora ausente desta lista.
 #
-# ⚠️ DIVERGÊNCIA MEDIDA, e esta tem consequência no faturamento: a migration
-#    20260718130000_ConveniosDinamicos semeia EXATAMENTE Unimed Costa do Sol
-#    (Padrão), Unimed Costa do Sol Intercâmbio, Amil e Petrobras. A SULAMÉRICA
-#    NÃO ESTÁ LÁ. Sem um ConvenioCadastro para ela, o paciente é atendido e a
-#    guia não nasce certa: o lançamento cai na recusa da parcela 92 ou a ficha
-#    fica em "a definir", e o lote TISS sai com o registro ANS global.
-#    O cadastro é em Configurações → Convênios, clicando em ADICIONAR —
-#    nunca renomeando a linha "Personalizado", que foi o gesto que fez oito
-#    pacientes da Sul América faturarem como "Porto Saúde" (parcela 68).
-#    Está escrito em docs/pendencias.md §8.
+# ✅ E a lista BATE com o sistema, o que não era verdade na primeira resposta.
+#    A migration 20260718130000_ConveniosDinamicos semeia Unimed Costa do Sol
+#    (Padrão), Unimed Costa do Sol Intercâmbio, Amil e Petrobras; o particular
+#    é garantido no catálogo desde set/2026. Sem a SulAmérica, não há convênio
+#    anunciado que o faturamento não saiba emitir — não há cadastro a fazer.
 # ─────────────────────────────────────────────────────────────────────────────
 
 CONVENIOS = [
     {"nome": "Unimed", "observacao": "Costa do Sol e intercâmbio"},
-    {"nome": "SulAmérica", "observacao": ""},
     {"nome": "Petrobras (AMS)", "observacao": ""},
     {"nome": "Amil", "observacao": ""},
     {"nome": "Particular", "observacao": "com recibo para reembolso"},
 ]
+
 
 # Só os planos. "Particular" não é operadora, e a checagem 15 compara nomes de
 # operadora — deixá-lo aqui faria a palavra "particular", que aparece em prosa

@@ -1,6 +1,6 @@
 slug: dr-gustavo-lacerda
-titulo: {{ medico_nome }} — responsável técnico | Clínica SemDor Macaé
-descricao: Formação, registro e áreas de atuação do responsável técnico da Clínica SemDor, em Macaé/RJ.
+titulo: {{ medico_nome }} — {{ medico_titulo }} | Clínica SemDor Macaé
+descricao: {{ medico_nome }} — {{ medico_titulo }} da Clínica SemDor, em Macaé/RJ. Registro no CRM, formação e as áreas em que atende no tratamento da dor crônica.
 tipo: clinica
 menu: O médico
 ordem: 8
@@ -9,25 +9,25 @@ revisado_em: 2026-09-11
 ---
 <section>
   <div class="faixa">
-    <p class="chapeu">Responsável técnico</p>
+    <p class="chapeu">{{ medico_titulo }}</p>
     <h1>{{ medico_nome }}</h1>
-    <p class="lede">CRM {{ medico_crm }} · RQE {{ medico_rqe }}</p>
+    <p class="lede">{{ medico_registro }}</p>
 
     <div class="aviso aviso-atencao">
       <p>
-        <strong>[[PENDENTE: formação, títulos e especialidades com RQE]]</strong> —
-        conferir contra a carteira do CRM antes de publicar. A Resolução CFM
-        2.336/2023 só permite anunciar especialidade que tenha registro, e é o
-        Diretor Técnico Médico quem responde por este texto.
+        Nome, CRM e RQE foram confirmados pela clínica em 11/09/2026. O que
+        falta está marcado abaixo — e o mais importante é dizer <em>de qual
+        especialidade</em> é o RQE: a Resolução CFM 2.336/2023 só permite
+        anunciar especialidade que tenha registro, e um número sem a
+        especialidade ao lado não diz o que ele registra.
       </p>
     </div>
 
     <dl class="credenciais">
-      <div><dt>Registro profissional</dt><dd>CRM {{ medico_crm }}</dd></div>
-      <div><dt>Registro de especialista</dt><dd>RQE {{ medico_rqe }}</dd></div>
+      <div><dt>Registro profissional</dt><dd>{{ medico_crm }}</dd></div>
+      <div><dt>Registro de especialista</dt><dd>{{ medico_especialista }}</dd></div>
       <div><dt>Graduação</dt><dd>[[PENDENTE: instituição e ano]]</dd></div>
-      <div><dt>Especialização</dt><dd>[[PENDENTE: títulos com RQE correspondente]]</dd></div>
-      <div><dt>Atuação</dt><dd>[[PENDENTE: áreas confirmadas]]</dd></div>
+      <div><dt>Atuação</dt><dd>[[PENDENTE: áreas em que atende]]</dd></div>
     </dl>
   </div>
 </section>

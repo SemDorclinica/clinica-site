@@ -237,16 +237,50 @@ def frase_convenios() -> str:
     return ", ".join(nomes[:-1]) + " e " + nomes[-1]
 
 
+def nome_medico() -> str:
+    """Como o nome é LIDO: com o tratamento na frente."""
+    m = c.MEDICO
+    return f'{m["tratamento"]} {m["nome"]}'
+
+
+def registro_medico() -> str:
+    """CRM e RQE, na forma exata em que precisam aparecer.
+
+    Era escrita à mão em OITO lugares — rodapé, home, página do médico e a
+    linha de revisão de cada página clínica —, e é justamente a linha que a
+    Resolução CFM 2.336/2023 obriga em toda peça. Oito cópias divergem na
+    primeira correção, e a que ficasse para trás publicaria um registro errado
+    num documento que responde perante o conselho.
+
+    O rótulo mora no DADO, não aqui: no dia em que houver um segundo RQE, a
+    string cresce e nenhum modelo é tocado.
+    """
+    m = c.MEDICO
+    return f'{T(m["crm"])} · {T(m["rqe"])}'
+
+
+def especialista_medico() -> str:
+    """O RQE seguido da especialidade que ele registra.
+
+    O número sozinho é um registro sem o que ele registra: a CFM 2.336/2023 só
+    permite anunciar especialidade COM RQE, e o valor da linha está justamente
+    em dizer de qual especialidade aquele número é. Enquanto a clínica não
+    confirma, o marcador de pendência sai AQUI — colado ao número, que é onde
+    a falta se lê.
+    """
+    m = c.MEDICO
+    return f'{T(m["rqe"])} — {T(m["especialidades"])}'
+
+
 def assinatura_medica() -> str:
     """A linha que a Resolução CFM 2.336/2023 torna obrigatória.
 
     Nome, CRM e especialidade em toda peça. Sai em TODA página clínica — e
     `verificar.py` recusa a página clínica que não a tiver.
     """
-    m = c.MEDICO
     return (
-        f'<p class="assinatura-medica">Responsável técnico: '
-        f'<strong>{T(m["nome"])}</strong> — CRM {T(m["crm"])} · RQE {T(m["rqe"])}</p>'
+        f'<p class="assinatura-medica">{T(c.MEDICO["titulo"])}: '
+        f'<strong>{T(nome_medico())}</strong> — {registro_medico()}</p>'
     )
 
 
@@ -254,11 +288,10 @@ def revisao(pagina: Pagina) -> str:
     if not pagina.clinica:
         return ""
     quando = pagina.meta.get("revisado_em", str(date.today()))
-    m = c.MEDICO
     return (
         f'<aside class="revisao"><p>Conteúdo revisado em '
         f'<time datetime="{T(quando)}">{T(_data_br(quando))}</time> por '
-        f'{T(m["nome"])} — CRM {T(m["crm"])} · RQE {T(m["rqe"])}.</p></aside>'
+        f'{T(nome_medico())} — {registro_medico()}.</p></aside>'
     )
 
 
@@ -322,7 +355,12 @@ def jsonld_medico() -> dict:
         "@context": "https://schema.org",
         "@type": "Physician",
         "@id": f"{c.BASE}/#medico",
+        # O "Dr." entra como honorificPrefix e NÃO dentro do nome: para o
+        # buscador, "Dr. Gustavo Lacerda" é um nome próprio diferente de
+        # "Gustavo Lacerda", e é pelo nome que ele casa este perfil com o do
+        # CRM, o da Doctoralia e o do Google Business Profile.
         "name": str(m["nome"]),
+        "honorificPrefix": str(m["tratamento"]),
         # A especialidade AQUI é a DELE, não a da clínica — e ela ainda não foi
         # confirmada. A propriedade fica de fora enquanto isso: JSON-LD é lido
         # por máquina, e um marcador de pendência ali seria afirmar ao buscador
@@ -388,6 +426,7 @@ def construir(limpar: bool = False) -> int:
 
     comuns = {
         "nome": T(c.NOME),
+        "cnpj": T(c.CNPJ),
         "dominio": c.DOMINIO,
         "base": c.BASE,
         "endereco": T(endereco_linha()),
@@ -398,9 +437,15 @@ def construir(limpar: bool = False) -> int:
         "whatsapp_link": T(link_whatsapp()),
         "email": T(c.EMAIL),
         "horario": T(c.HORARIO),
-        "medico_nome": T(c.MEDICO["nome"]),
+        "medico_nome": T(nome_medico()),
+        "medico_titulo": T(c.MEDICO["titulo"]),
         "medico_crm": T(c.MEDICO["crm"]),
-        "medico_rqe": T(c.MEDICO["rqe"]),
+        # ⚠️ `medico_rqe` NÃO é exposto de propósito. Era com ele que as oito
+        #    páginas remontavam "CRM x · RQE y" à mão; sem a metade, quem
+        #    tentar refazer a frase leva SystemExit do `render` em vez de
+        #    publicar uma linha que diverge da do rodapé.
+        "medico_registro": registro_medico(),
+        "medico_especialista": especialista_medico(),
         "assinatura_medica": assinatura_medica(),
         "convenios": lista_convenios(),
         "convenios_frase": T(frase_convenios()),
