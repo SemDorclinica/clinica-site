@@ -195,6 +195,10 @@ def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: boo
         erro(rel, f"3. ⛔ a página pede para NÃO ser indexada: robots={L.robots!r}")
     if re.search(r"<meta[^>]+noindex", bruto, re.I):
         erro(rel, "3. ⛔ há um noindex no HTML")
+    elif "noindex" in bruto.lower():
+        # Nem em comentário: auditor de SEO faz busca bruta no HTML e acusa,
+        # e aí alguém passa meia hora investigando uma diretiva que não existe.
+        aviso(rel, "3. a palavra aparece no HTML (comentário?) — auditor externo vai acusar")
 
     # 5 — nenhum recurso de terceiro (o CSP `default-src 'none'` depende disto)
     for url in L.externos:
