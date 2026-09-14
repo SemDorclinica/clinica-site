@@ -49,6 +49,7 @@ Nenhuma promessa de indexação ou posição no Google.
 - `docs/seo-e-lancamento.md`: diagnóstico atual e roteiro de busca/migração.
 - `docs/arquitetura-e-seo.md`: intenção de cada página e critérios de descoberta.
 - `docs/pendencias.md`: valores e acessos que faltam.
+- `docs/revisao-de-lancamento.md`: critérios, correções editoriais e limites da entrega.
 
 ## SEO é requisito de toda alteração
 
@@ -123,7 +124,12 @@ rollback e prova o bloqueio ao host em ambiente descartável. Publica somente o
 artefato testado, preservando o histórico do branch `publicado`. A VPS busca esse
 branch com deploy key de leitura e ativa versões atomicamente; reverte em falha.
 
-Um CI verde pode ter o portão de conteúdo bloqueado: confira o resumo do run.
+O GitHub apresenta dois checks: **Qualidade técnica** e **Prontidão para publicação**.
+O segundo falha enquanto houver identificação obrigatória ausente ou falha técnica;
+um teste técnico aprovado não equivale a liberação de publicação. No estado atual,
+falta o nome da especialidade vinculada ao RQE 42252. O registro PJ no CREMERJ
+1206893-RJ foi informado pelo solicitante e está separado do CRM do médico.
+Ambos os checks devem estar aprovados antes de integrar uma versão publicável.
 Nenhum código deste repositório configura a VPS ou troca DNS automaticamente.
 Roteiro: `infra/deploy-na-vps.md`.
 

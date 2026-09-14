@@ -38,7 +38,8 @@ fontes externas em produção. Cores claras são superfícies, não texto sobre 
 - FAQ: `details/summary` nativos, operáveis com teclado.
 - Localização: endereço textual e link fornecido pela clínica. Não desenhar pino
   presumido, mapa fictício nem alegar comodidades não confirmadas.
-- Rodapé: endereço, contato, registro profissional e privacidade.
+- Rodapé: endereço, contato, identificação do médico e registro PJ da clínica
+  em campos separados. Identificação com texto de 15 px e contraste de leitura.
 - Migalhas: navegação visível nas páginas internas, acompanhando a hierarquia.
 - Índice das páginas longas: navegação lateral no desktop e lista de links após
   a introdução no celular. Títulos e âncoras são derivados do conteúdo.
@@ -60,7 +61,8 @@ de movimento e reflow em 320 px. Não usar sliders automáticos, contadores de v
 Não prometer cura, resultado, superioridade ou diagnóstico infalível. Não converter
 formação acadêmica em especialidade. Pós-graduações permanecem no cadastro editorial
 até conferir seu enquadramento e publicidade com o CRM; não foram apagadas da fonte.
-A fonte oficial consultada foi a [orientação do CFM sobre RQE e pós-graduação](https://portal.cfm.org.br/?page_id=156910).
+A identificação e a apresentação de qualificações seguem o
+[manual atual de publicidade médica do CFM](https://publicidademedica.cfm.org.br/manual/aplicacao-pratica/capitulo-2).
 
 `dados/validacoes.json` registra o que o solicitante informou; não é assinatura médica.
 Uma alteração do arquivo deixa de exibir a validação antiga. Nunca substituir data de

@@ -331,7 +331,10 @@ def nome_medico() -> str:
 def registro_medico() -> str:
     """CRM e RQE derivados da fonte única de dados."""
     m = c.MEDICO
-    return f'{T(m["crm"])} · {T(m["rqe"])}'
+    registro = f'Médico · {T(m["crm"])}'
+    if m['especialidades']:
+        return f'{registro} · {T(m["especialidades"])} · {T(m["rqe"])}'
+    return f'{registro} · {T(m["rqe"])}'
 
 
 def especialista_medico() -> str:
@@ -356,7 +359,8 @@ def credenciais_medico() -> str:
         linhas.append(("Formação", f'{T(f["o_que"])} — {T(f["onde"])}'))
     for titulo in m["titulos"]:
         linhas.append(("Título", T(titulo)))
-    linhas.append(("Atuação", T(" · ".join(m["atuacao"]))))
+    # Áreas pessoais só são anunciadas como qualificação quando o registro
+    # correspondente estiver confirmado. Serviços da clínica têm página própria.
 
     # O rótulo repetido some a partir da segunda linha do mesmo assunto: três
     # <dt> dizendo "Formação" em sequência é a mesma palavra ocupando espaço
@@ -387,7 +391,7 @@ def revisao(pagina: Pagina) -> str:
     registro = aprovacao_pagina(pagina.arquivo)
     if not registro:
         return (f'<aside class="revisao"><p>Responsável técnico: {T(nome_medico())} — '
-                f'{registro_medico()}. Informação de caráter educativo; não substitui consulta.</p></aside>')
+            f'{registro_medico()}. Informação de caráter educativo; não substitui consulta.</p></aside>')
     quando = registro['data']
     return (f'<aside class="revisao"><p>Responsável técnico: '
             f'{T(nome_medico())} — {registro_medico()}. '
@@ -648,6 +652,7 @@ def construir(limpar: bool = False) -> int:
     comuns = {
         "nome": T(c.NOME),
         "cnpj": T(c.CNPJ),
+        "registro_clinica": T(c.REGISTRO_CRM_PJ),
         "dominio": c.DOMINIO,
         "base": c.BASE,
         "endereco": T(endereco_linha()),

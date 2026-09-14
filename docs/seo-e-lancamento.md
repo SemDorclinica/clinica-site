@@ -46,6 +46,10 @@ Não prometemos posição, indexação ou rich results: são decisões do Google
    o mapa de redirects se forem encontradas URLs antigas além da home.
 4. Ensaiar o container, atualizar/reverter e conferir isolamento e recursos.
 5. Confirmar a especialidade correspondente ao RQE 42252, ainda não informada.
+   O registro PJ no CREMERJ 1206893-RJ foi confirmado pelo solicitante e aparece
+   separado do CRM do diretor. Conferir a identificação com o certificado atual
+   do estabelecimento na revisão de lançamento; não houve validação independente
+   pelo cadastro público, cuja busca exigiu CAPTCHA.
 6. Conferir a entrega no e-mail `contato@clinicasemdor.com.br`: ele foi informado
    pelo solicitante e tem domínio diferente do site. Não o “corrigir” por suposição.
 7. Conferir política revisada e infraestrutura realmente configurada. Não afirmar

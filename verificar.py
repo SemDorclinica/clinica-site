@@ -5,10 +5,9 @@
     python3 verificar.py --publicar   → acrescenta as travas de PUBLICAÇÃO
     python3 verificar.py --autoteste  → prova que as checagens têm dentes
 
-No espírito de `tools/verificar-suite.py` do sistema: cada checagem existe
-porque um defeito real passou por ali. A de número 3 é a mais importante deste
-repositório — o site anterior ficou fora do Google por publicar com `noindex`,
-e ninguém percebeu por meses.
+As checagens protegem a indexabilidade, a identidade e o funcionamento do site.
+O diagnóstico atual do domínio está em docs/seo-e-lancamento.md; o relato
+histórico de noindex não comprova a causa da ausência atual nas buscas.
 
 O modo `--publicar` é o portão: ele recusa conteúdo de exemplo e dado não
 confirmado. Em desenvolvimento o site constrói e dá para ver o desenho; para ir
@@ -23,6 +22,7 @@ import sys
 import unicodedata
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 
 RAIZ = Path(__file__).resolve().parent
 SAIDA = RAIZ / "publico"
@@ -64,6 +64,8 @@ class Leitor(HTMLParser):
         self.scripts = []
         self.links_internos = []
         self.externos = []
+        self.recursos_externos = []
+        self.links_externos = []
         self.jsonld = []
         self.handlers = []
         self.ancoras_vazias = 0
@@ -106,11 +108,12 @@ class Leitor(HTMLParser):
             self._srcset(a.get("srcset", ""))
         elif tag == "script":
             self.scripts.append(a)
+            self._classificar(a.get("src", ""))
             if (a.get("type") or "").lower() == "application/ld+json":
                 self._em_jsonld = True
         elif tag == "a":
             href = a.get("href", "")
-            self._classificar(href)
+            self._classificar(href, referencia=True)
             if not (a.get("aria-label") or "").strip():
                 self.ancoras_vazias += 0  # conferido em handle_data, abaixo
         elif tag == "details":
@@ -126,11 +129,12 @@ class Leitor(HTMLParser):
             url = parte.strip().split()[0] if parte.strip() else ""
             self._classificar(url)
 
-    def _classificar(self, href: str) -> None:
+    def _classificar(self, href: str, referencia: bool = False) -> None:
         if not href:
             return
         if href.startswith(("http://", "https://", "//")):
             self.externos.append(href)
+            (self.links_externos if referencia else self.recursos_externos).append(href)
         elif href.startswith("/"):
             self.links_internos.append(href)
 
@@ -166,9 +170,33 @@ def ler(arquivo: Path) -> tuple[Leitor, str]:
 
 # Domínios que a página PODE citar num href de texto (não carregam recurso).
 # wa.me e tel: são o caminho de agendamento; o resto é link de saída legítimo.
-DESTINOS_PERMITIDOS = ("https://wa.me/", "https://www.google.com/maps",
+DESTINOS_PERMITIDOS = ("https://www.nccih.nih.gov/health/acupuncture-effectiveness-and-safety", "https://wa.me/", "https://www.google.com/maps",
                        "https://maps.google.com", "https://share.google/", "https://waze.com",
                        "https://www.instagram.com/", "https://www.facebook.com/")
+
+
+def mesma_origem(url: str, base: str) -> bool:
+    alvo, origem = urlsplit(url), urlsplit(base)
+    return (alvo.scheme, alvo.netloc) == (origem.scheme, origem.netloc)
+
+
+def destino_permitido(url: str) -> bool:
+    alvo = urlsplit(url)
+    for base in DESTINOS_PERMITIDOS:
+        caminho = urlsplit(base).path.rstrip('/')
+        if mesma_origem(url, base) and (alvo.path == caminho or alvo.path.startswith(caminho + '/')):
+            return True
+    return False
+
+
+def checar_destinos(leitor: Leitor) -> list[str]:
+    # Uma referência bibliográfica autoriza apenas a saída por um link.
+    # Imagens, fontes, estilos e scripts continuam restritos ao próprio site.
+    falhas = [f'recurso de terceiro: {url}' for url in leitor.recursos_externos
+              if not mesma_origem(url, c.BASE)]
+    falhas.extend(f'link para terceiro não previsto: {url}' for url in leitor.links_externos
+                  if not mesma_origem(url, c.BASE) and not destino_permitido(url))
+    return falhas
 
 TEXTO_DE_EXEMPLO = re.compile(
     r"\b(lorem ipsum|dolor sit amet|placeholder|text here|sua clínica aqui|"
@@ -297,14 +325,8 @@ def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: boo
         aviso(rel, "3. a palavra aparece no HTML (comentário?) — auditor externo vai acusar")
 
     # 5 — nenhum recurso de terceiro (o CSP `default-src 'none'` depende disto)
-    for url in L.externos:
-        if url.startswith(c.BASE):
-            continue
-        if url.startswith(DESTINOS_PERMITIDOS):
-            continue
-        if url.startswith("[[PENDENTE"):
-            continue
-        erro(rel, f"5. recurso ou link para terceiro não previsto: {url}")
+    for falha in checar_destinos(L):
+        erro(rel, f"5. {falha}")
 
     # 6 — nenhum script executável, nenhum handler inline
     for s in L.scripts:

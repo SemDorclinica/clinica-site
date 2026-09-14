@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 import publicacao
 import construir
+import verificar
 
 spec=importlib.util.spec_from_file_location('atualizar',Path(__file__).resolve().parents[1]/'infra/atualizar.py')
 atualizar=importlib.util.module_from_spec(spec); spec.loader.exec_module(atualizar)
@@ -36,6 +37,40 @@ class PublicacaoTests(unittest.TestCase):
     def test_email_invalido_bloqueia(self):
         with patch.object(publicacao.c,'EMAIL','invalido'):
             self.assertIn('E-mail inválido',publicacao.bloqueios())
+
+    def test_registro_pj_obrigatorio_independente_do_crm_medico(self):
+        with patch.object(publicacao.c,'REGISTRO_CRM_PJ',publicacao.c.Pendente('CRM da clínica')):
+            self.assertTrue(any('CRM da clínica' in x for x in publicacao.bloqueios()))
+
+    def test_identificacao_vazia_bloqueia(self):
+        for campo in ('REGISTRO_CRM_PJ', 'NOME', 'CNPJ'):
+            with self.subTest(campo=campo), patch.object(publicacao.c, campo, '  '):
+                self.assertIn('Identificação obrigatória vazia ou inválida', publicacao.bloqueios())
+        with patch.dict(publicacao.c.MEDICO, especialidades='  '):
+            self.assertIn('Especialidade do RQE vazia', publicacao.bloqueios())
+
+    def test_especialidade_confirmada_acompanha_rqe(self):
+        with patch.dict(publicacao.c.MEDICO, especialidades='Especialidade de teste'):
+            linha=construir.registro_medico()
+            self.assertIn('Médico', linha)
+            self.assertIn('Especialidade de teste · '+publicacao.c.MEDICO['rqe'], linha)
+
+    def test_referencia_bibliografica_nao_autoriza_recursos_remotos(self):
+        url='https://www.nccih.nih.gov/health/acupuncture-effectiveness-and-safety'
+        leitor=verificar.Leitor(); leitor.feed(f'<a href="{url}">Referência</a>')
+        self.assertEqual([], verificar.checar_destinos(leitor))
+        for tag in (f'<img src="{url}">', f'<source srcset="{url} 1x">',
+                    f'<link rel="stylesheet" href="{url}">', f'<script src="{url}"></script>'):
+            with self.subTest(tag=tag):
+                leitor=verificar.Leitor(); leitor.feed(tag)
+                self.assertTrue(verificar.checar_destinos(leitor))
+
+    def test_prefixo_de_dominio_nao_autoriza_destino_diferente(self):
+        for url in ('https://maps.google.com.exemplo.org/', publicacao.c.BASE+'.exemplo.org/',
+                    'https://www.google.com/maps-malicioso', 'https://maps.google.com@exemplo.org/'):
+            with self.subTest(url=url):
+                leitor=verificar.Leitor(); leitor.feed(f'<a href="{url}">Abrir</a>')
+                self.assertTrue(verificar.checar_destinos(leitor))
 
     def test_pacote_integro(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -53,6 +53,9 @@ RAZAO_SOCIAL = Pendente("razão social", "contrato social")
 # ✅ Confirmado pela cliente em 11/09/2026. Dígitos verificadores conferidos.
 CNPJ = "30.384.806/0001-91"
 CNES = Pendente("CNES", "cadastro do estabelecimento")
+# Informado e identificado pelo solicitante como registro PJ em 14/09/2026.
+# Não substitui o CRM individual do diretor técnico.
+REGISTRO_CRM_PJ = "1206893-RJ"
 
 # O domínio canônico. O outro (clinicacdm.com.br) redireciona 301 para cá e
 # NUNCA serve conteúdo: dois domínios respondendo 200 com o mesmo conteúdo é
@@ -228,13 +231,14 @@ ESPECIALIDADES = [
     {
         "nome": "Acupuntura",
         "pagina": "/acupuntura-medica/",
-        "resumo": "Acupuntura e eletroacupuntura aplicadas por médico, com cobertura de convênio.",
+        "resumo": "Acupuntura e eletroacupuntura conforme avaliação médica. "
+                  "A cobertura deve ser conferida com o seu plano.",
     },
     {
         "nome": "Psiquiatria",
         "pagina": "",
-        "resumo": "Acompanhamento em saúde mental, frequentemente necessário quando a dor "
-                  "já alterou sono, humor e rotina.",
+        "resumo": "Avaliação e acompanhamento em saúde mental, considerando sintomas, "
+                  "história e necessidades de cada pessoa.",
     },
     {
         "nome": "Geriatria",
@@ -271,8 +275,8 @@ SERVICOS = [
     },
     {
         "nome": "Psicologia",
-        "resumo": "Acompanhamento psicológico, indicado quando a dor persistente já alterou "
-                  "sono, humor e rotina.",
+        "resumo": "Acompanhamento psicológico para questões emocionais e seus efeitos "
+                  "na vida cotidiana, inclusive durante o cuidado com a dor.",
         "conselho": "CRP",
     },
     {

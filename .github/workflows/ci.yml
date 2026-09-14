@@ -11,7 +11,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verificar:
+    name: Qualidade técnica
     runs-on: ubuntu-latest
+    outputs:
+      portao: ${{ steps.portao.outcome }}
     permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
@@ -143,3 +146,24 @@ jobs:
         run: |
           docker compose -f infra/compose.yml logs --tail 50
           docker compose -f infra/compose.yml down
+  prontidao:
+    name: Prontidão para publicação
+    needs: verificar
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exigir qualidade e identificação completas
+        env:
+          QUALIDADE: ${{ needs.verificar.result }}
+          PORTAO: ${{ needs.verificar.outputs.portao }}
+        run: |
+          if [ "$QUALIDADE" != success ]; then
+            echo 'Publicação bloqueada: a verificação técnica não foi concluída com sucesso.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [ "$PORTAO" != success ]; then
+            echo 'Publicação bloqueada: consultar Pendências de publicação no job Qualidade técnica e docs/pendencias.md.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Testes técnicos aprovados não liberam conteúdo com identificação incompleta.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo 'Qualidade técnica e dados obrigatórios aprovados. Este resultado não comprova implantação na VPS, revisão por conselho ou indexação no Google.' >> "$GITHUB_STEP_SUMMARY"

@@ -106,7 +106,7 @@ section{padding-block:var(--ritmo)}section+section{border-top:1px solid var(--li
 .rodape{background:var(--papel);border-top:1px solid var(--linha)}.rodape-grade{display:grid;grid-template-columns:1fr 1fr .8fr;gap:3rem;padding-block:3.5rem 2.5rem}
 .rodape h2{font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--texto);margin-bottom:1rem}.rodape-marca{font-family:var(--serif);font-size:1.4rem;color:var(--azul)}
 .rodape address,.rodape li,.rodape-horario,.rodape-links{font-size:.9rem}.rodape a{color:var(--texto-2)}.rodape a:hover{color:var(--azul)}.rodape li a{display:inline-block;min-height:32px;padding-block:.15rem}.rodape li{margin:0}.rodape-horario,.rodape-links{margin-top:1rem}
-.rodape-legal{border-top:1px solid var(--linha);padding-block:1.5rem 2rem;font-size:.8rem;color:var(--texto-3)}.rodape-legal p{max-width:none;margin-bottom:.4rem}.rodape-fecho{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin-top:1.5rem}
+.rodape-legal{border-top:1px solid var(--linha);padding-block:1.5rem 2rem;font-size:.9375rem;color:var(--texto-2)}.rodape-legal p{max-width:none;margin-bottom:.4rem}.rodape-fecho{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin-top:1.5rem}
 @media(max-width:72rem){.agendar-topo{display:none}.abertura .faixa{gap:2.5rem}.institucional-divisao{gap:3rem}.layout-leitura{gap:2.5rem;grid-template-columns:190px minmax(0,1fr)}}
 @media(max-width:56rem){
  .topo .faixa{flex-wrap:wrap;gap:.6rem;padding-block:.8rem}.marca img{width:148px;height:46px}.navegacao{width:100%}.navegacao ul{gap:0 1.1rem}.navegacao a{font-size:.875rem;min-height:44px}
