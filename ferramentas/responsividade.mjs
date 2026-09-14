@@ -101,12 +101,12 @@ async function audit(page, engine, mode, width, height, route) {
   results.push({ engine, mode, width, height, route, passed: failures.length === before });
 }
 
-async function interactions(browser, engine, options, name) {
+async function interactions(browser, engine, options, name, mode = 'normal') {
   const context = await browser.newContext({ reducedMotion: 'reduce', ...options });
   const page = await context.newPage(); page.setDefaultTimeout(6000);
   const key = `${engine}/${name}`;
   try {
-    await page.goto(BASE + '/');
+    await prepare(page, '/', mode);
     await page.keyboard.press('Tab');
     if (!await page.locator('.pular').evaluate(el => el === document.activeElement)) throw Error('Primeiro foco não é Pular para conteúdo');
     await page.keyboard.press('Enter');
@@ -116,10 +116,11 @@ async function interactions(browser, engine, options, name) {
     for (const link of await nav.getByRole('link').all()) await link.click({ trial: true });
     await nav.getByRole('link', { name: 'Contato', exact: true }).click();
     if (!page.url().endsWith('/contato/')) throw Error('Contato não abriu');
+    if (mode !== 'normal') await prepare(page, '/contato/', mode);
     const maps = page.getByRole('link', { name: 'Abrir no Google Maps', exact: true });
     await maps.click({ trial: true });
     if (await maps.getAttribute('href') !== 'https://share.google/917RfsL9sAeewtNC8') throw Error('Mapa incorreto');
-    await page.goto(BASE + '/atendimento/');
+    await prepare(page, '/atendimento/', mode);
     const schedule = page.getByRole('link', { name: 'Agendar pelo WhatsApp', exact: true });
     await schedule.click({ trial: true });
     if (await schedule.getAttribute('href') !== 'https://wa.me/5522999577446') throw Error('WhatsApp incorreto');
@@ -169,6 +170,11 @@ for (const [engine, launcher] of Object.entries(engines)) {
     await interactions(browser, engine, { viewport: { width, height } }, `${width}x${height}`);
   }
   await interactions(browser, engine, { viewport: { width: 390, height: 844 }, javaScriptEnabled: false }, 'sem-javascript');
+  for (const mode of ['texto-200','raiz-200','espacamento']) {
+    for (const [width,height] of stressSizes) {
+      await interactions(browser, engine, { viewport: { width,height } }, `${mode}-${width}x${height}`, mode);
+    }
+  }
   if (engine !== 'firefox') {
     for (const device of ['iPhone 13','iPhone 13 landscape','Pixel 7','iPad (gen 7)','iPad (gen 7) landscape']) {
       const config = devices[device];
