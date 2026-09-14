@@ -97,13 +97,8 @@ ENDERECO = {
     "longitude": Pendente("longitude", "pino exato no Google Maps"),
 }
 
-# ⚠️ A clínica informou UM número, e ele é o WhatsApp: (22) 9 9957-7446 — o
-#    mesmo que aparecia no site anterior. Não foi informado telefone fixo.
-#    Como o número é de celular, ele TOCA, e por isso o botão "Ligar" usa o
-#    mesmo — mas é suposição minha, não confirmação: se a linha for só de
-#    WhatsApp e ninguém atender chamada, o botão manda o paciente para o vazio.
-#    Está em docs/pendencias.md como pergunta de uma linha.
-#    Formato E.164 (sem espaço, com +55) para os links; o texto é só exibição.
+# WhatsApp e chamadas no mesmo número. O solicitante confirmou os itens
+# existentes em 14/09/2026. Preservar E.164 e grafia pública.
 _NUMERO = {"exibicao": "(22) 99957-7446", "e164": "+5522999577446"}
 
 TELEFONE = dict(_NUMERO)
