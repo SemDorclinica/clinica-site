@@ -88,9 +88,12 @@ jobs:
         env: {BASE: 'http://127.0.0.1:8080'}
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
           node ferramentas/acessibilidade.mjs
           node ferramentas/movimento-seguranca.mjs
+      - name: Responsividade em três motores, texto ampliado e toque
+        env: {BASE: 'http://127.0.0.1:8080'}
+        run: node ferramentas/responsividade.mjs
       - name: Evidências
         if: always()
         continue-on-error: true
@@ -112,6 +115,10 @@ jobs:
       - name: Resumo verificável
         if: always()
         run: |
+          if [ -f artifacts/auditoria-responsividade.json ]; then
+            echo '### Responsividade' >> "$GITHUB_STEP_SUMMARY"
+            node -e 'const r=require("./artifacts/auditoria-responsividade.json"); console.log(JSON.stringify({pages:r.pages,checks:r.checks,flowChecks:r.flowChecks,failures:r.failures},null,2))' >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ -f artifacts/auditoria-seo.json ]; then
             echo '### Auditoria de SEO' >> "$GITHUB_STEP_SUMMARY"
             echo '```json' >> "$GITHUB_STEP_SUMMARY"
