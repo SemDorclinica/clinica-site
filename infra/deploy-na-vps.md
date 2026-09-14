@@ -6,6 +6,24 @@ certificados, regras de acesso dos clientes ou registros de outros serviços.
 
 ## 1. Inventário e ponto de retorno
 
+Na VPS `vps69933`, o acesso SSH administrativo é feito como `clinica-admin`.
+O console do provedor permite uma sessão `root`, mas isso não significa que o
+SSH permita o mesmo usuário: a configuração efetiva conferida em 14/09/2026
+tem `PermitRootLogin no` e `PasswordAuthentication no`. Preservar ambas.
+Não cadastrar uma chave em `/root/.ssh` como solução para esse bloqueio.
+
+Testar a chave já autorizada de uma máquina administrativa conhecida, com
+verificação estrita da identidade do servidor:
+
+```sh
+ssh -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i CAMINHO_DA_CHAVE clinica-admin@177.153.66.251
+```
+
+O Fail2ban está ativo e aplica bloqueios temporários após falhas. Conferir os
+logs pelo console antes de repetir tentativas; não desligar o serviço para
+contornar um usuário incorreto. A instalação usa `sudo` ou o console root
+autenticado do provedor, sem ampliar permanentemente permissões de acesso.
+
 Conferir em leitura: `ss -lntp`, `free -h`, `df -h`, `ufw status numbered`,
 `docker network ls`, unidades systemd e backups. Verificar que os limites do site cabem na máquina e que o caminho do socket está reservado ao site. Nenhuma porta TCP do host será publicada pelo container. Se Docker ainda não existe, planejar sua instalação:
 ele altera regras de rede, o que merece ensaio antes de tocar no host do banco.
