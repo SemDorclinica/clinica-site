@@ -1,17 +1,8 @@
-"""Fonte ÚNICA dos dados da clínica.
+"""Fonte única de identidade, endereço, contatos e serviços da clínica.
 
-Endereço, telefone e horário aparecem no cabeçalho, no rodapé, na página de
-contato, no sitemap e em três blocos de JSON-LD. Escritos à mão em cada lugar,
-divergiriam na primeira correção — e NAP (nome, endereço, telefone) que diverge
-entre o site e o Google Business Profile é o erro que mais custa em SEO local,
-porque o buscador deixa de ter certeza de que as duas fichas são o mesmo lugar.
-
-⚠️ TUDO o que estiver como Pendente(...) precisa vir da cliente POR ESCRITO.
-   `verificar.py` RECUSA a publicação enquanto houver um só pendente — o site
-   constrói (para se ver o desenho), mas não sai. É deliberado: o defeito que
-   tirou o site anterior do ar foi justamente conteúdo de exemplo publicado sem
-   ninguém ler ("Fibromialgia Fibromialgia Fibromialgia" nas tags, e o título
-   "My Framer Site" na aba).
+Pendente representa um valor ainda não informado. publicacao.bloqueios()
+separa os dados obrigatórios dos opcionais; nenhum deles deve ser inventado.
+O diagnóstico medido do domínio está em docs/seo-e-lancamento.md.
 """
 
 
@@ -58,10 +49,14 @@ def pendentes(*valores) -> list:
 
 NOME = "Clínica SemDor"
 NOME_COMPLETO = "Clínica SemDor — Macaé/RJ"
-RAZAO_SOCIAL = Pendente("razão social", "contrato social")
+# Imagem do cadastro PJ fornecida pelo solicitante em 14/09/2026.
+RAZAO_SOCIAL = "CLINICA DE DOR MACAE LTDA"
 # ✅ Confirmado pela cliente em 11/09/2026. Dígitos verificadores conferidos.
 CNPJ = "30.384.806/0001-91"
 CNES = Pendente("CNES", "cadastro do estabelecimento")
+# Informado e identificado pelo solicitante como registro PJ em 14/09/2026.
+# Não substitui o CRM individual do diretor técnico.
+REGISTRO_CRM_PJ = "1206893-RJ"
 
 # O domínio canônico. O outro (clinicacdm.com.br) redireciona 301 para cá e
 # NUNCA serve conteúdo: dois domínios respondendo 200 com o mesmo conteúdo é
@@ -97,19 +92,14 @@ ENDERECO = {
     "longitude": Pendente("longitude", "pino exato no Google Maps"),
 }
 
-# ⚠️ A clínica informou UM número, e ele é o WhatsApp: (22) 9 9957-7446 — o
-#    mesmo que aparecia no site anterior. Não foi informado telefone fixo.
-#    Como o número é de celular, ele TOCA, e por isso o botão "Ligar" usa o
-#    mesmo — mas é suposição minha, não confirmação: se a linha for só de
-#    WhatsApp e ninguém atender chamada, o botão manda o paciente para o vazio.
-#    Está em docs/pendencias.md como pergunta de uma linha.
-#    Formato E.164 (sem espaço, com +55) para os links; o texto é só exibição.
+# WhatsApp e chamadas no mesmo número. O solicitante confirmou os itens
+# existentes em 14/09/2026. Preservar E.164 e grafia pública.
 _NUMERO = {"exibicao": "(22) 99957-7446", "e164": "+5522999577446"}
 
 TELEFONE = dict(_NUMERO)
 WHATSAPP = dict(_NUMERO)
 
-EMAIL = Pendente("e-mail de contato")
+EMAIL = "contato@clinicasemdor.com.br"
 
 # ✅ Confirmado em 11/09/2026: segunda a sexta, 8h às 18h; sábados sob
 #    agendamento.
@@ -160,6 +150,7 @@ REDES = {
 MEDICO = {
     "tratamento": "Dr.",
     "nome": "Gustavo Lacerda",
+    "nome_registro": "Gustavo Henrique Fabris Lacerda",
     "crm": "CRM-RJ 52-990914",
     "rqe": "RQE 42252",
     # ⚠️ "Diretor técnico" e não "responsável técnico": é o termo da Resolução
@@ -242,13 +233,14 @@ ESPECIALIDADES = [
     {
         "nome": "Acupuntura",
         "pagina": "/acupuntura-medica/",
-        "resumo": "Acupuntura e eletroacupuntura aplicadas por médico, com cobertura de convênio.",
+        "resumo": "Acupuntura e eletroacupuntura conforme avaliação médica. "
+                  "A cobertura deve ser conferida com o seu plano.",
     },
     {
         "nome": "Psiquiatria",
         "pagina": "",
-        "resumo": "Acompanhamento em saúde mental, frequentemente necessário quando a dor "
-                  "já alterou sono, humor e rotina.",
+        "resumo": "Avaliação e acompanhamento em saúde mental, considerando sintomas, "
+                  "história e necessidades de cada pessoa.",
     },
     {
         "nome": "Geriatria",
@@ -285,8 +277,8 @@ SERVICOS = [
     },
     {
         "nome": "Psicologia",
-        "resumo": "Acompanhamento psicológico, indicado quando a dor persistente já alterou "
-                  "sono, humor e rotina.",
+        "resumo": "Acompanhamento psicológico para questões emocionais e seus efeitos "
+                  "na vida cotidiana, inclusive durante o cuidado com a dor.",
         "conselho": "CRP",
     },
     {
@@ -380,6 +372,11 @@ CONVENIOS_NO_SISTEMA = [
 # Papéis conforme docs/conformidade-lgpd.md do sistema: a clínica é a
 # CONTROLADORA; o fornecedor do software é OPERADOR; a Locaweb, SUBOPERADORA.
 ENCARREGADO = {
-    "nome": Pendente("nome do Encarregado (DPO) — LGPD art. 41, §1º"),
-    "email": Pendente("e-mail do Encarregado"),
+    "nome": "Dr. Gustavo Lacerda",
+    "email": EMAIL,
 }
+
+# Confirmado pelo solicitante em 14/09/2026.
+MAPS = "https://share.google/917RfsL9sAeewtNC8"
+ESTACIONAMENTO = "A clínica dispõe de estacionamento. Consulte a recepção sobre o acesso e a disponibilidade de vagas."
+ACESSIBILIDADE = "O local dispõe de acessibilidade. Se precisar de apoio para chegar à sala, avise a recepção ao agendar."

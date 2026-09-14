@@ -1,101 +1,184 @@
-# Site da Clínica SemDor — Macaé/RJ
+# Clínica SemDor — site institucional
 
-Site institucional. **HTML e CSS gerados antes de subir; o servidor só entrega
-arquivo.** Sem React, sem framework, sem `node_modules`, sem banco, sem
-interpretador rodando — e é essa ausência que é a decisão de segurança, não uma
-economia.
+Site estático em HTML/CSS, com Python da biblioteca padrão para gerar arquivos.
+O Nginx serve arquivos; não há aplicação, upload ou conexão ao banco no site.
 
-```bash
-python3 construir.py --limpar     # gera publico/
-python3 verificar.py --autoteste  # prova que as redes têm dentes
-python3 verificar.py              # as redes
-python3 verificar.py --publicar   # + as travas de publicação
-python3 -m http.server 8099 --directory publico   # ver no navegador
+## Retomar a hospedagem
+
+O site foi instalado na VPS em **preparação privada** em 14/09/2026. O acesso SSH
+funciona com `clinica-admin`; o Nginx está saudável e as 16 páginas passaram nos
+testes de navegador. **O domínio público ainda aponta para o site anterior.**
+
+Leia primeiro [`docs/hospedagem-estado-2026-09-14.md`](docs/hospedagem-estado-2026-09-14.md):
+contém os caminhos da instalação, acesso de outro computador, testes realizados,
+pendência de restauração do backup e etapas de DNS/HTTPS/SEO. Não reinstalar o
+Docker nem executar novamente a preparação inicial. Nenhuma chave privada ou
+credencial faz parte do repositório.
+
+## Desenvolvimento
+
+```sh
+python ferramentas/baixar-fontes.py
+python construir.py --limpar
+python verificar.py --autoteste
+python verificar.py
+python seo.py
+python -m unittest discover -s tests -v
+python verificar.py --publicar
+python ferramentas/servidor-csp.py 8099
 ```
 
-Sem dependência a instalar: Python 3 e a biblioteca padrão.
+Para a auditoria de navegador (ferramentas de desenvolvimento, não publicadas):
 
----
+```sh
+npm ci
+npx playwright install chromium
+node ferramentas/acessibilidade.mjs
+node ferramentas/movimento-seguranca.mjs
+```
 
-## Por que assim
+## O que está implementado
 
-O site anterior, feito no Framer, **nunca foi indexado pelo Google**. A causa
-está documentada e é de configuração, não de conteúdo: ele foi publicado com o
-`noindex` do ambiente de desenvolvimento ainda ligado, com o título padrão
-`My Framer Site` na aba, sem sitemap e sem Search Console. Também foi ao ar com
-conteúdo de exemplo visível — a mesma tag "Fibromialgia" repetida cinco vezes
-numa lista.
+Quinze páginas públicas e uma 404 real. A clínica, o médico, os serviços e as
+orientações ao paciente têm páginas próprias, com navegação institucional,
+índices de conteúdo, links relacionados e mapa HTML. A home identifica a
+**Clínica SemDor em Macaé** e organiza o acesso aos atendimentos.
 
-Daí duas decisões que atravessam o projeto:
+O design system usa a marca e as fotografias reais, tipografia local, cores e
+espaçamentos compartilhados, leitura adaptada ao celular e controles nativos.
+Movimentos e efeitos são feitos em CSS: entrada discreta, resposta dos botões,
+links, navegação e FAQ. Respeitam movimento reduzido e impressão; o conteúdo fica
+visível desde o primeiro quadro, preservando leitura e SEO.
+SEO inclui metadados únicos, canonical, sitemap XML, robots.txt, favicons,
+WebSite, MedicalClinic, Person, entidades de página e breadcrumbs coerentes.
+Nenhuma promessa de indexação ou posição no Google.
 
-1. **`verificar.py` recusa o build que reintroduza qualquer um desses defeitos.**
-   A checagem 3 procura `noindex`; a 11 procura texto de exemplo e rótulo
-   repetido. Elas existem porque o defeito aconteceu, não por precaução.
-2. **Nada vai ao ar com dado que a cliente não confirmou.** O que falta está em
-   `dados/clinica.py` como `Pendente(...)`, sai visível na página como
-   `[[PENDENTE: ...]]`, e o modo `--publicar` bloqueia. Ver `docs/pendencias.md`.
+- `dados/clinica.py`: dados confirmados e campos ainda desconhecidos.
+- `dados/validacoes.json`: confirmação recebida do solicitante, com versão do texto;
+  não é uma assinatura médica. Não se atribui revisão nova automaticamente.
+- `publicacao.py`: validações de SEO, dados e manifesto de arquivos.
+- `seo.py`: identidade da marca, links contextuais, profundidade, mapa HTML,
+  entidades canônicas, hierarquia de títulos e orçamento de HTML/CSS.
+- `conteudo/`, `modelos/`, `estatico/`: conteúdo e sistema visual.
+- `infra/`: Nginx, Compose, updater e unidades systemd instalados separadamente.
+- `docs/design-system.md`: padrões visuais e editoriais.
+- `docs/seo-e-lancamento.md`: diagnóstico atual e roteiro de busca/migração.
+- `docs/arquitetura-e-seo.md`: intenção de cada página e critérios de descoberta.
+- `docs/pendencias.md`: valores e acessos que faltam.
+- `docs/revisao-de-lancamento.md`: critérios, correções editoriais e limites da entrega.
+- `docs/seguranca-do-site.md`: proteções verificadas e limites do código no navegador.
 
-## Segurança, em uma frase por trava
+## SEO é requisito de toda alteração
 
-O site fica na **mesma VPS do banco de dados**, por decisão da direção — o dado
-permanece no Brasil e sob controle da clínica. O que torna isso seguro:
+**Cada acréscimo, página, componente, texto ou mudança visual deve preservar e
+avaliar o SEO.** Uma entrega que prejudica a descoberta da clínica, a compreensão
+do conteúdo ou a leitura no celular está incompleta, mesmo que pareça boa na tela.
+Este critério também faz parte do modelo de pull request.
 
-- **Nenhum interpretador.** Não existe execução remota de código onde não há
-  código executando. O nginx entrega arquivo e responde só `GET` e `HEAD`.
-- **`script-src 'none'`.** O site não tem JavaScript, então o navegador fica
-  proibido de executar script na página: injeção de script não tem para onde ir.
-  `verificar.py` recusa o build que introduza um `<script>` ou um `on*`.
-- **Container somente leitura**, usuário sem privilégio, `cap_drop: ALL`,
-  `no-new-privileges`, **sem rota de rede para a porta do PostgreSQL**.
-- **Cloudflare Tunnel**: conexão de saída da VPS. Nenhuma porta de entrada é
-  aberta; o `ufw default deny incoming` continua intacto.
-- **Backups cifrados** em repouso — a trava que separa "servidor web
-  comprometido" de "vazamento de prontuário". Ver `infra/deploy-na-vps.md` §1.
-- **Nenhum recurso de terceiro**: fonte própria, sem CDN, sem analytics externo,
-  sem pixel, sem mapa embutido. Sem cookie — logo, sem banner de cookie.
-- **Log sem IP**: o endereço é truncado antes de ser gravado. IP é dado pessoal.
+Antes de acrescentar algo:
 
-## Estrutura
+1. Definir qual dúvida real do paciente será respondida e qual página atende
+   essa intenção. Atualizar uma página existente quando já responde ao assunto.
+   Não criar páginas quase iguais por cidade, bairro, convênio ou palavra-chave.
+2. Manter **Clínica SemDor** no title e a identidade exata na home, cabeçalho,
+   rodapé, Open Graph e schema. Endereço, telefone, e-mail e horários vêm de
+   `dados/clinica.py`; não copiar versões independentes em componentes.
+3. Usar URL descritiva estável, `titulo`, `descricao`, `rotulo`, `tipo`, `ordem`
+   e, quando houver, `pai`. Title e descrição devem ser próprios da página;
+   o H1 identifica o assunto. Não adicionar meta keywords nem repetir termos
+   artificialmente. O chamado “meta title” é o elemento `<title>`.
+4. Ligar a página no conteúdo de pelo menos outra página relevante, além dos
+   menus. Incluir seu slug em `GRUPOS` no gerador para o mapa HTML. O sitemap
+   XML é gerado automaticamente. A página deve ficar a até três cliques da home.
+5. Garantir que os dados estruturados representem apenas o conteúdo visível e
+   confirmado. Não inventar especialidades, autores, datas de revisão, avaliações,
+   coordenadas ou disponibilidade. Uma edição não renova aprovação médica.
+6. Preservar o HTML legível sem JavaScript, nomes de links descritivos, títulos
+   hierárquicos, imagens com dimensões/alt, navegação por teclado e leitura em
+   320 px. Imagens de pessoas e instalações devem corresponder à clínica real.
+7. Manter resposta 200 nas páginas públicas, 404 nas ausentes, canonical absoluta,
+   redirects sem ciclos, robots liberado e sitemap sem URLs de erro. Ao remover
+   ou mudar uma URL, definir e testar o destino equivalente; não jogar tudo na home.
+8. Rodar build, verificadores, regressões e navegador antes de entregar. Orçamentos
+   atuais: HTML até 80 KB por página e CSS até 25 KB, sem compressão. Rever estes
+   limites só com motivo e medições, não para esconder uma regressão.
 
-| Caminho | O quê |
-|---|---|
-| `dados/clinica.py` | **Fonte única**: endereço, telefone, horário, médico, convênios |
-| `conteudo/*.html` | Uma página por arquivo: metadados no topo, corpo abaixo, separados por `---` |
-| `modelos/` | `base.html` e `rodape.html` |
-| `estatico/` | CSS, fontes, imagens, ícones |
-| `construir.py` | Gera as páginas, o `sitemap.xml`, o `robots.txt` e o JSON-LD |
-| `verificar.py` | As redes; falham o build |
-| `infra/` | nginx, container, DNS e o roteiro de instalação |
-| `juridico/` | Política de privacidade e aprovações do responsável técnico |
+`python seo.py` salva `artifacts/auditoria-seo.json`, com title, tamanho, links,
+profundidade e erros por URL. `python verificar.py` também executa essas regras.
+O navegador descobre as rotas pelo sitemap: páginas novas entram na auditoria
+automaticamente. O CI publica os resultados no resumo mesmo quando a cota de
+armazenamento de artefatos do GitHub está indisponível.
 
-## Regras que o projeto não negocia
+Ao abrir um PR, explicar a intenção atendida, as URLs afetadas, o impacto no SEO
+e as verificações. Para toda adição, consultar também
+[`docs/arquitetura-e-seo.md`](docs/arquitetura-e-seo.md).
 
-- **Nada de dependência.** Nem `pip install`, nem `npm`. Se aparecer uma no CI,
-  o desenho foi perdido.
-- **Nada de JavaScript.** Menu é navegação visível; FAQ é `<details>` nativo;
-  mapa é imagem com link. É o que sustenta o `script-src 'none'`.
-- **Nada de terceiro.** Fonte do Google entregaria o IP de cada visitante a um
-  servidor fora do Brasil — o art. 33 da LGPD que a clínica fechou ao trazer o
-  banco para cá.
-- **Nada inventado.** Especialidade, convênio, CRM e endereço saem de
-  `dados/clinica.py`, e o que não foi confirmado fica `Pendente`. O site
-  anterior anunciava quatro especialidades que não existem no sistema da
-  clínica.
-- **Toda página clínica leva a linha de revisão** com nome, CRM e RQE —
-  Resolução CFM 2.336/2023. `verificar.py` recusa a que não tiver.
+## Fazer a clínica aparecer pela busca do nome
 
-## Publicar
+O código entrega os sinais técnicos e o conteúdo; a implantação e as contas de
+busca completam o trabalho. Após a virada, verificar o domínio no Search Console,
+enviar o sitemap, inspecionar a home e conferir canonical selecionada, indexação,
+segurança e ações manuais. Conferir também a ficha existente no Google Business
+Profile: nome real, site canônico, endereço, telefone e horários.
 
-`main` → o CI constrói, verifica e **só então** escreve o resultado no branch
-`publicado`. **A VPS busca esse branch** (timer de 5 min): nenhuma credencial de
-escrita na máquina do prontuário existe fora dela. Reverter é apontar o branch
-para o commit anterior.
+O link Maps fornecido resolve hoje para uma ficha com referência a “CDM - Clínica
+da Dor Macaé” e Dr. Gustavo Lacerda. Essa diferença deve ser reconciliada pelo
+administrador da ficha com a identidade real da clínica, sem criar duplicatas
+ou acrescentar palavras-chave ao nome comercial. Não afirmar que essa diferença
+é a causa da ausência na busca sem dados do Search Console.
 
-⚠️ **Enquanto houver pendência de conteúdo, o branch `publicado` não é
-escrito** — o CI fica verde (o *site* está certo) e o job de publicação
-registra por que não publicou. É o portão: o site não vai ao ar com dado que a
-cliente não confirmou, e o sinal do CI continua servindo para apontar defeito de
-verdade em vez de viver vermelho.
+Plano operacional e acompanhamento em [`docs/seo-e-lancamento.md`](docs/seo-e-lancamento.md).
+Indexação é decidida pelo Google; nenhum arquivo isolado garante que aconteça.
 
-Roteiro completo: `infra/deploy-na-vps.md`. DNS e blindagem do domínio:
-`infra/dns.md`.
+## Produção na mesma VPS do Clinica
+
+O deploy não deve alterar o PostgreSQL, certificados, portas ou aplicações do
+`Clinica`. Container só lê o diretório público e tem limites de recursos. Usa `network_mode: none`: nenhuma interface externa ou porta publicada. O túnel no host se comunica com o Nginx por socket Unix.
+Essas medidas reduzem riscos; compartilhar o kernel exige manutenção do host.
+
+O CI verifica HTML, SEO, acessibilidade e o Nginx real, ensaia atualização e
+rollback e prova o bloqueio ao host em ambiente descartável. Publica somente o
+artefato testado, preservando o histórico do branch `publicado`. A VPS busca esse
+branch com deploy key de leitura e ativa versões atomicamente; reverte em falha.
+
+O GitHub apresenta dois checks: **Qualidade técnica** e **Prontidão para publicação**.
+O segundo falha enquanto houver identificação obrigatória ausente ou falha técnica;
+um teste técnico aprovado não equivale a liberação de publicação. No estado atual,
+falta o nome da especialidade vinculada ao RQE 42252. O registro PJ no CREMERJ
+1206893-RJ foi informado pelo solicitante e está separado do CRM do médico.
+Ambos os checks devem estar aprovados antes de liberar uma versão publicável.
+A integração da preparação na `main`, solicitada para continuar em outro computador,
+não remove o portão: o CI continua impedido de produzir o branch `publicado` enquanto
+a identificação estiver incompleta. A prévia na VPS tem `X-Robots-Tag: noindex`;
+retirá-lo só faz parte da virada pública, junto da validação de HTTPS e SEO.
+Nenhum código deste repositório configura a VPS ou troca DNS automaticamente.
+Roteiro: `infra/deploy-na-vps.md`.
+
+## Código público e segurança
+
+HTML, CSS, imagens e dados estruturados entregues ao navegador são inspecionáveis.
+Bloquear F12, copiar texto ou clicar com o botão direito não protege o site. Não
+adicionar essas restrições nem ofuscar o conteúdo que pacientes e buscadores leem.
+
+O build copia somente recursos estáticos permitidos; scripts, source maps,
+configurações e arquivos ocultos ficam fora da entrega. A CSP bloqueia scripts,
+handlers e incorporações. O Nginx recusa caminhos internos mesmo quando arquivos
+de teste existem na pasta servida. Nenhum segredo deve estar em recurso público.
+Essas barreiras não impedem que alguém controle o próprio navegador ou copie o
+conteúdo público; não representam garantia de invulnerabilidade.
+
+## Próxima etapa: portal do paciente
+
+A análise do código do repositório `Clinica` e a proposta de integração estão em
+[`docs/portal-do-paciente.md`](docs/portal-do-paciente.md). O portal ainda não foi
+implementado. Terá identidade exclusiva de paciente, autorização por documento
+e integração privada; não reutilizar o login da equipe nem publicar prontuários
+no site estático. Preservar o SEO institucional em cada acréscimo e manter páginas
+autenticadas e documentos clínicos fora dos sitemaps e da indexação pública.
+
+## Diagnóstico do site anterior
+
+Em 14/09/2026 a home respondeu 200 com título “My Framer Site”. Robots e sitemap
+já estavam disponíveis, com uma URL. Não foi encontrado noindex nessa consulta.
+Não confundir o relato histórico com uma prova da causa atual de não indexação.
+Evidência: `docs/diagnostico-dominio-2026-09-14.json`.

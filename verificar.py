@@ -5,10 +5,9 @@
     python3 verificar.py --publicar   → acrescenta as travas de PUBLICAÇÃO
     python3 verificar.py --autoteste  → prova que as checagens têm dentes
 
-No espírito de `tools/verificar-suite.py` do sistema: cada checagem existe
-porque um defeito real passou por ali. A de número 3 é a mais importante deste
-repositório — o site anterior ficou fora do Google por publicar com `noindex`,
-e ninguém percebeu por meses.
+As checagens protegem a indexabilidade, a identidade e o funcionamento do site.
+O diagnóstico atual do domínio está em docs/seo-e-lancamento.md; o relato
+histórico de noindex não comprova a causa da ausência atual nas buscas.
 
 O modo `--publicar` é o portão: ele recusa conteúdo de exemplo e dado não
 confirmado. Em desenvolvimento o site constrói e dá para ver o desenho; para ir
@@ -23,6 +22,7 @@ import sys
 import unicodedata
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 
 RAIZ = Path(__file__).resolve().parent
 SAIDA = RAIZ / "publico"
@@ -64,8 +64,11 @@ class Leitor(HTMLParser):
         self.scripts = []
         self.links_internos = []
         self.externos = []
+        self.recursos_externos = []
+        self.links_externos = []
         self.jsonld = []
         self.handlers = []
+        self.html_inseguro = []
         self.ancoras_vazias = 0
         self.details = 0
         self._em_titulo = False
@@ -74,6 +77,10 @@ class Leitor(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag in ('iframe', 'object', 'embed', 'form', 'base', 'style'):
+            self.html_inseguro.append(f'elemento <{tag}> não permitido')
+        if tag == 'meta' and (a.get('http-equiv') or '').lower() == 'refresh':
+            self.html_inseguro.append('redirecionamento por meta refresh')
         if tag == "html":
             self.lang = a.get("lang")
         elif tag == "title":
@@ -106,11 +113,12 @@ class Leitor(HTMLParser):
             self._srcset(a.get("srcset", ""))
         elif tag == "script":
             self.scripts.append(a)
+            self._classificar(a.get("src", ""))
             if (a.get("type") or "").lower() == "application/ld+json":
                 self._em_jsonld = True
         elif tag == "a":
             href = a.get("href", "")
-            self._classificar(href)
+            self._classificar(href, referencia=True)
             if not (a.get("aria-label") or "").strip():
                 self.ancoras_vazias += 0  # conferido em handle_data, abaixo
         elif tag == "details":
@@ -119,6 +127,14 @@ class Leitor(HTMLParser):
         for chave in a:
             if chave.lower().startswith("on"):
                 self.handlers.append(chave)
+            if chave in ('style', 'srcdoc'):
+                self.html_inseguro.append(f'atributo {chave} não permitido')
+            if chave in ('href', 'src', 'xlink:href', 'action', 'formaction', 'data', 'poster'):
+                # HTMLParser decodifica entidades em atributos; normalizar os
+                # controles impede ocultar javascript: com &#x61; ou uma tabulação.
+                valor = re.sub(r'[\x00-\x20\x7f]', '', a[chave] or '').lower()
+                if valor.startswith(('javascript:', 'vbscript:', 'data:', 'blob:')):
+                    self.html_inseguro.append(f'URL executável ou embutida em {chave}')
 
     def _srcset(self, valor: str) -> None:
         """`srcset="a.avif 1x, b.avif 2x"` → classifica cada URL."""
@@ -126,11 +142,12 @@ class Leitor(HTMLParser):
             url = parte.strip().split()[0] if parte.strip() else ""
             self._classificar(url)
 
-    def _classificar(self, href: str) -> None:
+    def _classificar(self, href: str, referencia: bool = False) -> None:
         if not href:
             return
         if href.startswith(("http://", "https://", "//")):
             self.externos.append(href)
+            (self.links_externos if referencia else self.recursos_externos).append(href)
         elif href.startswith("/"):
             self.links_internos.append(href)
 
@@ -166,9 +183,33 @@ def ler(arquivo: Path) -> tuple[Leitor, str]:
 
 # Domínios que a página PODE citar num href de texto (não carregam recurso).
 # wa.me e tel: são o caminho de agendamento; o resto é link de saída legítimo.
-DESTINOS_PERMITIDOS = ("https://wa.me/", "https://www.google.com/maps",
-                       "https://maps.google.com", "https://waze.com",
+DESTINOS_PERMITIDOS = ("https://www.nccih.nih.gov/health/acupuncture-effectiveness-and-safety", "https://wa.me/", "https://www.google.com/maps",
+                       "https://maps.google.com", "https://share.google/", "https://waze.com",
                        "https://www.instagram.com/", "https://www.facebook.com/")
+
+
+def mesma_origem(url: str, base: str) -> bool:
+    alvo, origem = urlsplit(url), urlsplit(base)
+    return (alvo.scheme, alvo.netloc) == (origem.scheme, origem.netloc)
+
+
+def destino_permitido(url: str) -> bool:
+    alvo = urlsplit(url)
+    for base in DESTINOS_PERMITIDOS:
+        caminho = urlsplit(base).path.rstrip('/')
+        if mesma_origem(url, base) and (alvo.path == caminho or alvo.path.startswith(caminho + '/')):
+            return True
+    return False
+
+
+def checar_destinos(leitor: Leitor) -> list[str]:
+    # Uma referência bibliográfica autoriza apenas a saída por um link.
+    # Imagens, fontes, estilos e scripts continuam restritos ao próprio site.
+    falhas = [f'recurso de terceiro: {url}' for url in leitor.recursos_externos
+              if not mesma_origem(url, c.BASE)]
+    falhas.extend(f'link para terceiro não previsto: {url}' for url in leitor.links_externos
+                  if not mesma_origem(url, c.BASE) and not destino_permitido(url))
+    return falhas
 
 TEXTO_DE_EXEMPLO = re.compile(
     r"\b(lorem ipsum|dolor sit amet|placeholder|text here|sua clínica aqui|"
@@ -212,7 +253,7 @@ def _chave(texto: str) -> str:
 
 
 def _padrao(marca: str) -> re.Pattern:
-    """A marca como ela aparece DENTRO de um texto, com fronteira de palavra.
+    r"""A marca como ela aparece DENTRO de um texto, com fronteira de palavra.
 
     ⚠️ Procurar a chave colada dentro do texto colado é o que faz uma checagem
     nascer com ruído latente: `_chave("Amil")` está dentro de
@@ -278,33 +319,37 @@ def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: boo
     if L.h1 != 1:
         erro(rel, f"2. tem {L.h1} <h1> (a página precisa de exatamente um)")
 
+    # A página de erro não é candidata à indexação.
+    if rel == "404.html":
+        bruto_indexacao = ""
+        robots_indexacao = ""
+    else:
+        bruto_indexacao = bruto
+        robots_indexacao = L.robots
+
     # 3 — a checagem que teria evitado o problema inteiro
-    if L.robots and re.search(r"\bnoindex\b|\bnone\b", L.robots, re.I):
+    if robots_indexacao and re.search(r"\bnoindex\b|\bnone\b", robots_indexacao, re.I):
         erro(rel, f"3. ⛔ a página pede para NÃO ser indexada: robots={L.robots!r}")
-    if re.search(r"<meta[^>]+noindex", bruto, re.I):
+    if re.search(r"<meta[^>]+noindex", bruto_indexacao, re.I):
         erro(rel, "3. ⛔ há um noindex no HTML")
-    elif "noindex" in bruto.lower():
+    elif "noindex" in bruto_indexacao.lower():
         # Nem em comentário: auditor de SEO faz busca bruta no HTML e acusa,
         # e aí alguém passa meia hora investigando uma diretiva que não existe.
         aviso(rel, "3. a palavra aparece no HTML (comentário?) — auditor externo vai acusar")
 
     # 5 — nenhum recurso de terceiro (o CSP `default-src 'none'` depende disto)
-    for url in L.externos:
-        if url.startswith(c.BASE):
-            continue
-        if url.startswith(DESTINOS_PERMITIDOS):
-            continue
-        if url.startswith("[[PENDENTE"):
-            continue
-        erro(rel, f"5. recurso ou link para terceiro não previsto: {url}")
+    for falha in checar_destinos(L):
+        erro(rel, f"5. {falha}")
 
     # 6 — nenhum script executável, nenhum handler inline
     for s in L.scripts:
         tipo = (s.get("type") or "").lower()
-        if tipo != "application/ld+json":
+        if tipo != "application/ld+json" or s.get('src'):
             erro(rel, f"6. ⛔ <script> executável (type={tipo!r}) — o CSP é script-src 'none'")
     if L.handlers:
         erro(rel, f"6. ⛔ atributo de evento inline: {sorted(set(L.handlers))}")
+    for falha in sorted(set(L.html_inseguro)):
+        erro(rel, f"6. ⛔ {falha}")
     if re.search(r"javascript:", bruto, re.I):
         erro(rel, "6. ⛔ href javascript:")
 
@@ -361,9 +406,13 @@ def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: boo
             pendencias.setdefault(m.strip(), set()).add(rel)
 
 
-SEM_REVISAO = {"convenios/index.html", "especialidades/index.html",
-               "contato/index.html", "politica-de-privacidade/index.html",
-               "404.html"}
+def paginas_institucionais():
+    from construir import ler_paginas
+    return {('index.html' if p.slug == 'inicio' else '404.html' if p.slug == '404'
+             else f'{p.slug}/index.html') for p in ler_paginas() if not p.clinica}
+
+
+SEM_REVISAO = paginas_institucionais()
 
 
 def tag_repetida(bruto: str) -> str | None:
@@ -396,13 +445,13 @@ def checar_conjunto(publicando: bool) -> None:
     titulos: dict[str, str] = {}
     caminhos = set()
     for arquivo in paginas:
-        rel = str(arquivo.relative_to(SAIDA))
+        rel = arquivo.relative_to(SAIDA).as_posix()
         caminhos.add("/" + str(arquivo.parent.relative_to(SAIDA)).replace(".", "").strip("/"))
         checar_pagina(arquivo, rel, titulos, publicando)
 
     # 4 — links internos apontam para página que existe
     for arquivo in paginas:
-        rel = str(arquivo.relative_to(SAIDA))
+        rel = arquivo.relative_to(SAIDA).as_posix()
         L, _ = ler(arquivo)
         for href in L.links_internos:
             alvo = href.split("#")[0].split("?")[0]
@@ -429,7 +478,7 @@ def checar_conjunto(publicando: bool) -> None:
         esperadas = set()
         for arquivo in paginas:
             p = arquivo.parent.relative_to(SAIDA)
-            esperadas.add(c.BASE + ("/" if str(p) == "." else f"/{p}/"))
+            esperadas.add(c.BASE + ("/" if str(p) == "." else f"/{p.as_posix()}/"))
         for a in listadas - esperadas:
             erro("sitemap.xml", f"8. lista URL que não existe: {a}")
         for a in esperadas - listadas:
@@ -451,7 +500,7 @@ def checar_conjunto(publicando: bool) -> None:
     for arquivo in paginas:
         bruto = arquivo.read_text(encoding="utf-8")
         if "<address" in bruto and endereco.split(" · ")[0] not in bruto:
-            erro(str(arquivo.relative_to(SAIDA)),
+            erro(arquivo.relative_to(SAIDA).as_posix(),
                  "10. endereço divergente do que está em dados/clinica.py")
 
     # 12 — orçamento de peso
@@ -460,7 +509,7 @@ def checar_conjunto(publicando: bool) -> None:
         if arquivo.is_file() and arquivo.suffix in tetos:
             tamanho = arquivo.stat().st_size
             if tamanho > tetos[arquivo.suffix]:
-                aviso(str(arquivo.relative_to(SAIDA)),
+                aviso(arquivo.relative_to(SAIDA).as_posix(),
                       f"12. {tamanho // 1024} KB (teto {tetos[arquivo.suffix] // 1024} KB)")
 
     # 16 — peso por imagem
@@ -486,7 +535,7 @@ def checar_conjunto(publicando: bool) -> None:
             tamanho = arquivo.stat().st_size
             if tamanho > TETO_IMAGEM:
                 (erro if publicando else aviso)(
-                    str(arquivo.relative_to(SAIDA)),
+                    arquivo.relative_to(SAIDA).as_posix(),
                     f"16. {tamanho // 1024} KB (teto {TETO_IMAGEM // 1024} KB) — "
                     "comprima antes de publicar")
 
@@ -499,8 +548,8 @@ def checar_conjunto(publicando: bool) -> None:
     for arquivo in SAIDA.rglob("*"):
         if not arquivo.is_file():
             continue
-        rel = str(arquivo.relative_to(SAIDA))
-        if arquivo.suffix.lower() in (".py", ".pyc", ".sh", ".mjs") or "__pycache__" in rel:
+        rel = arquivo.relative_to(SAIDA).as_posix()
+        if arquivo.suffix.lower() not in ('.html', '.css', '.png', '.svg', '.webp', '.jpg', '.jpeg', '.avif', '.woff2', '.txt', '.xml', '.ico') or any(p.startswith('.') or p == '__pycache__' for p in Path(rel).parts):
             erro(rel, "17. ⛔ ferramenta de build publicada — ela pertence a "
                       "`ferramentas/`, não a `estatico/`")
 
@@ -526,7 +575,7 @@ def checar_conjunto(publicando: bool) -> None:
     # ⚠️ Ruído MEDIDO antes de ligar: 0 atributos e 0 URIs depois da correção.
     #    Ela nasce sem uma linha de ruído.
     for arquivo in paginas:
-        rel = str(arquivo.relative_to(SAIDA))
+        rel = arquivo.relative_to(SAIDA).as_posix()
         bruto = arquivo.read_text(encoding="utf-8")
         for achado in re.findall(r'style="[^"]*"', bruto):
             erro(rel, f"18. `{achado}` inline — a CSP `style-src 'self'` o "
@@ -700,6 +749,12 @@ def main() -> int:
         return autoteste()
     publicando = "--publicar" in sys.argv
     checar_conjunto(publicando)
+    from publicacao import checar_seo, bloqueios
+    for falha in checar_seo(SAIDA):
+        erro("SEO", falha)
+    if publicando:
+        for falha in bloqueios():
+            erro("publicação", falha)
 
     for a in avisos:
         print(f"  aviso  {a}")

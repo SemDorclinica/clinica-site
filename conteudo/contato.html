@@ -2,9 +2,11 @@ slug: contato
 titulo: Contato e como chegar | Clínica SemDor Macaé
 descricao: Endereço, telefone, WhatsApp e horário de atendimento da Clínica SemDor em Macaé/RJ, com mapa e orientação de como chegar.
 tipo: institucional
+
+rotulo: Contato e como chegar
+pai:
 menu: Contato
-ordem: 9
-prioridade: 0.8
+ordem: 12
 ---
 <section>
   <div class="faixa">
@@ -34,13 +36,9 @@ prioridade: 0.8
 
       <div>
         <figure class="mapa">
-          <!-- Mapa como IMAGEM, não iframe. O iframe do Google traria script e
-               cookie de terceiro e derrubaria o `script-src 'none'` da página. -->
-          <img src="/estatico/img/mapa.svg" width="900" height="600"
-               alt="[[PENDENTE: captura do mapa com o pino da clínica]]">
+<div class="endereco-mapa"><p class="chapeu">Macaé · RJ</p><p class="endereco-destaque">{{ endereco }}</p><p>Consulte a localização e trace sua rota pelo Google Maps.</p></div>
           <div class="links">
-            <a href="[[PENDENTE: link do Google Maps]]" rel="noopener">Abrir no Google Maps</a>
-            <a href="[[PENDENTE: link do Waze]]" rel="noopener">Abrir no Waze</a>
+            <a href="{{ maps }}" rel="noopener">Abrir no Google Maps</a>
           </div>
         </figure>
       </div>
@@ -58,9 +56,7 @@ prioridade: 0.8
         <summary>Como marco uma consulta?</summary>
         <div class="resposta">
           <p>
-            Pelo WhatsApp ou por telefone, nos horários de atendimento. Não há
-            formulário neste site — falar com a recepção resolve na hora, e é
-            também onde a cobertura do seu convênio é conferida.
+            Pelo WhatsApp ou por telefone, nos horários de atendimento. A recepção informa a disponibilidade de horários e verifica a cobertura do seu convênio. O agendamento depende de confirmação da equipe.
           </p>
         </div>
       </details>
@@ -77,16 +73,14 @@ prioridade: 0.8
       </details>
       <details>
         <summary>Tem estacionamento?</summary>
-        <div class="resposta"><p>[[PENDENTE: confirmar com a clínica]]</p></div>
+        <div class="resposta"><p>{{ estacionamento }}</p></div>
       </details>
       <details>
-        <summary>O local é acessível para cadeira de rodas?</summary>
+        <summary>O local tem acessibilidade?</summary>
         <div class="resposta">
           <p>
-            [[PENDENTE: confirmar acessibilidade do prédio]] — informação
-            importante para quem tem dor e limitação de movimento; não publicar
-            sem confirmar.
-          </p>
+            {{ acessibilidade }}
+            </p>
         </div>
       </details>
     </div>

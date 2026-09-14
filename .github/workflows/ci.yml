@@ -1,139 +1,182 @@
-name: Construir e verificar
-
-# Roda em TODO push e em todo PR.
-#
-# A construção e as redes custam SEGUNDOS — é Python da biblioteca padrão sobre
-# onze arquivos HTML, sem dependência a instalar. O minuto do job inteiro é do
-# passo de acessibilidade, que instala o Chromium; ele é ferramenta de
-# conferência, não do site.
+name: Qualidade, SEO e implantação
 on:
   push:
+    branches-ignore: [publicado]
   pull_request:
   workflow_dispatch:
-
+permissions:
+  contents: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
-
-permissions:
-  contents: write        # para escrever o branch `publicado`
-
 jobs:
   verificar:
+    name: Qualidade técnica
     runs-on: ubuntu-latest
+    outputs:
+      portao: ${{ steps.portao.outcome }}
+    permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
-
+        with: {persist-credentials: false}
       - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      # Nenhum `pip install`, nenhum `npm ci`. Se um dia aparecer aqui uma
-      # instalação de dependência, é sinal de que o projeto saiu do desenho.
-
-      - name: Baixar as fontes
-        run: bash estatico/fontes/baixar.sh
-
-      - name: Construir
-        run: python3 construir.py --limpar
-
-      # ANTES de medir o site: medir a régua. Checagem que nasce cega responde
-      # "está limpo" sobre um site que não está, e é o pior desfecho possível
-      # de uma rede — pior do que não a ter, porque ela dá a impressão de
-      # cobertura. O autoteste chama as mesmas funções da varredura.
-      - name: Autoteste das checagens
-        run: python3 verificar.py --autoteste
-
-      - name: Verificar
-        run: python3 verificar.py
-
-      # ⚠️ INFORMATIVO, nunca bloqueante aqui — e a distinção é a razão de este
-      # passo existir separado do de cima.
-      #
-      # O passo anterior mede se o SITE está certo: HTML, links, acessibilidade,
-      # indexação liberada. Este mede se o CONTEÚDO está confirmado pela cliente,
-      # e ele vai ficar vermelho por semanas até a Fase 0 fechar. Falhar o build
-      # por isso deixaria o repositório permanentemente vermelho — e CI que vive
-      # vermelho é CI que ninguém olha no dia em que um defeito de verdade
-      # aparecer.
-      #
-      # Quem BLOQUEIA é o job `publicar`, abaixo: ele simplesmente não escreve o
-      # branch `publicado` enquanto houver pendência. O site não vai ao ar do
-      # mesmo jeito; o que muda é que o sinal do CI continua significando
-      # alguma coisa.
-      - name: Estado das pendências de conteúdo
-        continue-on-error: true
-        run: python3 verificar.py --publicar
-
-      # Acessibilidade. O público desta clínica é idoso e com dor, e a Lei
-      # 13.146/2015 art. 63 exige acessibilidade em sítios da internet. O npm
-      # aqui é FERRAMENTA: nada dele vai para o site publicado.
-      #
-      # ⚠️ O servidor é o `servidor-csp.py`, e NÃO o `http.server`: ele manda os
-      #    headers LIDOS de `infra/nginx.conf`, então a auditoria roda sob a
-      #    MESMA Content-Security-Policy da clínica. Com o `http.server`, 20
-      #    atributos `style=` inline atravessaram 17 checagens, o axe-core e
-      #    toda a conferência visual — em produção a CSP os bloquearia em
-      #    silêncio, e a única forma de notar era servir com ela ligada.
-      - name: Acessibilidade (WCAG 2.2 AA, sob a CSP de produção)
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm}
+      - name: Fontes com integridade verificada
+        run: python ferramentas/baixar-fontes.py
+      - name: Build, regressões e SEO
         run: |
-          python3 ferramentas/servidor-csp.py 8099 &
-          # Espera o servidor ATENDER, em vez de chutar um `sleep`: chute curto
-          # dá "connection refused" que se lê como script quebrado, e chute
-          # longo paga a espera em toda execução. 15 s é teto, não espera.
-          for _ in $(seq 30); do
-            curl -sfo /dev/null http://127.0.0.1:8099/ && break
-            sleep 0.5
+          python construir.py --limpar
+          python verificar.py --autoteste
+          python verificar.py
+          python seo.py
+          python -m unittest discover -s tests -v
+      - name: Pendências de publicação
+        id: portao
+        continue-on-error: true
+        run: python verificar.py --publicar
+      - name: Registrar resultado do portão
+        run: |
+          echo '${{ steps.portao.outcome }}' > portao.txt
+          if [ '${{ steps.portao.outcome }}' != success ]; then
+            echo '### Publicação bloqueada por dado ainda ausente' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Consultar saída do portão. Testes aprovados não significam site publicado.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preparar Nginx sem rede e socket Unix
+        run: |
+          mkdir -p "$RUNNER_TEMP/site-www/releases/seed"
+          cp -r publico/. "$RUNNER_TEMP/site-www/releases/seed/"
+          # Arquivos sentinela só no ambiente descartável, fora de publico/.
+          # Os testes precisam provar 404 mesmo quando o arquivo existe.
+          for interno in .env .git/config dados/clinica.py docs/interno.html interno.js site.css.map manifesto-site.json arquivo.zip; do
+            mkdir -p "$(dirname "$RUNNER_TEMP/site-www/releases/seed/$interno")"
+            printf 'ARQUIVO-INTERNO-DE-TESTE' > "$RUNNER_TEMP/site-www/releases/seed/$interno"
           done
-          curl -sfI http://127.0.0.1:8099/ | grep -qi content-security-policy \
-            || { echo "⛔ o servidor não subiu com a CSP"; exit 1; }
-          npm i --no-save --silent playwright @axe-core/playwright
+          ln -s releases/seed "$RUNNER_TEMP/site-www/current"
+          chmod -R a+rX "$RUNNER_TEMP/site-www"
+          echo "SITE_WWW=$RUNNER_TEMP/site-www" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/site-socket"
+          sudo chown 101:101 "$RUNNER_TEMP/site-socket"
+          sudo chmod 755 "$RUNNER_TEMP/site-socket"
+          echo "SITE_SOCKET_DIR=$RUNNER_TEMP/site-socket" >> "$GITHUB_ENV"
+          SITE_WWW="$RUNNER_TEMP/site-www" SITE_SOCKET_DIR="$RUNNER_TEMP/site-socket" docker compose -f infra/compose.yml up -d
+          sudo apt-get update -qq
+          sudo apt-get install -y socat
+          socat TCP-LISTEN:8080,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:"$RUNNER_TEMP/site-socket/nginx.sock" > /tmp/site-socat.log 2>&1 &
+          for i in $(seq 30); do
+            curl -fsS http://127.0.0.1:8080/robots.txt && break
+            sleep 1
+          done
+          docker exec clinica-site nginx -t
+          curl -fsS http://127.0.0.1:8080/robots.txt
+      - name: HTTP, atualização e reversão
+        run: |
+          python ferramentas/testar-http.py
+          python ferramentas/testar-deploy.py
+      - name: Provar bloqueio de conexão ao host e saída
+        run: |
+          python -m http.server 45432 --bind 0.0.0.0 > /tmp/clinica-listener.log 2>&1 &
+          for i in $(seq 10); do curl -fsS http://127.0.0.1:45432/ -o /dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:45432/ -o /dev/null
+          test "$(docker inspect clinica-site --format '{{.HostConfig.NetworkMode}}')" = none
+          gateway=$(hostname -I | awk '{print $1}')
+          if docker exec clinica-site nc -z -w 3 "$gateway" 45432; then echo 'ERRO: site alcançou o host'; exit 1; fi
+          if docker exec clinica-site nc -z -w 3 1.1.1.1 443; then echo 'ERRO: site tem saída'; exit 1; fi
+          docker exec clinica-site sh -c 'test ! -e /srv/site/.git && test ! -e /var/backups/clinica'
+      - name: Navegador desktop e celular sobre Nginx
+        env: {BASE: 'http://127.0.0.1:8080'}
+        run: |
+          npm ci
           npx playwright install --with-deps chromium
           node ferramentas/acessibilidade.mjs
-
-      - name: Guardar o site construído
+          node ferramentas/movimento-seguranca.mjs
+      - name: Evidências
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias
+          path: artifacts/
+          retention-days: 14
+      - name: Pacote exato testado
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: site
-          path: publico/
+          path: |
+            publico/
+            manifesto-site.json
+            portao.txt
           retention-days: 14
-
-  publicar:
+      - name: Resumo verificável
+        if: always()
+        run: |
+          if [ -f artifacts/auditoria-seo.json ]; then
+            echo '### Auditoria de SEO' >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat artifacts/auditoria-seo.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f artifacts/auditoria-browser.json ]; then
+            echo '### Auditoria de navegador' >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat artifacts/auditoria-browser.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f artifacts/auditoria-movimento-seguranca.json ]; then
+            echo '### Movimento e segurança' >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat artifacts/auditoria-movimento-seguranca.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo 'Uploads de evidências são opcionais. A cota de artefatos não controla a publicação do pacote testado neste mesmo job.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar o conteúdo testado, sem reconstruir
+        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.portao.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          origem="$PWD"
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          if git fetch origin publicado; then
+            git worktree add "$RUNNER_TEMP/site-publicado" -B publicado FETCH_HEAD
+          else
+            git worktree add --detach "$RUNNER_TEMP/site-publicado" HEAD
+            git -C "$RUNNER_TEMP/site-publicado" checkout --orphan publicado
+          fi
+          cd "$RUNNER_TEMP/site-publicado"
+          git rm -rf --ignore-unmatch .
+          cp -r "$origem/publico" .
+          cp "$origem/manifesto-site.json" .
+          git add -f publico manifesto-site.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publicar ${GITHUB_SHA}"
+          git push origin publicado
+      - name: Logs e encerramento
+        if: always()
+        run: |
+          docker compose -f infra/compose.yml logs --tail 50
+          docker compose -f infra/compose.yml down
+  prontidao:
+    name: Prontidão para publicação
     needs: verificar
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-
-      - run: bash estatico/fontes/baixar.sh
-      - run: python3 construir.py --limpar
-
-      # O PORTÃO de verdade. Falhando, o passo seguinte não roda e o site não
-      # vai ao ar — sem pintar o build de vermelho por uma pendência de conteúdo
-      # que é de quem confirma o dado, não de quem escreve o código.
-      - name: Portão de publicação
-        id: portao
-        continue-on-error: true
-        run: python3 verificar.py --publicar
-
-      - name: Por que não publicou
-        if: steps.portao.outcome == 'failure'
+      - name: Exigir qualidade e identificação completas
+        env:
+          QUALIDADE: ${{ needs.verificar.result }}
+          PORTAO: ${{ needs.verificar.outputs.portao }}
         run: |
-          echo "::notice title=Site não publicado::Há dado que a cliente ainda não confirmou. A lista está em docs/pendencias.md; o branch \`publicado\` segue no commit anterior."
-
-      # Escreve o resultado no branch `publicado`. A VPS BUSCA esse branch —
-      # nada aqui tem credencial de escrita na máquina do prontuário, e é essa
-      # a diferença entre "o GitHub pode escrever na VPS" e "a VPS lê um repo".
-      - name: Publicar no branch `publicado`
-        if: steps.portao.outcome == 'success'
-        run: |
-          git config user.name  "ci"
-          git config user.email "ci@users.noreply.github.com"
-          git checkout --orphan publicado
-          git rm -rf --cached . >/dev/null
-          find . -maxdepth 1 ! -name . ! -name .git ! -name publico -exec rm -rf {} +
-          git add -f publico
-          git commit -m "Publicar ${GITHUB_SHA::7}"
-          git push --force origin publicado
+          if [ "$QUALIDADE" != success ]; then
+            echo 'Publicação bloqueada: a verificação técnica não foi concluída com sucesso.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [ "$PORTAO" != success ]; then
+            echo 'Publicação bloqueada: consultar Pendências de publicação no job Qualidade técnica e docs/pendencias.md.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Testes técnicos aprovados não liberam conteúdo com identificação incompleta.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo 'Qualidade técnica e dados obrigatórios aprovados. Este resultado não comprova implantação na VPS, revisão por conselho ou indexação no Google.' >> "$GITHUB_STEP_SUMMARY"
