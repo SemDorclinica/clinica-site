@@ -47,13 +47,29 @@ class PublicacaoTests(unittest.TestCase):
             with self.subTest(campo=campo), patch.object(publicacao.c, campo, '  '):
                 self.assertIn('Identificação obrigatória vazia ou inválida', publicacao.bloqueios())
         with patch.dict(publicacao.c.MEDICO, especialidades='  '):
-            self.assertIn('Especialidade do RQE vazia', publicacao.bloqueios())
+            self.assertIn('Identificação obrigatória vazia ou inválida', publicacao.bloqueios())
 
     def test_especialidade_confirmada_acompanha_rqe(self):
-        with patch.dict(publicacao.c.MEDICO, especialidades='Especialidade de teste'):
+        with patch.dict(publicacao.c.MEDICO, especialidades='Especialidade de teste', rqe='RQE 12345'):
             linha=construir.registro_medico()
             self.assertIn('Médico', linha)
             self.assertIn('Especialidade de teste · '+publicacao.c.MEDICO['rqe'], linha)
+
+    def test_sem_qualificacao_anunciada_preserva_crm_sem_rotulo_vazio(self):
+        with patch.dict(publicacao.c.MEDICO, especialidades=None, rqe=None):
+            self.assertEqual([], publicacao.bloqueios())
+            self.assertEqual('Médico · '+publicacao.c.MEDICO['crm'], construir.registro_medico())
+            self.assertNotIn('Registro de especialista', construir.credenciais_medico())
+            for arquivo in construir.SAIDA.rglob('*.html'):
+                texto=arquivo.read_text(encoding='utf-8')
+                self.assertNotIn('42252', texto)
+                self.assertNotIn('especialidade em confirmação', texto)
+
+    def test_qualificacao_parcial_nao_pode_ser_publicada(self):
+        for rqe, especialidade in [('RQE 12345', None), (None, 'Especialidade de teste'),
+                                  ('', ''), ('RQE 12345', publicacao.c.Pendente('especialidade'))]:
+            with self.subTest(rqe=rqe), patch.dict(publicacao.c.MEDICO, rqe=rqe, especialidades=especialidade):
+                self.assertTrue(publicacao.bloqueios())
 
     def test_referencia_bibliografica_nao_autoriza_recursos_remotos(self):
         url='https://www.nccih.nih.gov/health/acupuncture-effectiveness-and-safety'

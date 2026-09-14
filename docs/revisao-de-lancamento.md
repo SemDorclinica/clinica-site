@@ -4,8 +4,9 @@
 
 O projeto contém quinze páginas públicas e uma página 404, com identidade visual
 compartilhada, navegação institucional e conteúdo específico para organizar o
-atendimento. A publicação permanece bloqueada pela especialidade ainda não
-informada do RQE 42252. O estado exato dos testes está nos checks do commit.
+atendimento. O solicitante autorizou publicar sem anunciar RQE ou especialidade
+individual. Essa omissão foi aplicada sem inventar a qualificação; o estado exato
+dos testes está nos checks do commit.
 
 **Qualidade técnica** verifica o site e o ambiente de entrega. **Prontidão para
 publicação** exige esse resultado e os dados obrigatórios completos. Nenhum dos
@@ -13,8 +14,8 @@ dois certifica aprovação do CFM, parecer jurídico, implantação na VPS ou in
 
 ## Correções desta revisão
 
-- Identificação: palavra “Médico”, CRM individual e RQE em uma linha compartilhada;
-  especialidade acompanha o RQE assim que informada. Registro PJ da clínica em
+- Identificação: palavra “Médico” e CRM individual em uma linha compartilhada;
+  RQE e especialidade individual omitidos por solicitação. Registro PJ da clínica em
   campo independente, com legibilidade maior no rodapé. O solicitante confirmou
   1206893-RJ como registro da pessoa jurídica; não houve alteração do CRM do médico.
 - Credenciais: áreas de atendimento da clínica não são apresentadas como títulos

@@ -147,13 +147,14 @@ branch com deploy key de leitura e ativa versões atomicamente; reverte em falha
 
 O GitHub apresenta dois checks: **Qualidade técnica** e **Prontidão para publicação**.
 O segundo falha enquanto houver identificação obrigatória ausente ou falha técnica;
-um teste técnico aprovado não equivale a liberação de publicação. No estado atual,
-falta o nome da especialidade vinculada ao RQE 42252. O registro PJ no CREMERJ
+um teste técnico aprovado não equivale a implantação concluída. Por solicitação
+expressa, esta versão omite o RQE e a especialidade individual. Se qualquer um
+voltar a ser anunciado, o validador exige o par completo. O registro PJ no CREMERJ
 1206893-RJ foi informado pelo solicitante e está separado do CRM do médico.
 Ambos os checks devem estar aprovados antes de liberar uma versão publicável.
 A integração da preparação na `main`, solicitada para continuar em outro computador,
-não remove o portão: o CI continua impedido de produzir o branch `publicado` enquanto
-a identificação estiver incompleta. A prévia na VPS tem `X-Robots-Tag: noindex`;
+não remove o portão: o CI só produz o branch `publicado` quando os testes e a
+identificação anunciada passam. A prévia na VPS tem `X-Robots-Tag: noindex`;
 retirá-lo só faz parte da virada pública, junto da validação de HTTPS e SEO.
 Nenhum código deste repositório configura a VPS ou troca DNS automaticamente.
 Roteiro: `infra/deploy-na-vps.md`.

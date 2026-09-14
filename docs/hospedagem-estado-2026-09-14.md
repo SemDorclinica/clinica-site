@@ -2,6 +2,11 @@
 
 ## Situação
 
+**Decisão posterior à preparação:** solicitante autorizou retirar o RQE 42252 e
+publicar a versão sem RQE/especialidade individual. A alteração remove esse
+bloqueio editorial e mantém os testes técnicos. As anotações de horários abaixo
+descrevem a preparação anterior; a implantação pública será registrada ao concluir.
+
 Site instalado e respondendo na VPS em preparação privada. O domínio público
 continua no Framer. O túnel Cloudflare está conectado, sem rotas. Não houve mudança
 do DNS público, liberação de portas HTTP/HTTPS ou implementação do portal do paciente.
@@ -233,10 +238,10 @@ e [ativação da zona](https://developers.cloudflare.com/dns/zone-setups/full-se
    PostgreSQL 16 descartável, preservando produção e cópia original. Os limites
    do ensaio estão registrados acima; não o apresentar como recuperação integral
    de toda a infraestrutura.
-2. Resolver a identificação publicada: falta a especialidade vinculada ao RQE
-   42252. O solicitante informou que ainda não dispõe desse dado. Não inventar
-   especialidade, remover a validação ou marcar aprovação inexistente. O comando
-   `python verificar.py --publicar` continua reprovando por essa única pendência.
+2. **Decisão recebida:** retirar RQE e especialidade individual da divulgação e
+   publicar. Não inventar a especialidade nem registrar aprovação médica nova.
+   A validação continua exigindo nome, CRM e registro PJ, além de um par completo
+   de RQE/especialidade se esse anúncio voltar a existir.
 3. Aguardar os dois checks aprovados e o artefato `publicado`. Ainda não foram
    instalados deploy key GitHub, repositório de atualização ou timer na VPS.
 4. O conector Cloudflare está preparado e saudável, sem rotas. Após a liberação,
