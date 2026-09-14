@@ -6,6 +6,12 @@ Site instalado e respondendo na VPS em preparação privada. O domínio público
 continua no Framer. Não houve mudança de DNS, instalação de túnel público,
 liberação de portas HTTP/HTTPS ou implementação do portal do paciente.
 
+**Atualização às 19h54 (UTC−3):** ensaio de restauração de conteúdo concluído
+em PostgreSQL 16 descartável, com 77 tabelas. Backup original e estado protegido
+do servidor preservados. A especialidade do RQE 42252 continua pendente, conforme
+confirmado novamente pelo solicitante. HTTPS/túnel, atualização automática e
+migração de DNS ainda não foram configurados.
+
 Conteúdo instalado: commit `f82c035cb44429b61719ab5c80133c991fc49e38`, 34 arquivos
 estáticos, quinze páginas e uma 404. Pacote de preparação com SHA256
 `41e64571fd548f0a2ae7a72f45b60e7a8bda2ec63972f603599a7f43eb003f20`.
@@ -97,7 +103,7 @@ essa candidata sobre a configuração privada antes de cumprir a liberação aba
 O banco em produção é **PostgreSQL 16**, cluster `main`, porta 45432. Não concluir
 que a versão do servidor é 18 apenas por haver ferramentas cliente 18 instaladas.
 
-## Pendência do ensaio de backup
+## Ensaio de backup — falha inicial e resultado comprovado
 
 Há backups locais diários, incluindo `clinica-2026-09-14.dump` às 02h30,
 13.846.798 bytes. A leitura de nomes, tamanho e data não comprova restauração.
@@ -109,13 +115,45 @@ confirmou que o `pg_restore` 16.15 instalado responde:
 unsupported version (1.16) in file header
 ```
 
-Também está instalado `postgresql-client-18` 18.4. O cabeçalho do dump é 1.16;
-verificar o comando de backup existente e usar ferramenta compatível no ensaio,
-sem substituir programas, banco ou rotina de backup de produção por tentativa.
-A restauração completa ainda precisa ser comprovada em ambiente descartável.
-O ensaio foi configurado sem rede, sem portas publicadas, com o dump montado
-somente para leitura e dados temporários; o banco em produção não foi restaurado
-nem alterado. Conferir o resultado antes de afirmar que o plano de recuperação passou.
+### Retomada concluída em 14/09/2026 às 19h54 (UTC−3)
+
+O cabeçalho confirmou que o banco de origem é PostgreSQL 16.15, mas o arquivo
+foi gerado com `pg_dump` 18.4. O segundo ensaio usou o `pg_restore` 18.4 já
+instalado para decodificar o arquivo e um servidor PostgreSQL 16 descartável.
+Não houve atualização de programas nem alteração da rotina de backup.
+
+O SQL gerado foi adaptado exclusivamente no preâmbulo: retirada a linha
+`SET transaction_timeout = 0;`, parâmetro indisponível no PostgreSQL 16. O arquivo
+custom original não foi editado. A importação com `psql`, `ON_ERROR_STOP=1` e
+transação única terminou sem erros, incluindo dados, índices e restrições do
+conteúdo exportado; foram identificadas **77 tabelas** na base restaurada.
+
+O contêiner executou como UID/GID 70, sem rede ou portas publicadas, raiz somente
+leitura, nenhuma capacidade adicional, limite de 512 MiB e 0,5 CPU. Recebeu
+somente o SQL de restauração em montagem somente leitura. O contêiner, seus dados
+temporários e os SQLs gerados foram removidos ao final. Diagnósticos privados
+permanecem no diretório root de auditoria.
+
+O relatório confirmou `RESTORE_OK`, hash do backup original inalterado e igualdade
+do estado protegido antes/depois: PIDs e horários de início de PostgreSQL, pgweb,
+SSH e Fail2ban; hashes de configurações protegidas; UFW e encaminhamento IP.
+O site continuou respondendo HTTP 200 com `noindex`.
+
+- Relatório na VPS: `/home/clinica-admin/site-stage.2kPIP3/restore-v2-f54a48c10492.json`.
+- Backup: `clinica-2026-09-14.dump`.
+- SHA256 do backup: `b5c10599750c1d860f16bc6078130b2806d66f7dc397ce005b8b8774638382fc`.
+- Script usado: `/home/clinica-admin/ensaio-v2.py`.
+- SHA256 do script: `2384d44b2e442805896f022b808f30cd15a1e6849f09353603159f56e5fbae77`.
+- Imagem: `postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685`.
+
+**Limites do resultado:** o ensaio usou `--no-owner --no-privileges`; não comprova
+reconstrução de papéis, proprietários, permissões, certificados ou configuração
+completa de produção, nem cópia externa, cifragem ou recuperação de outros backups.
+Não houve comparação linha a linha com o banco em produção ou teste funcional do
+aplicativo. A rotina atual usa ferramenta de versão principal superior à origem;
+revisar separadamente essa escolha e testar backups futuros. A documentação do
+[PostgreSQL](https://www.postgresql.org/docs/18/app-pgdump.html) não garante que
+a saída de uma ferramenta mais nova seja carregável em servidor de versão anterior.
 
 ## Ver a preparação pela conexão SSH
 
@@ -136,8 +174,10 @@ funciona no computador com o túnel aberto; não é o endereço público da clí
 
 ## Para concluir a publicação
 
-1. Concluir o ensaio de recuperação com ferramenta compatível, mantendo o banco
-   atual e suas cópias intactos.
+1. **Concluído:** ensaio de restauração do conteúdo do backup de 14/09 em
+   PostgreSQL 16 descartável, preservando produção e cópia original. Os limites
+   do ensaio estão registrados acima; não o apresentar como recuperação integral
+   de toda a infraestrutura.
 2. Resolver a identificação publicada: falta a especialidade vinculada ao RQE
    42252. O solicitante informou que ainda não dispõe desse dado. Não inventar
    especialidade, remover a validação ou marcar aprovação inexistente. O comando

@@ -53,9 +53,16 @@ de atendimento por inferência a partir do registro.
 
 ## Etapas externas
 
-Acesso e inspeção da VPS; comprovação de backup/restauração; instalação isolada;
-verificação dos registros DNS e entrega do e-mail; confirmação do RQE; publicação;
-Search Console/Business Profile/Bing e acompanhamento da indexação.
+Acesso SSH, instalação privada isolada e ensaio de restauração do conteúdo do
+backup de 14/09 concluídos. O ensaio restaurou 77 tabelas em PostgreSQL 16
+descartável; não validou papéis, proprietários e permissões de produção. Evidência
+e limites em `docs/hospedagem-estado-2026-09-14.md`.
+
+Continuam pendentes: especialidade do RQE (solicitante ainda sem o dado),
+atualização automática, túnel/HTTPS, migração coordenada de DNS e conferência
+do e-mail, publicação, Search Console/Business Profile/Bing e acompanhamento
+da indexação. Recuperação integral do ambiente, cópia externa e cifragem dos
+backups não foram comprovadas por esse ensaio.
 
 A política teve ajustes para descrever Cloudflare e logs sem alegar ausência total
 de tratamento internacional ou anonimização garantida. Sua implantação precisa

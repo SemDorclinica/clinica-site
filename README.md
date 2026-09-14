@@ -11,7 +11,9 @@ testes de navegador. **O domínio público ainda aponta para o site anterior.**
 
 Leia primeiro [`docs/hospedagem-estado-2026-09-14.md`](docs/hospedagem-estado-2026-09-14.md):
 contém os caminhos da instalação, acesso de outro computador, testes realizados,
-pendência de restauração do backup e etapas de DNS/HTTPS/SEO. Não reinstalar o
+restauração de conteúdo do backup comprovada e etapas de DNS/HTTPS/SEO. O ensaio
+de 14/09 às 19h54 restaurou 77 tabelas em PostgreSQL 16 descartável; não validou
+papéis, proprietários nem permissões do ambiente de produção. Não reinstalar o
 Docker nem executar novamente a preparação inicial. Nenhuma chave privada ou
 credencial faz parte do repositório.
 
