@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#FEE2E2"/>
+  <rect x="8" y="8" width="1184" height="614" fill="none"
+        stroke="#B91C1C" stroke-width="3" stroke-dasharray="14 10"/>
+  <text x="50%" y="48%" text-anchor="middle" fill="#B91C1C"
+        font-family="system-ui, sans-serif" font-size="48" font-weight="700">IMAGEM PENDENTE</text>
+  <text x="50%" y="58%" text-anchor="middle" fill="#B91C1C"
+        font-family="system-ui, sans-serif" font-size="26">imagem de compartilhamento (og:image)</text>
+</svg>
