@@ -109,7 +109,7 @@ _NUMERO = {"exibicao": "(22) 99957-7446", "e164": "+5522999577446"}
 TELEFONE = dict(_NUMERO)
 WHATSAPP = dict(_NUMERO)
 
-EMAIL = Pendente("e-mail de contato")
+EMAIL = "contato@clinicasemdor.com.br"
 
 # ✅ Confirmado em 11/09/2026: segunda a sexta, 8h às 18h; sábados sob
 #    agendamento.
@@ -380,6 +380,11 @@ CONVENIOS_NO_SISTEMA = [
 # Papéis conforme docs/conformidade-lgpd.md do sistema: a clínica é a
 # CONTROLADORA; o fornecedor do software é OPERADOR; a Locaweb, SUBOPERADORA.
 ENCARREGADO = {
-    "nome": Pendente("nome do Encarregado (DPO) — LGPD art. 41, §1º"),
-    "email": Pendente("e-mail do Encarregado"),
+    "nome": "Dr. Gustavo Lacerda",
+    "email": EMAIL,
 }
+
+# Confirmado pelo solicitante em 14/09/2026.
+MAPS = "https://share.google/917RfsL9sAeewtNC8"
+ESTACIONAMENTO = "A clínica dispõe de estacionamento. Consulte a recepção sobre o acesso e a disponibilidade de vagas."
+ACESSIBILIDADE = "O local dispõe de acessibilidade. Se precisar de apoio para chegar à sala, avise a recepção ao agendar."

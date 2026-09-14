@@ -16,6 +16,7 @@ arquivo. É por isso que não existe interpretador exposto na VPS.
 from __future__ import annotations
 
 import html
+import hashlib
 import json
 import re
 import shutil
@@ -279,6 +280,10 @@ def foto(nome: str, largura: int, altura: int, alt: str,
     que saem `alt`, `width` e `height`, que a checagem 7 exige.
     """
     img = ESTATICO / "img"
+    if not (img / f"{nome}.jpg").exists() and (img / f"{nome}.webp").exists():
+        carga = 'fetchpriority="high"' if prioridade else 'loading="lazy"'
+        return (f'<img src="/estatico/img/{nome}.webp" width="896" height="1152" '
+                f'alt="{T(alt)}" decoding="async" {carga}>')
     if not (img / f"{nome}.jpg").exists():
         marcador = pendencia or "fotografia real"
         return (f'<img src="/estatico/img/consultorio.svg" width="{largura}" '
@@ -368,6 +373,9 @@ def credenciais_medico() -> str:
         ("Registro de especialista", especialista_medico()),
     ]
     for f in m["formacao"]:
+        # Manter pós-graduações no cadastro até conferir enquadramento e RQE.
+        if f["o_que"].startswith("Pós-graduação"):
+            continue
         linhas.append(("Formação", f'{T(f["o_que"])} — {T(f["onde"])}'))
     for titulo in m["titulos"]:
         linhas.append(("Título", T(titulo)))
@@ -401,12 +409,18 @@ def assinatura_medica() -> str:
 def revisao(pagina: Pagina) -> str:
     if not pagina.clinica:
         return ""
-    quando = pagina.meta.get("revisado_em", str(date.today()))
-    return (
-        f'<aside class="revisao"><p>Conteúdo revisado em '
-        f'<time datetime="{T(quando)}">{T(_data_br(quando))}</time> por '
-        f'{T(nome_medico())} — {registro_medico()}.</p></aside>'
-    )
+    # Uma data de build não é revisão médica. A aprovação tem fonte e hash.
+    from publicacao import aprovacao_pagina
+    registro = aprovacao_pagina(pagina.arquivo)
+    if not registro:
+        return (f'<aside class="revisao"><p>Responsável técnico: {T(nome_medico())} — '
+                f'{registro_medico()}. Informação de caráter educativo; não substitui consulta.</p></aside>')
+    quando = registro['data']
+    return (f'<aside class="revisao"><p>Responsável técnico: '
+            f'{T(nome_medico())} — {registro_medico()}. '
+            f'Validação informada em <time datetime="{T(quando)}">{T(_data_br(quando))}</time>.'
+            '</p></aside>')
+
 
 
 def _data_br(iso: str) -> str:
@@ -432,7 +446,10 @@ def jsonld_clinica() -> dict:
         "@type": "MedicalClinic",
         "@id": f"{c.BASE}/#clinica",
         "name": c.NOME,
-        "url": c.BASE,
+        "url": c.BASE + "/",
+        "logo": c.BASE + "/estatico/img/logo.png",
+        "image": imagem_social(),
+        "hasMap": c.MAPS,
         "address": {
             "@type": "PostalAddress",
             # A sala entra no streetAddress: o Google casa o endereço do site
@@ -482,7 +499,7 @@ def jsonld_medico() -> dict:
     m = c.MEDICO
     return {
         "@context": "https://schema.org",
-        "@type": "Physician",
+        "@type": "Person",
         "@id": f"{c.BASE}/#medico",
         # O "Dr." entra como honorificPrefix e NÃO dentro do nome: para o
         # buscador, "Dr. Gustavo Lacerda" é um nome próprio diferente de
@@ -614,6 +631,12 @@ def construir(limpar: bool = False) -> int:
         "whatsapp": T(c.WHATSAPP["exibicao"]),
         "whatsapp_link": T(link_whatsapp()),
         "email": T(c.EMAIL),
+        "encarregado": T(c.ENCARREGADO["nome"]),
+        "email_privacidade": T(c.ENCARREGADO["email"]),
+        "maps": T(c.MAPS),
+        "estacionamento": T(c.ESTACIONAMENTO),
+        "acessibilidade": T(c.ACESSIBILIDADE),
+        "css_versao": hashlib.sha256((ESTATICO / "css/site.css").read_bytes()).hexdigest()[:12],
         "horario": T(horario_texto()),
         "medico_nome": T(nome_medico()),
         "medico_titulo": T(c.MEDICO["titulo"]),
@@ -649,6 +672,8 @@ def construir(limpar: bool = False) -> int:
         descricao = render(p.descricao, comuns) if "{{" in p.descricao else p.descricao
         corpo = render(p.corpo, comuns) if "{{" in p.corpo else p.corpo
         jsonld = [jsonld_clinica(), jsonld_migalhas(p, titulo)]
+        if p.slug == "inicio":
+            jsonld.append({"@context": "https://schema.org", "@type": "WebSite", "@id": c.BASE + "/#website", "url": c.BASE + "/", "name": c.NOME, "alternateName": "Clínica SemDor Macaé", "inLanguage": "pt-BR", "publisher": {"@id": c.BASE + "/#clinica"}})
         jsonld.append(jsonld_faq(corpo))
         if p.slug == "dr-gustavo-lacerda":
             jsonld.append(jsonld_medico())
@@ -664,6 +689,8 @@ def construir(limpar: bool = False) -> int:
             "rodape": render(rodape, comuns),
             "jsonld": bloco_jsonld(jsonld),
             "classe_pagina": f"pagina-{p.slug}",
+            "robots": "noindex, follow" if p.slug == "404" else "index, follow, max-image-preview:large",
+            "migalhas": ('<nav class="migalhas faixa" aria-label="Você está aqui"><a href="/">Início</a><span aria-hidden="true">/</span><span aria-current="page">' + T(titulo.split(" | ")[0]) + "</span></nav>") if p.slug not in ("inicio", "404") else "",
         })
 
         p.destino.parent.mkdir(parents=True, exist_ok=True)
@@ -672,6 +699,8 @@ def construir(limpar: bool = False) -> int:
     escrever_sitemap(paginas)
     escrever_robots()
     copiar_estatico()
+    from publicacao import escrever_manifesto
+    escrever_manifesto(SAIDA)
 
     print(f"{len(paginas)} páginas em {SAIDA}")
     return 0
@@ -684,8 +713,8 @@ def escrever_sitemap(paginas: list[Pagina]) -> None:
     for p in sorted((p for p in paginas if p.no_sitemap), key=lambda p: p.ordem):
         linhas += ["  <url>",
                    f"    <loc>{p.url}</loc>",
-                   f"    <lastmod>{p.meta.get('revisado_em', hoje)}</lastmod>",
-                   f"    <priority>{p.prioridade}</priority>",
+
+
                    "  </url>"]
     linhas.append("</urlset>")
     (SAIDA / "sitemap.xml").write_text("\n".join(linhas) + "\n", encoding="utf-8")
@@ -714,7 +743,7 @@ def escrever_robots() -> None:
 #    já morava — `estatico/` passou a significar, por construção, "o que vai ao
 #    ar". Este filtro é a segunda barreira: a ferramenta que alguém largar aqui
 #    por engano amanhã não é publicada.
-NAO_PUBLICAR = {".py", ".pyc", ".sh", ".mjs", ".md"}
+NAO_PUBLICAR = {".py", ".pyc", ".sh", ".mjs", ".md", ".json"}
 
 
 def copiar_estatico() -> None:

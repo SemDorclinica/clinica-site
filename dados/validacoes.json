@@ -1,0 +1,41 @@
+{
+  "data": "2026-09-14",
+  "responsavel": "Dr. Gustavo Lacerda",
+  "origem": "Solicitante nesta conversa: Responsável: Dr. Gustavo Lacerda; Todas as outras já foram validadas.",
+  "escopo": "Conteúdo existente antes das alterações editoriais desta entrega; não é assinatura digital do médico.",
+  "paginas": {
+    "404.html": {
+      "sha256": "f22b1fcc68f16a7aed17a8774085846ad7cebc64713b6b5114e6c79574fa505d"
+    },
+    "acupuntura-medica.html": {
+      "sha256": "00e1c7e992f848a6f15d51a6940a1e82a647296a2d15a1e8f8faab25e14139e5"
+    },
+    "bloqueio-simpatico-venoso.html": {
+      "sha256": "35a1643e70fff09aca3b254426ae04587e6127a350f9a1163212558e7f6e789b"
+    },
+    "clinica-da-dor.html": {
+      "sha256": "689a843a1436ef9da46054f3b006bf9d25a0e636ee5849cc5b3d49893ea2640b"
+    },
+    "contato.html": {
+      "sha256": "bdaee3f177639c7585e23f70fb7edbcdd1d7249e650d898e2398319ba2ec4c20"
+    },
+    "convenios.html": {
+      "sha256": "d158e934141bd64e3906b6cc810c00d7665306e0555c8298bff2554bba171aca"
+    },
+    "dr-gustavo-lacerda.html": {
+      "sha256": "6e00f3d105839b727eb531b50a4c02385736d52830e3edae223e2df7dcd93dc8"
+    },
+    "especialidades.html": {
+      "sha256": "c11f4df3940985bbf78e94db63f24b80d0008e6b132037285ce8032f959492eb"
+    },
+    "inicio.html": {
+      "sha256": "df991abfe17e24415992d62c614497b5cb39d49b434d9a59d625b9b701e38989"
+    },
+    "politica-de-privacidade.html": {
+      "sha256": "e2265b7eefbd852fe52c5e03fe8afb6921ab009f1154c5b6583762c28f3dc66b"
+    },
+    "primeira-consulta.html": {
+      "sha256": "1f870a1fa5c51e2ed4b0f4de99e26e1c7ff4391c2f5a69421c02678f39e80901"
+    }
+  }
+}

@@ -1,0 +1,76 @@
+[
+  {
+    "url": "https://clinicasemdormacae.com.br/",
+    "final": "https://www.clinicasemdormacae.com.br/",
+    "status": 200,
+    "x_robots_tag": null,
+    "title": [
+      "My Framer Site"
+    ],
+    "robots_meta": [
+      "<meta name=\"robots\" content=\"max-image-preview:large\">"
+    ],
+    "content": null
+  },
+  {
+    "url": "https://clinicasemdormacae.com.br/robots.txt",
+    "final": "https://www.clinicasemdormacae.com.br/robots.txt",
+    "status": 200,
+    "x_robots_tag": null,
+    "title": [],
+    "robots_meta": [],
+    "content": "User-agent: *\nAllow: /\n\nSitemap: https://www.clinicasemdormacae.com.br/sitemap.xml"
+  },
+  {
+    "url": "https://clinicasemdormacae.com.br/sitemap.xml",
+    "final": "https://www.clinicasemdormacae.com.br/sitemap.xml",
+    "status": 200,
+    "x_robots_tag": null,
+    "title": [],
+    "robots_meta": [],
+    "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url><loc>https://www.clinicasemdormacae.com.br/</loc></url>\n</urlset>"
+  },
+  {
+    "url": "https://www.clinicasemdormacae.com.br/",
+    "final": "https://www.clinicasemdormacae.com.br/",
+    "status": 200,
+    "x_robots_tag": null,
+    "title": [
+      "My Framer Site"
+    ],
+    "robots_meta": [
+      "<meta name=\"robots\" content=\"max-image-preview:large\">"
+    ],
+    "content": null
+  },
+  {
+    "url": "https://www.clinicasemdormacae.com.br/robots.txt",
+    "final": "https://www.clinicasemdormacae.com.br/robots.txt",
+    "status": 200,
+    "x_robots_tag": null,
+    "title": [],
+    "robots_meta": [],
+    "content": "User-agent: *\nAllow: /\n\nSitemap: https://www.clinicasemdormacae.com.br/sitemap.xml"
+  },
+  {
+    "url": "https://www.clinicasemdormacae.com.br/sitemap.xml",
+    "final": "https://www.clinicasemdormacae.com.br/sitemap.xml",
+    "status": 200,
+    "x_robots_tag": null,
+    "title": [],
+    "robots_meta": [],
+    "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url><loc>https://www.clinicasemdormacae.com.br/</loc></url>\n</urlset>"
+  },
+  {
+    "url": "https://clinicacdm.com.br/",
+    "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+  },
+  {
+    "url": "https://clinicacdm.com.br/robots.txt",
+    "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+  },
+  {
+    "url": "https://clinicacdm.com.br/sitemap.xml",
+    "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+  }
+]

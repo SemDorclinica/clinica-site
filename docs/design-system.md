@@ -1,0 +1,62 @@
+# SemDor — sistema visual do site
+
+O site usa a marca existente e uma composição editorial: uma superfície por seção,
+hierarquia tipográfica, separadores leves e fotografias reais. A fonte de implementação
+é `estatico/css/site.css`; todos os modelos compartilham essa folha.
+
+## Tokens
+
+| Papel | Valor |
+|---|---|
+| Ação / marca | `--azul: #123A9E` |
+| Ação em hover | `--azul-escuro: #0A2E86` |
+| Título da abertura | `#102B5C` |
+| Texto principal | `--texto: #111827` |
+| Texto de leitura | `--texto-2: #374151` |
+| Texto secundário | `--texto-3: #5B6472` |
+| Fundo de abertura | `#F3F6FC` |
+| Fundo alternativo | `--fundo: #F8FAFC` |
+| Tipografia de leitura | IBM Plex Sans, 400/600 |
+| Títulos | IBM Plex Serif, 600 |
+| Conteúdo | máximo 1200 px; leitura em 64 caracteres |
+| Espaçamento lateral | 20–40 px, fluido |
+| Ritmo entre seções | 56–96 px, fluido |
+| Botão | altura mínima 48 px; raio 6 px |
+
+As fontes ficam no próprio domínio, com licença OFL e hashes verificáveis. Não usar
+fontes externas em produção. Cores claras são superfícies, não texto sobre branco.
+
+## Componentes
+
+- Cabeçalho: logo original, navegação visível e agendamento. Em telas estreitas,
+  navegação quebra linhas; não exige JavaScript nem menu escondido.
+- Abertura: localização, título legível, contexto e ação. Retrato com enquadramento
+  por CSS; nenhuma imagem gerada apresentada como médico ou instalação real.
+- Botões: principal azul; secundário contornado. Texto descreve o destino.
+- Áreas: linhas separadas por espaço e fio, sem repetição de cartões.
+- FAQ: `details/summary` nativos, operáveis com teclado.
+- Localização: endereço textual e link fornecido pela clínica. Não desenhar pino
+  presumido, mapa fictício nem alegar comodidades não confirmadas.
+- Rodapé: endereço, contato, registro profissional e privacidade.
+- Migalhas: navegação visível nas páginas internas, acompanhando a hierarquia.
+
+## Acessibilidade e ética
+
+Preservar zoom, foco visível, link para pular conteúdo, alvos confortáveis, redução
+de movimento e reflow em 320 px. Não usar sliders automáticos, contadores de vagas,
+“atendendo agora” calculado por suposição, estrelas ou depoimentos inventados.
+
+Não prometer cura, resultado, superioridade ou diagnóstico infalível. Não converter
+formação acadêmica em especialidade. Pós-graduações permanecem no cadastro editorial
+até conferir seu enquadramento e publicidade com o CRM; não foram apagadas da fonte.
+A fonte oficial consultada foi a [orientação do CFM sobre RQE e pós-graduação](https://portal.cfm.org.br/?page_id=156910).
+
+`dados/validacoes.json` registra o que o solicitante informou; não é assinatura médica.
+Uma alteração do arquivo deixa de exibir a validação antiga. Nunca substituir data de
+revisão pela data de cada build. A identificação do responsável continua visível.
+
+## Conferência
+
+`ferramentas/acessibilidade.mjs`: axe em 390 e 1366 px, reflow adicional em 320 px,
+imagens, requisições externas, foco, FAQ e navegação. Evidências em `artifacts/`.
+Auditoria automática não substitui avaliação visual nem certifica conformidade integral.

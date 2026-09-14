@@ -1,27 +1,25 @@
-"""Serve `publico/` com os MESMOS headers de `infra/nginx.conf`.
-
-    python3 ferramentas/servidor-csp.py 8098
-
-⚠️ Existe por causa de um defeito real: 20 atributos `style=` inline
-   atravessaram 17 checagens, o axe-core e toda conferência visual, porque o
-   `http.server` não manda CSP nenhuma — local eles aplicavam, e em produção
-   (`style-src 'self'`, sem `unsafe-inline`) o navegador os bloquearia em
-   SILÊNCIO: a página carrega, só o espaçamento some.
-
-   A CSP é LIDA do nginx.conf, nunca copiada: duas cópias divergem na primeira
-   correção, e a que ficasse para trás faria esta conferência atestar uma
-   política que o servidor não aplica.
-
-   A checagem 18 já recusa o atributo de volta; este servidor é o que pega a
-   próxima família de defeito que a CSP bloqueia e nenhuma regra prevê.
-"""
-import http.server, re, pathlib, sys
-CSP = re.search(r'Content-Security-Policy "([^"]+)"',
-                pathlib.Path("infra/nginx.conf").read_text()).group(1)
+"""Preview local. A evidência de produção vem dos testes Docker/Nginx no CI."""
+import http.server
+import re
+import pathlib
+import sys
+from urllib.parse import urlsplit
+RAIZ=pathlib.Path(__file__).resolve().parents[1]
+CONFIG=(RAIZ/'infra/nginx.conf').read_text(encoding='utf-8')
+HEADERS=re.findall(r'add_header ([\w-]+) "([^"]+)" always;',CONFIG)
 class H(http.server.SimpleHTTPRequestHandler):
-    def __init__(s,*a,**k): super().__init__(*a, directory="publico", **k)
-    def end_headers(s):
-        s.send_header("Content-Security-Policy", CSP)
+    def __init__(self,*a,**k): super().__init__(*a,directory=str(RAIZ/'publico'),**k)
+    def end_headers(self):
+        for name,value in HEADERS: self.send_header(name,value)
         super().end_headers()
-    def log_message(s,*a): pass
-http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+    def send_error(self,code,message=None,explain=None):
+        if code==404:
+            body=(RAIZ/'publico/404.html').read_bytes()
+            self.send_response(404);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.end_headers()
+            if self.command!='HEAD': self.wfile.write(body)
+        else: super().send_error(code,message,explain)
+    def do_GET(self):
+        if urlsplit(self.path).path=='/404.html': self.send_error(404)
+        else: super().do_GET()
+    def log_message(self,*a): pass
+http.server.HTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()

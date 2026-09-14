@@ -55,7 +55,7 @@ def main() -> int:
     larg, alt, canais, px = _red.ler_png(ORIGEM)
     if canais != 4:
         raise SystemExit(f"{ORIGEM}: esperava RGBA, veio {canais} canais")
-    for lado in (32, 180):
+    for lado in (32, 96, 180, 192):
         tela = quadrado(px, larg, alt, canais, lado)
         destino = AQUI.parent / "estatico" / "img" / f"icone-{lado}.png"
         _red.gravar_png(destino, tela, lado, lado, canais)

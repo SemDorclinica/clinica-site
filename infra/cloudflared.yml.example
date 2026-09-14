@@ -1,0 +1,9 @@
+# Instalar em /etc/cloudflared/config.yml após criar o túnel na conta da clínica.
+tunnel: UUID_DO_TUNEL
+credentials-file: /etc/cloudflared/UUID_DO_TUNEL.json
+ingress:
+  - hostname: clinicasemdormacae.com.br
+    service: http://127.0.0.1:8080
+  - hostname: www.clinicasemdormacae.com.br
+    service: http://127.0.0.1:8080
+  - service: http_status:404

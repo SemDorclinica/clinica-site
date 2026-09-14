@@ -167,7 +167,7 @@ def ler(arquivo: Path) -> tuple[Leitor, str]:
 # Domínios que a página PODE citar num href de texto (não carregam recurso).
 # wa.me e tel: são o caminho de agendamento; o resto é link de saída legítimo.
 DESTINOS_PERMITIDOS = ("https://wa.me/", "https://www.google.com/maps",
-                       "https://maps.google.com", "https://waze.com",
+                       "https://maps.google.com", "https://share.google/", "https://waze.com",
                        "https://www.instagram.com/", "https://www.facebook.com/")
 
 TEXTO_DE_EXEMPLO = re.compile(
@@ -212,7 +212,7 @@ def _chave(texto: str) -> str:
 
 
 def _padrao(marca: str) -> re.Pattern:
-    """A marca como ela aparece DENTRO de um texto, com fronteira de palavra.
+    r"""A marca como ela aparece DENTRO de um texto, com fronteira de palavra.
 
     ⚠️ Procurar a chave colada dentro do texto colado é o que faz uma checagem
     nascer com ruído latente: `_chave("Amil")` está dentro de
@@ -278,12 +278,20 @@ def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: boo
     if L.h1 != 1:
         erro(rel, f"2. tem {L.h1} <h1> (a página precisa de exatamente um)")
 
+    # A página de erro não é candidata à indexação.
+    if rel == "404.html":
+        bruto_indexacao = ""
+        robots_indexacao = ""
+    else:
+        bruto_indexacao = bruto
+        robots_indexacao = L.robots
+
     # 3 — a checagem que teria evitado o problema inteiro
-    if L.robots and re.search(r"\bnoindex\b|\bnone\b", L.robots, re.I):
+    if robots_indexacao and re.search(r"\bnoindex\b|\bnone\b", robots_indexacao, re.I):
         erro(rel, f"3. ⛔ a página pede para NÃO ser indexada: robots={L.robots!r}")
-    if re.search(r"<meta[^>]+noindex", bruto, re.I):
+    if re.search(r"<meta[^>]+noindex", bruto_indexacao, re.I):
         erro(rel, "3. ⛔ há um noindex no HTML")
-    elif "noindex" in bruto.lower():
+    elif "noindex" in bruto_indexacao.lower():
         # Nem em comentário: auditor de SEO faz busca bruta no HTML e acusa,
         # e aí alguém passa meia hora investigando uma diretiva que não existe.
         aviso(rel, "3. a palavra aparece no HTML (comentário?) — auditor externo vai acusar")
@@ -396,13 +404,13 @@ def checar_conjunto(publicando: bool) -> None:
     titulos: dict[str, str] = {}
     caminhos = set()
     for arquivo in paginas:
-        rel = str(arquivo.relative_to(SAIDA))
+        rel = arquivo.relative_to(SAIDA).as_posix()
         caminhos.add("/" + str(arquivo.parent.relative_to(SAIDA)).replace(".", "").strip("/"))
         checar_pagina(arquivo, rel, titulos, publicando)
 
     # 4 — links internos apontam para página que existe
     for arquivo in paginas:
-        rel = str(arquivo.relative_to(SAIDA))
+        rel = arquivo.relative_to(SAIDA).as_posix()
         L, _ = ler(arquivo)
         for href in L.links_internos:
             alvo = href.split("#")[0].split("?")[0]
@@ -429,7 +437,7 @@ def checar_conjunto(publicando: bool) -> None:
         esperadas = set()
         for arquivo in paginas:
             p = arquivo.parent.relative_to(SAIDA)
-            esperadas.add(c.BASE + ("/" if str(p) == "." else f"/{p}/"))
+            esperadas.add(c.BASE + ("/" if str(p) == "." else f"/{p.as_posix()}/"))
         for a in listadas - esperadas:
             erro("sitemap.xml", f"8. lista URL que não existe: {a}")
         for a in esperadas - listadas:
@@ -451,7 +459,7 @@ def checar_conjunto(publicando: bool) -> None:
     for arquivo in paginas:
         bruto = arquivo.read_text(encoding="utf-8")
         if "<address" in bruto and endereco.split(" · ")[0] not in bruto:
-            erro(str(arquivo.relative_to(SAIDA)),
+            erro(arquivo.relative_to(SAIDA).as_posix(),
                  "10. endereço divergente do que está em dados/clinica.py")
 
     # 12 — orçamento de peso
@@ -460,7 +468,7 @@ def checar_conjunto(publicando: bool) -> None:
         if arquivo.is_file() and arquivo.suffix in tetos:
             tamanho = arquivo.stat().st_size
             if tamanho > tetos[arquivo.suffix]:
-                aviso(str(arquivo.relative_to(SAIDA)),
+                aviso(arquivo.relative_to(SAIDA).as_posix(),
                       f"12. {tamanho // 1024} KB (teto {tetos[arquivo.suffix] // 1024} KB)")
 
     # 16 — peso por imagem
@@ -486,7 +494,7 @@ def checar_conjunto(publicando: bool) -> None:
             tamanho = arquivo.stat().st_size
             if tamanho > TETO_IMAGEM:
                 (erro if publicando else aviso)(
-                    str(arquivo.relative_to(SAIDA)),
+                    arquivo.relative_to(SAIDA).as_posix(),
                     f"16. {tamanho // 1024} KB (teto {TETO_IMAGEM // 1024} KB) — "
                     "comprima antes de publicar")
 
@@ -499,7 +507,7 @@ def checar_conjunto(publicando: bool) -> None:
     for arquivo in SAIDA.rglob("*"):
         if not arquivo.is_file():
             continue
-        rel = str(arquivo.relative_to(SAIDA))
+        rel = arquivo.relative_to(SAIDA).as_posix()
         if arquivo.suffix.lower() in (".py", ".pyc", ".sh", ".mjs") or "__pycache__" in rel:
             erro(rel, "17. ⛔ ferramenta de build publicada — ela pertence a "
                       "`ferramentas/`, não a `estatico/`")
@@ -526,7 +534,7 @@ def checar_conjunto(publicando: bool) -> None:
     # ⚠️ Ruído MEDIDO antes de ligar: 0 atributos e 0 URIs depois da correção.
     #    Ela nasce sem uma linha de ruído.
     for arquivo in paginas:
-        rel = str(arquivo.relative_to(SAIDA))
+        rel = arquivo.relative_to(SAIDA).as_posix()
         bruto = arquivo.read_text(encoding="utf-8")
         for achado in re.findall(r'style="[^"]*"', bruto):
             erro(rel, f"18. `{achado}` inline — a CSP `style-src 'self'` o "
@@ -700,6 +708,12 @@ def main() -> int:
         return autoteste()
     publicando = "--publicar" in sys.argv
     checar_conjunto(publicando)
+    from publicacao import checar_seo, bloqueios
+    for falha in checar_seo(SAIDA):
+        erro("SEO", falha)
+    if publicando:
+        for falha in bloqueios():
+            erro("publicação", falha)
 
     for a in avisos:
         print(f"  aviso  {a}")

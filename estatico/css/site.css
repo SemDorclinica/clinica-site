@@ -54,13 +54,13 @@
   --t-h3:clamp(1.15rem,1.05rem + 0.45vw,1.35rem);
   --t-mini:0.8125rem;
 
-  --largura:1120px;
+  --largura:1200px;
   --leitura:64ch;
   --gutter:clamp(1.25rem,5vw,2.5rem);
   --ritmo:clamp(3.5rem,7vw,6rem);
 
-  --raio:10px;
-  --raio-g:14px;
+  --raio:6px;
+  --raio-g:16px;
 }
 
 /* ── Base ───────────────────────────────────────────────────────────────── */
@@ -133,13 +133,13 @@ section.calma{background:var(--fundo);border-top:0}
 
 /* Abertura. Sem gradiente de canto a canto, sem badge de estado inventado:
    o que abre a página é a frase e a prova (CRM, convênio, endereço). */
-.abertura{padding-block:clamp(3rem,6vw,5.5rem) var(--ritmo)}
+.abertura{padding-block:clamp(3rem,6vw,5.5rem) var(--ritmo);background:#F3F6FC}
 .abertura .faixa{display:grid;gap:clamp(2rem,5vw,4rem);
   grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center}
 .abertura h1{margin-bottom:.45em}
 .abertura .lede{font-size:var(--t-lede);color:var(--texto-2);max-width:46ch;margin-bottom:1.9rem}
-.retrato{border-radius:var(--raio-g);border:1px solid var(--linha);overflow:hidden}
-.retrato img{width:100%}
+.retrato{margin:0;border-radius:var(--raio-g);overflow:hidden;background:var(--azul-linha)}
+.retrato img{width:100%;aspect-ratio:8/9;object-fit:cover;object-position:center 30%}
 .retrato figcaption{font-size:.9rem;color:var(--texto-3);padding:.85rem 1.1rem;
   background:var(--fundo);border-top:1px solid var(--linha)}
 
@@ -311,3 +311,36 @@ address{font-style:normal}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:9pt;color:#444}
   section{padding-block:1rem;border:0}
 }
+
+/* Composição editorial: hierarquia, respiro e identidade da marca. */
+.pagina-inicio .abertura h1{font-size:clamp(2.6rem,2rem + 2.5vw,4.3rem);letter-spacing:-.035em;line-height:1.08;color:#102B5C}
+.abertura .chapeu{color:var(--azul)}
+.pagina-inicio .abertura .retrato{max-width:450px;justify-self:end;border-radius:120px 16px 16px 16px}
+.retrato figcaption{background:var(--branco);color:var(--texto-2)}
+.topo .faixa{gap:1rem;min-height:92px}
+.agendar-topo{min-height:44px;font-size:.9rem;padding:.6rem 1rem}
+.migalhas{display:flex;flex-wrap:wrap;gap:.6rem;padding-top:1.4rem;padding-bottom:1.4rem;font-size:.85rem;color:var(--texto-3)}
+.migalhas a{color:var(--azul)}
+.migalhas+section{padding-top:3rem}
+.endereco-mapa{padding:clamp(1.5rem,4vw,3rem);background:var(--azul-fundo);min-height:280px;display:flex;flex-direction:column;justify-content:center}
+.endereco-destaque{font-family:var(--serif);font-size:1.5rem;line-height:1.4;color:var(--azul-escuro)}
+.area h3 a{display:inline-block;min-height:44px;padding-block:.25rem}
+.rodape li a{display:inline-block;min-height:32px;padding-block:.15rem}
+.navegacao ul{gap:.15rem 1rem}
+.chamada .faixa{display:grid;grid-template-columns:1fr auto;column-gap:3rem;align-items:center}
+.chamada h2,.chamada p{grid-column:1}
+.chamada .acoes{grid-column:2;grid-row:1/3;margin-top:0;max-width:360px}
+@media(max-width:70rem){.agendar-topo{display:none}}
+@media(max-width:56rem){
+ .pagina-inicio .abertura .retrato{justify-self:start;width:100%;max-width:440px;border-radius:70px 12px 12px 12px}
+ .pagina-inicio .abertura h1{font-size:clamp(2.5rem,7vw,3.7rem)}
+ .abertura .faixa{gap:2rem}
+ .chamada .faixa{display:block}
+ .chamada .acoes{margin-top:1.5rem;max-width:none}
+ .topo .faixa{gap:.65rem;padding-block:1rem}
+ .navegacao{width:100%}
+ .navegacao ul{gap:0 .95rem}
+ .navegacao a{font-size:.9rem;min-height:44px}
+ .prova{gap:.5rem 1.25rem}
+}
+@media(max-width:24rem){.acoes{flex-direction:column}.botao{padding-inline:1rem}.navegacao ul{gap:0 .75rem}}

@@ -36,11 +36,9 @@ prioridade: 0.8
         <figure class="mapa">
           <!-- Mapa como IMAGEM, não iframe. O iframe do Google traria script e
                cookie de terceiro e derrubaria o `script-src 'none'` da página. -->
-          <img src="/estatico/img/mapa.svg" width="900" height="600"
-               alt="[[PENDENTE: captura do mapa com o pino da clínica]]">
+          <div class="endereco-mapa"><p class="chapeu">Macaé · RJ</p><p class="endereco-destaque">{{ endereco }}</p><p>Consulte a localização e trace sua rota pelo Google Maps.</p></div>
           <div class="links">
-            <a href="[[PENDENTE: link do Google Maps]]" rel="noopener">Abrir no Google Maps</a>
-            <a href="[[PENDENTE: link do Waze]]" rel="noopener">Abrir no Waze</a>
+            <a href="{{ maps }}" rel="noopener">Abrir no Google Maps</a>
           </div>
         </figure>
       </div>
@@ -77,16 +75,14 @@ prioridade: 0.8
       </details>
       <details>
         <summary>Tem estacionamento?</summary>
-        <div class="resposta"><p>[[PENDENTE: confirmar com a clínica]]</p></div>
+        <div class="resposta"><p>{{ estacionamento }}</p></div>
       </details>
       <details>
         <summary>O local é acessível para cadeira de rodas?</summary>
         <div class="resposta">
           <p>
-            [[PENDENTE: confirmar acessibilidade do prédio]] — informação
-            importante para quem tem dor e limitação de movimento; não publicar
-            sem confirmar.
-          </p>
+            {{ acessibilidade }}
+            </p>
         </div>
       </details>
     </div>
