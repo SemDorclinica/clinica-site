@@ -3,6 +3,13 @@
 O plano operacional está em `docs/seo-e-lancamento.md` e `infra/deploy-na-vps.md`.
 Este documento não substitui a exportação da zona existente.
 
+Conferência em 14/09/2026: os NS públicos são `b.sec.dns.br` e `c.sec.dns.br`;
+o apex aponta para `31.43.160.6`/`31.43.161.6`, e `www` é CNAME para
+`sites.framer.app`. Portanto, o roteiro de Tunnel abaixo ainda depende de configurar
+a zona na conta correta e coordenar a migração do DNS. Não supor que o domínio já
+está na Cloudflare nem substituir os nameservers sem inventariar a zona e DNSSEC.
+O site antigo permanece no ar enquanto o novo servidor é preparado e conferido.
+
 - Canônico previsto: `clinicasemdormacae.com.br`.
 - `www` redireciona 301 para o canônico, preservando caminho e query.
 - O domínio secundário `clinicacdm.com.br` só deve ser configurado após confirmar

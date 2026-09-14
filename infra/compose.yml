@@ -1,7 +1,7 @@
 name: clinica-site
 services:
   site:
-    image: nginx:1.28-alpine
+    image: nginx:1.30.4-alpine@sha256:dc5069ad14f19660b141b21236140b91656bf89bbc3e2417c70ae650cd66104c
     container_name: clinica-site
     restart: unless-stopped
     network_mode: none

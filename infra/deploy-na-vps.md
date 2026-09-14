@@ -45,6 +45,14 @@ apenas `publico/` e `manifesto-site.json`. Mudanças de infraestrutura são expl
 
 ## 3. Container sem rede
 
+Imagem fixada em Nginx 1.30.4 Alpine, com digest do índice oficial multi-arquitetura
+registrado no Compose. A versão substitui 1.28 antes da instalação: os
+[avisos oficiais de segurança](https://nginx.org/en/security_advisories.html)
+indicam correções em 1.30.4. Conferência em 14/09/2026 no
+[registro oficial da imagem](https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.4-alpine).
+Atualizações futuras precisam de novo digest e dos testes de Nginx/HTTP/isolamento;
+não voltar a uma tag flutuante. O pin não dispensa revisar avisos de segurança.
+
 ```sh
 sudo systemctl daemon-reload
 cd /etc/clinica-site
