@@ -1,214 +1,63 @@
 slug: inicio
-titulo: Clínica da Dor em Macaé/RJ | Clínica SemDor
-descricao: Clínica da dor em Macaé com acupuntura médica, bloqueio simpático venoso e acompanhamento de dor crônica. Atendimento por convênio e particular.
-tipo: clinica
-menu:
+titulo: Clínica SemDor em Macaé | Clínica da Dor e Acupuntura
+descricao: Conheça a Clínica SemDor em Imbetiba, Macaé: cuidado com a dor, acupuntura médica e outras especialidades. Consulte convênios, endereço e agendamento.
+tipo: institucional
+rotulo: Início
 ordem: 1
-prioridade: 1.0
 ---
-<section class="abertura">
+<section class="abertura abertura-institucional">
   <div class="faixa">
-    <div>
-      <p class="chapeu">Clínica da dor em Macaé · RJ</p>
-      <h1>Cuidado com a dor.<br>Um plano para você.</h1>
-      <p class="lede">
-        Dor que dura meses raramente tem uma causa só. A primeira consulta aqui é
-        uma avaliação — história, exame e revisão do que já foi tentado — e é ela
-        que define o tratamento, não o contrário.
-      </p>
-
+    <div class="abertura-texto">
+      <p class="chapeu">Saúde e cuidado em Macaé · Imbetiba</p>
+      <h1>Clínica SemDor</h1>
+      <p class="abertura-subtitulo">Cuidado com a dor.<br>Atenção à sua história.</p>
+      <p class="lede">Avaliação médica, acupuntura e acompanhamento da dor em Macaé. Um plano de cuidado definido em consulta, considerando sua saúde e sua rotina.</p>
       <div class="acoes">
-        <a class="botao botao-principal" href="{{ whatsapp_link }}" rel="noopener">
-          Agendar pelo WhatsApp
-        </a>
-        <a class="botao botao-simples" href="tel:{{ telefone_link }}">
-          Ligar: {{ telefone }}
-        </a>
+        <a class="botao botao-principal" href="/atendimento/">Agendar uma consulta <span aria-hidden="true">↗</span></a>
+        <a class="botao botao-simples" href="/a-clinica/">Conheça a clínica</a>
       </div>
-
-      <div class="prova">
-        <p><strong>{{ medico_nome }}</strong> {{ medico_registro }}</p>
-        <p><strong>Onde</strong> {{ endereco }}</p>
-        <p><strong>Convênios</strong> <a href="/convenios/">ver a lista</a></p>
-      </div>
+      <p class="abertura-local">Imbetiba, Macaé/RJ <span aria-hidden="true">·</span> <a href="/contato/">Endereço e como chegar</a></p>
     </div>
-
     <figure class="retrato">
       {{ foto_home }}
-      <figcaption>{{ medico_nome }} — {{ medico_crm }}</figcaption>
+      <figcaption><strong>{{ medico_nome }}</strong><span>{{ medico_titulo }} · {{ medico_crm }}</span></figcaption>
     </figure>
   </div>
 </section>
 
+<nav class="atalhos faixa" aria-label="Acesso rápido para pacientes">
+  <a href="/primeira-consulta/"><span class="atalho-numero" aria-hidden="true">01</span><span><strong>Primeira consulta</strong><small>Documentos e orientações</small></span><span aria-hidden="true">↗</span></a>
+  <a href="/convenios/"><span class="atalho-numero" aria-hidden="true">02</span><span><strong>Convênios e particular</strong><small>Planos e cobertura</small></span><span aria-hidden="true">↗</span></a>
+  <a href="/contato/"><span class="atalho-numero" aria-hidden="true">03</span><span><strong>Encontre a clínica</strong><small>Localização e horários</small></span><span aria-hidden="true">↗</span></a>
+</nav>
+
 <section>
   <div class="faixa">
-    <p class="chapeu">Como atendemos</p>
-    <h2 class="secao-titulo">O diagnóstico orienta o protocolo</h2>
-    <p>
-      Cada pessoa recebe um plano construído a partir da avaliação: o que dói,
-      há quanto tempo, o que já foi feito e o que funcionou. Quando o quadro
-      envolve mais de uma área, as consultas são coordenadas pelo mesmo médico,
-      para o paciente não repetir a história em cada porta.
-    </p>
-
-    <div class="colunas">
-      <div class="coluna coluna-fio">
-        <h3>Avaliação na primeira consulta</h3>
-        <p>
-          História clínica completa antes de qualquer procedimento. Exames
-          anteriores e relatórios são revisados na consulta.
-        </p>
-      </div>
-      <div class="coluna coluna-fio">
-        <h3>Tratamento combinado</h3>
-        <p>
-          Medicação, acupuntura médica, bloqueio e reabilitação entram conforme
-          o caso — e saem quando deixam de ser necessários.
-        </p>
-      </div>
-      <div class="coluna coluna-fio">
-        <h3>Reavaliação periódica</h3>
-        <p>
-          A dor é medida a cada sessão e o plano muda com o resultado. O que não
-          está ajudando é retirado.
-        </p>
-      </div>
-      <div class="coluna coluna-fio">
-        <h3>Cobertura conferida antes</h3>
-        <p>
-          Atendemos {{ convenios_frase }}. A
-          recepção confere carteirinha, autorização e cota antes da sessão, não
-          depois — <a href="/convenios/">veja como funciona</a>.
-        </p>
-      </div>
+    <div class="cabecalho-secao"><div><p class="chapeu">Especialidades e serviços</p><h2>Conheça as áreas de atendimento</h2></div><a class="link-seta" href="/especialidades/">Ver todas as áreas <span aria-hidden="true">↗</span></a></div>
+    <div class="servicos-destaque">
+      <article class="servico-destaque"><p class="numero-editorial" aria-hidden="true">01 /</p><h3><a href="/clinica-da-dor/">Clínica da Dor</a></h3><p>Avaliação do quadro doloroso e acompanhamento individual. Conheça como funciona a consulta e quais recursos podem fazer parte do tratamento.</p><a class="link-seta" href="/clinica-da-dor/">Sobre o cuidado com a dor <span aria-hidden="true">→</span></a></article>
+      <article class="servico-destaque"><p class="numero-editorial" aria-hidden="true">02 /</p><h3><a href="/acupuntura-medica/">Acupuntura médica</a></h3><p>Indicação definida em avaliação médica. Saiba como são as sessões, o acompanhamento e a conferência de cobertura pelo convênio.</p><a class="link-seta" href="/acupuntura-medica/">Conheça a acupuntura <span aria-hidden="true">→</span></a></article>
+      <article class="servico-destaque"><p class="numero-editorial" aria-hidden="true">03 /</p><h3><a href="/especialidades/">Outras especialidades</a></h3><p>Psiquiatria, Geriatria, Endocrinologia e Ginecologia, além dos serviços de fisioterapia, psicologia e reabilitação.</p><a class="link-seta" href="/especialidades/">Consulte os atendimentos <span aria-hidden="true">→</span></a></article>
     </div>
   </div>
 </section>
 
 <section class="calma">
-  <div class="faixa">
-    <p class="chapeu">Áreas de atuação</p>
-    <h2 class="secao-titulo">O que tratamos</h2>
-
-    <div class="areas">
-      <article class="area">
-        <h3><a href="/clinica-da-dor/">Clínica da Dor</a></h3>
-        <div>
-          <p>
-            Avaliação e tratamento de dor que persiste por mais de três meses,
-            com abordagem que combina medicação, procedimento e reabilitação.
-          </p>
-          <p class="quando">Dor lombar · dor no pescoço · fibromialgia · dor neuropática · enxaqueca</p>
-        </div>
-      </article>
-
-      <article class="area">
-        <h3><a href="/acupuntura-medica/">Acupuntura Médica</a></h3>
-        <div>
-          <p>
-            Acupuntura aplicada por médico, com indicação feita na consulta e
-            cobertura pelos principais convênios.
-          </p>
-          <p class="quando">Dor crônica · dor miofascial · sintomas associados ao quadro doloroso</p>
-        </div>
-      </article>
-
-      <article class="area">
-        <h3><a href="/bloqueio-simpatico-venoso/">Bloqueio Simpático Venoso (BSV)</a></h3>
-        <div>
-          <p>
-            Procedimento intravenoso usado em determinadas condições dolorosas,
-            com indicação individual e preparo específico.
-          </p>
-          <p class="quando">Indicação definida em consulta · exige jejum e acompanhante</p>
-        </div>
-      </article>
-
-      <article class="area">
-        <h3><a href="/especialidades/">Consultas por especialidade</a></h3>
-        <div>
-          <p>
-            Psiquiatria, Geriatria, Endocrinologia e Ginecologia, quando o quadro
-            pede acompanhamento além do tratamento da dor.
-          </p>
-        </div>
-      </article>
-
-      <article class="area">
-        <h3><a href="/especialidades/">Outros serviços</a></h3>
-        <div>
-          <p>
-            Fisioterapia, psicologia, reabilitação cardiopulmonar e terapia
-            infusional, entrando no plano quando a avaliação indica.
-          </p>
-        </div>
-      </article>
-    </div>
+  <div class="faixa institucional-divisao">
+    <div><p class="chapeu">A Clínica SemDor</p><h2>Informação clara em cada etapa do atendimento.</h2><p>Na Clínica SemDor, em Imbetiba, você encontra informações sobre os atendimentos, o profissional responsável e a preparação para a consulta.</p><p>Conheça a clínica e converse com a recepção para verificar horários, disponibilidade e condições do seu plano.</p><a class="link-seta" href="/a-clinica/">Nossa clínica <span aria-hidden="true">→</span></a></div>
+    <div class="ficha-institucional"><p class="chapeu">Direção técnica</p><h3>{{ medico_nome }}</h3><p>{{ medico_registro }}</p><a href="/dr-gustavo-lacerda/">Registro profissional e formação</a><hr><p class="chapeu">Localização</p><address>{{ endereco }}<br>CEP {{ cep }}</address><p class="nota-acesso">Estacionamento e acessibilidade no local.</p><a href="/contato/">Orientações de acesso</a></div>
   </div>
 </section>
 
 <section>
-  <div class="faixa">
-    <p class="chapeu">Perguntas frequentes</p>
-    <h2 class="secao-titulo">O que as pessoas perguntam antes de marcar</h2>
-
-    <div class="perguntas">
-      <details>
-        <summary>Preciso de encaminhamento para marcar?</summary>
-        <div class="resposta">
-          <p>
-            Não. Você pode marcar direto pelo WhatsApp ou por telefone. Se já tem
-            exames, relatórios ou receitas de tratamentos anteriores, traga — eles
-            encurtam a avaliação.
-          </p>
-        </div>
-      </details>
-
-      <details>
-        <summary>Quanto tempo dura a primeira consulta?</summary>
-        <div class="resposta">
-          <p>
-            A primeira é mais longa que as seguintes, porque é onde a história é
-            levantada por inteiro. <a href="/primeira-consulta/">O que levar está
-            nesta página</a>.
-          </p>
-        </div>
-      </details>
-
-      <details>
-        <summary>Vocês atendem pelo meu convênio?</summary>
-        <div class="resposta">
-          <p>
-            A lista dos planos atendidos está em <a href="/convenios/">Convênios</a>.
-            Antes de marcar, a recepção confere a cobertura do seu plano para o
-            procedimento — é o que evita a recusa no dia.
-          </p>
-        </div>
-      </details>
-
-      <details>
-        <summary>Acupuntura dói?</summary>
-        <div class="resposta">
-          <p>
-            As agulhas são finas e a sensação mais comum é de peso ou formigamento
-            no ponto. Desconforto intenso não é esperado, e se acontecer a sessão é
-            interrompida.
-          </p>
-        </div>
-      </details>
+  <div class="faixa institucional-divisao">
+    <div><p class="chapeu">Para pacientes</p><h2>Organize sua visita.</h2><p>Reunimos as informações práticas para agendar, preparar seus documentos e chegar à clínica.</p><a class="link-seta" href="/para-pacientes/">Acesse o guia do paciente <span aria-hidden="true">→</span></a></div>
+    <div class="perguntas perguntas-home">
+      <details><summary>Como agendar na Clínica SemDor?</summary><div class="resposta"><p>A recepção atende por <a href="{{ whatsapp_link }}">WhatsApp</a> e pelo telefone <a href="tel:{{ telefone_link }}">{{ telefone }}</a>. Consulte <a href="/atendimento/">as orientações de agendamento</a>.</p></div></details>
+      <details><summary>Quais convênios são atendidos?</summary><div class="resposta"><p>Atendemos {{ convenios_frase }}. A cobertura varia conforme o plano e o serviço. Consulte <a href="/convenios/">os convênios e documentos necessários</a>.</p></div></details>
+      <details><summary>Onde fica a clínica em Macaé?</summary><div class="resposta"><p>{{ endereco }}. Há estacionamento e acessibilidade no local. Veja <a href="/contato/">como chegar à Clínica SemDor</a>.</p></div></details>
     </div>
   </div>
 </section>
 
-<section class="chamada">
-  <div class="faixa">
-    <h2>Marcar uma avaliação</h2>
-    <p>
-      Atendimento em {{ endereco }}. {{ horario }}
-    </p>
-    <div class="acoes">
-      <a class="botao botao-principal" href="{{ whatsapp_link }}" rel="noopener">WhatsApp {{ whatsapp }}</a>
-      <a class="botao botao-simples" href="tel:{{ telefone_link }}">Ligar: {{ telefone }}</a>
-    </div>
-  </div>
-</section>
+<section class="chamada"><div class="faixa"><h2>Fale com a recepção</h2><p>{{ horario }}.</p><div class="acoes"><a class="botao botao-principal" href="{{ whatsapp_link }}">Conversar pelo WhatsApp</a><a class="botao botao-simples" href="tel:{{ telefone_link }}">Ligar: {{ telefone }}</a></div></div></section>

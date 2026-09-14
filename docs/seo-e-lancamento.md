@@ -16,7 +16,7 @@ um blog navegável. O domínio `clinicacdm.com.br` não resolveu neste ambiente.
 - `<title>` único (o chamado “meta title” é este elemento), meta description,
   canonical absoluta, idioma pt-BR, viewport e um H1 por página.
 - `robots.txt` (este é o nome correto) permitindo os recursos e apontando sitemap.
-- Sitemap XML com exatamente as dez páginas públicas; 404 excluída. Sem datas
+- Sitemap XML com exatamente as quinze páginas públicas; 404 excluída. Sem datas
   de modificação artificiais. `lastmod` só deve voltar com uma data editorial real.
 - 404 real, `noindex` nela e proteção contra soft 404 no teste do Nginx.
 - Favicons originais em PNG, inclusive 96×96 com URL estável e apple-touch-icon.
@@ -28,6 +28,10 @@ um blog navegável. O domínio `clinicacdm.com.br` não resolveu neste ambiente.
 - Redirects de www/secundário para canonical, preservando caminho/query;
   normalização de `/index.html` e barra final. Não redirecionar todas as 404 à home.
 - Testes de SEO local, HTTP real, browser e bloqueios de publicação.
+- Home com nome da clínica no H1, title e WebSite; páginas institucionais, guia do
+  paciente, índice de leitura e mapa HTML. Entidades de página ligadas à clínica.
+- Testes de links contextuais e profundidade, divergência de identidade, hierarquia
+  de títulos, mapa HTML, HTML até 80 KB e CSS até 25 KB.
 
 Não há necessidade de `meta keywords`, conteúdo em massa, páginas artificiais
 para cada bairro, estrelas próprias ou repetição forçada de palavras-chave.

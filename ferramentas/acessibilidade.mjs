@@ -1,8 +1,10 @@
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const BASE=process.env.BASE ?? 'http://127.0.0.1:8099';
-const routes=['/','/clinica-da-dor/','/acupuntura-medica/','/bloqueio-simpatico-venoso/','/especialidades/','/convenios/','/primeira-consulta/','/dr-gustavo-lacerda/','/contato/','/politica-de-privacidade/','/404.html'];
+const sitemap=await readFile('publico/sitemap.xml','utf8');
+const routes=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>new URL(m[1]).pathname).concat('/404.html');
+if(routes.length<2 || new Set(routes).size!==routes.length) throw new Error('Sitemap sem rotas ou com duplicatas');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined});
 await mkdir('artifacts',{recursive:true});
 const failures=[];
@@ -25,7 +27,8 @@ for (const width of [390,1366]) {
   const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
   for(const v of axe.violations) failures.push(`${width} ${route}: ${v.id} ${v.nodes[0].html}`);
   results.push({route,width,status:response.status(),violations:axe.violations.length,overflow});
-  if(['/','/contato/','/dr-gustavo-lacerda/'].includes(route)) await page.screenshot({path:`artifacts/${route==='/'?'inicio':route.replaceAll('/','')}-${width}.png`,fullPage:true});
+  if(['/','/contato/','/dr-gustavo-lacerda/','/a-clinica/','/para-pacientes/','/atendimento/','/clinica-da-dor/'].includes(route)) await page.screenshot({path:`artifacts/${route==='/'?'inicio':route.replaceAll('/','')}-${width}.png`,fullPage:true});
+  if(route==='/') await page.screenshot({path:`artifacts/previa-${width}.png`});
  }
  await page.goto(BASE+'/');
  await page.keyboard.press('Tab');
@@ -39,10 +42,30 @@ for (const width of [390,1366]) {
  if(!page.url().endsWith('/contato/')) failures.push('Navegação para contato falhou');
  const maps=page.getByRole('link',{name:'Abrir no Google Maps'});
  if(await maps.getAttribute('href')!=='https://share.google/917RfsL9sAeewtNC8') failures.push('Link Maps divergente');
+ await page.getByRole('navigation',{name:'Principal',exact:true}).getByRole('link',{name:'Para pacientes',exact:true}).click();
+ await page.getByRole('link',{name:'Veja o que levar',exact:true}).click();
+ const indice=page.getByRole('navigation',{name:'Nesta página',exact:true});
+ const anchor=indice.getByRole('link').first();
+ await anchor.click();
+ if(!new URL(page.url()).hash) failures.push('Índice da página não navega para a seção');
+ await page.goto(BASE+'/atendimento/');
+ const agendar=page.getByRole('link',{name:'Agendar pelo WhatsApp',exact:true});
+ if(await agendar.getAttribute('href')!=='https://wa.me/5522999577446') failures.push('Agendamento com número divergente');
+ if(!await page.getByText('O agendamento é confirmado pela recepção.',{exact:true}).isVisible()) failures.push('Confirmação de agendamento ausente');
  await context.close();
 }
 const narrow=await browser.newPage({viewport:{width:320,height:900}});
 for(const route of routes){await narrow.goto(BASE+route);if(await narrow.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) failures.push(`320 ${route}: overflow`);}
+const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:900}});
+const staticPage=await nojs.newPage();
+await staticPage.goto(BASE+'/');
+await staticPage.getByRole('link',{name:'Conheça a clínica',exact:true}).click();
+if(!staticPage.url().endsWith('/a-clinica/')) failures.push('Navegação sem JavaScript falhou');
+await staticPage.goto(BASE+'/atendimento/');
+const question=staticPage.locator('details').first();
+await question.locator('summary').press('Enter');
+if(await question.getAttribute('open')===null) failures.push('FAQ sem JavaScript não abriu por teclado');
+await nojs.close();
 await browser.close();
 await writeFile('artifacts/auditoria-browser.json',JSON.stringify({results,failures},null,2));
 console.log(JSON.stringify({pages:routes.length,viewports:[320,390,1366],failures},null,2));

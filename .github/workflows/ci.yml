@@ -27,6 +27,7 @@ jobs:
           python construir.py --limpar
           python verificar.py --autoteste
           python verificar.py
+          python seo.py
           python -m unittest discover -s tests -v
       - name: Pendências de publicação
         id: portao
@@ -101,6 +102,12 @@ jobs:
       - name: Resumo verificável
         if: always()
         run: |
+          if [ -f artifacts/auditoria-seo.json ]; then
+            echo '### Auditoria de SEO' >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat artifacts/auditoria-seo.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ -f artifacts/auditoria-browser.json ]; then
             echo '### Auditoria de navegador' >> "$GITHUB_STEP_SUMMARY"
             echo '```json' >> "$GITHUB_STEP_SUMMARY"

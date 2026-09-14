@@ -1,16 +1,8 @@
 #!/usr/bin/env python3
-"""Gera o site estático. Python 3, biblioteca padrão, zero dependência.
+"""Gera HTML/CSS estáticos com Python da biblioteca padrão.
 
-    python3 construir.py            → escreve em publico/
-    python3 construir.py --limpar   → apaga publico/ antes
-
-Por que um gerador de 300 linhas em vez de um SSG pronto: o site não pode
-carregar `node_modules`, nem um binário que se atualiza sozinho, nem um
-ecossistema de plugins. `tools/` do sistema já é Python e a equipe já o roda.
-O que este arquivo faz é o que um SSG faria, sem o que um SSG traz junto.
-
-O HTML final é escrito UMA vez, aqui. O servidor não monta nada — ele entrega
-arquivo. É por isso que não existe interpretador exposto na VPS.
+Use python construir.py --limpar para reconstruir publico/.
+O servidor de produção entrega somente os arquivos gerados.
 """
 
 from __future__ import annotations
@@ -21,6 +13,7 @@ import json
 import re
 import shutil
 import sys
+import unicodedata
 from datetime import date
 from pathlib import Path
 
@@ -51,6 +44,8 @@ class Pagina:
         self.descricao = meta.get("descricao", "")
         self.tipo = meta.get("tipo", "institucional")
         self.menu = meta.get("menu", "")
+        self.rotulo = meta.get("rotulo", self.titulo.split(" | ")[0])
+        self.pai = meta.get("pai", "")
         self.ordem = int(meta.get("ordem", "999"))
         self.prioridade = meta.get("prioridade", "0.7")
 
@@ -109,7 +104,12 @@ def ler_paginas() -> list[Pagina]:
     for p in paginas:
         if p.slug in vistos:
             raise SystemExit(f"slug repetido {p.slug!r}: {p.arquivo} e {vistos[p.slug]}")
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", p.slug):
+            raise SystemExit(f"slug inválido: {p.slug!r}")
         vistos[p.slug] = p.arquivo
+    for p in paginas:
+        if p.pai and (p.pai not in vistos or p.pai == p.slug):
+            raise SystemExit(f"{p.slug}: página pai inválida")
     return paginas
 
 
@@ -329,30 +329,13 @@ def nome_medico() -> str:
 
 
 def registro_medico() -> str:
-    """CRM e RQE, na forma exata em que precisam aparecer.
-
-    Era escrita à mão em OITO lugares — rodapé, home, página do médico e a
-    linha de revisão de cada página clínica —, e é justamente a linha que a
-    Resolução CFM 2.336/2023 obriga em toda peça. Oito cópias divergem na
-    primeira correção, e a que ficasse para trás publicaria um registro errado
-    num documento que responde perante o conselho.
-
-    O rótulo mora no DADO, não aqui: no dia em que houver um segundo RQE, a
-    string cresce e nenhum modelo é tocado.
-    """
+    """CRM e RQE derivados da fonte única de dados."""
     m = c.MEDICO
     return f'{T(m["crm"])} · {T(m["rqe"])}'
 
 
 def especialista_medico() -> str:
-    """O RQE seguido da especialidade que ele registra.
-
-    O número sozinho é um registro sem o que ele registra: a CFM 2.336/2023 só
-    permite anunciar especialidade COM RQE, e o valor da linha está justamente
-    em dizer de qual especialidade aquele número é. Enquanto a clínica não
-    confirma, o marcador de pendência sai AQUI — colado ao número, que é onde
-    a falta se lê.
-    """
+    """Apresenta o RQE e a especialidade confirmada. O dado ausente bloqueia a publicação."""
     m = c.MEDICO
     if isinstance(m["especialidades"], c.Pendente):
         return f'{T(m["rqe"])} — especialidade em confirmação'
@@ -360,15 +343,7 @@ def especialista_medico() -> str:
 
 
 def credenciais_medico() -> str:
-    """As linhas da ficha do médico, montadas do dado.
-
-    ⚠️ A ORDEM é a da Resolução CFM 2.336/2023 lida ao pé da letra: primeiro o
-    que tem REGISTRO (CRM, depois RQE), e só então o que é formação, título e
-    atuação. Quem lê de cima para baixo vê primeiro o que o conselho reconhece
-    e depois o resto — invertido, uma pós-graduação apareceria com o mesmo peso
-    de um registro de especialista, que é o engano que a norma existe para
-    impedir.
-    """
+    """Apresenta registros, formação confirmada e áreas de atendimento sem equiparar cursos a especialidades."""
     m = c.MEDICO
     linhas = [
         ("Registro profissional", T(m["crm"])),
@@ -397,11 +372,7 @@ def credenciais_medico() -> str:
 
 
 def assinatura_medica() -> str:
-    """A linha que a Resolução CFM 2.336/2023 torna obrigatória.
-
-    Nome, CRM e especialidade em toda peça. Sai em TODA página clínica — e
-    `verificar.py` recusa a página clínica que não a tiver.
-    """
+    """Identificação profissional compartilhada pelas páginas clínicas."""
     return (
         f'<p class="assinatura-medica">{T(c.MEDICO["titulo"])}: '
         f'<strong>{T(nome_medico())}</strong> — {registro_medico()}</p>'
@@ -436,9 +407,8 @@ def _data_br(iso: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 # JSON-LD
 #
-# O buscador lê isto para saber que o site é de uma clínica médica, onde ela
-# fica e quem atende. É o que alimenta o painel lateral e a busca no mapa — e é
-# também o que os motores de resposta citam.
+# Entidades da clínica e das páginas. Estruturas derivadas dos fatos confirmados;
+# a marcação não garante painel, indexação ou apresentação especial na busca.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def jsonld_clinica() -> dict:
@@ -448,15 +418,15 @@ def jsonld_clinica() -> dict:
         "@type": "MedicalClinic",
         "@id": f"{c.BASE}/#clinica",
         "name": c.NOME,
+        "alternateName": "Clínica SemDor Macaé",
+        "taxID": c.CNPJ,
         "url": c.BASE + "/",
         "logo": c.BASE + "/estatico/img/logo.png",
         "image": imagem_social(),
         "hasMap": c.MAPS,
         "address": {
             "@type": "PostalAddress",
-            # A sala entra no streetAddress: o Google casa o endereço do site
-            # com o do Google Business Profile caractere por caractere, e ali
-            # ela também está. NAP que diverge é o erro mais caro do SEO local.
+            # Preservar complemento e endereço iguais aos apresentados ao paciente.
             "streetAddress": (f'{e["logradouro"]}, {e["complemento"]}'
                               if e["complemento"] else str(e["logradouro"])),
             "addressLocality": e["cidade"],
@@ -503,10 +473,7 @@ def jsonld_medico() -> dict:
         "@context": "https://schema.org",
         "@type": "Person",
         "@id": f"{c.BASE}/#medico",
-        # O "Dr." entra como honorificPrefix e NÃO dentro do nome: para o
-        # buscador, "Dr. Gustavo Lacerda" é um nome próprio diferente de
-        # "Gustavo Lacerda", e é pelo nome que ele casa este perfil com o do
-        # CRM, o da Doctoralia e o do Google Business Profile.
+        # Tratamento e nome são propriedades distintas no schema Person.
         "name": str(m["nome"]),
         "honorificPrefix": str(m["tratamento"]),
         # A especialidade AQUI é a DELE, não a da clínica — e ela ainda não foi
@@ -515,46 +482,103 @@ def jsonld_medico() -> dict:
         # um texto que não é especialidade nenhuma. Quem segura a publicação é o
         # marcador na PÁGINA do médico, que é onde uma pessoa o lê.
         "worksFor": {"@id": f"{c.BASE}/#clinica"},
+        "url": f"{c.BASE}/dr-gustavo-lacerda/",
+        "image": f"{c.BASE}/estatico/img/medico-ficha.webp",
         "identifier": {"@type": "PropertyValue", "name": "CRM", "value": str(m["crm"])},
     }
 
 
-def jsonld_migalhas(pagina: Pagina, titulo: str) -> dict | None:
-    """Recebe o título JÁ interpolado.
-
-    Com o título cru, um `{{ medico_nome }}` no metadado viajaria para dentro do
-    JSON-LD e sairia no HTML como marcador — que é o defeito que a checagem de
-    sobra do `render` pegou.
-    """
-    if pagina.slug == "inicio":
+def jsonld_migalhas(pagina: Pagina, titulo: str, paginas=None) -> dict | None:
+    """Gera a mesma trilha usada na navegação visível, com rótulos já resolvidos."""
+    if pagina.slug in ("inicio", "404"):
         return None
+    itens = [{"@type": "ListItem", "position": 1, "name": "Início", "item": c.BASE + "/"}]
+    pai = next((p for p in (paginas or []) if p.slug == pagina.pai), None)
+    if pai:
+        itens.append({"@type": "ListItem", "position": 2, "name": pai.rotulo, "item": pai.url})
+    itens.append({"@type": "ListItem", "position": len(itens)+1, "name": titulo, "item": pagina.url})
     return {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
-        "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Início", "item": c.BASE + "/"},
-            {"@type": "ListItem", "position": 2, "name": titulo, "item": pagina.url},
-        ],
+        "@id": pagina.url + "#migalhas",
+        "itemListElement": itens,
     }
 
 
+def jsonld_pagina(pagina, titulo, descricao):
+    tipos = {"a-clinica": "AboutPage", "contato": "ContactPage",
+             "especialidades": "CollectionPage", "para-pacientes": "CollectionPage",
+             "mapa-do-site": "CollectionPage"}
+    dado = {"@context": "https://schema.org",
+            "@type": tipos.get(pagina.slug, "MedicalWebPage" if pagina.clinica else "WebPage"),
+            "@id": pagina.url + "#pagina", "url": pagina.url,
+            "name": titulo, "description": descricao, "inLanguage": "pt-BR",
+            "isPartOf": {"@id": c.BASE + "/#website"},
+            "about": {"@id": c.BASE + "/#clinica"},
+            "publisher": {"@id": c.BASE + "/#clinica"}}
+    if pagina.slug != "inicio":
+        dado["breadcrumb"] = {"@id": pagina.url + "#migalhas"}
+    if pagina.slug in ("inicio", "a-clinica", "contato", "dr-gustavo-lacerda"):
+        dado["mainEntity"] = {"@id": c.BASE + ("/#medico" if pagina.slug == "dr-gustavo-lacerda" else "/#clinica")}
+    return dado
+
+
+def indice_conteudo(corpo):
+    """IDs e índice derivados dos títulos realmente visíveis."""
+    itens, usados = [], set(re.findall(r'\bid="([^"]+)"', corpo))
+    def titulo(match):
+        atributos, texto = match.groups()
+        id_existente = re.search(r'\bid="([^"]+)"', atributos)
+        if id_existente:
+            ancora = id_existente.group(1)
+        else:
+            base = unicodedata.normalize('NFKD', texto_puro(texto)).encode('ascii', 'ignore').decode().lower()
+            base = re.sub(r'[^a-z0-9]+', '-', base).strip('-') or 'secao'
+            ancora, numero = base, 2
+            while ancora in usados:
+                ancora = f'{base}-{numero}'; numero += 1
+            usados.add(ancora)
+            atributos += f' id="{ancora}"'
+        itens.append(f'<li><a href="#{ancora}">{T(texto_puro(texto))}</a></li>')
+        return f'<h2{atributos}>{texto}</h2>'
+    corpo = re.sub(r'<h2([^>]*)>(.*?)</h2>', titulo, corpo, flags=re.S)
+    indice = '<nav class="indice-pagina" aria-label="Nesta página"><p>Nesta página</p><ul>' + ''.join(itens) + '</ul></nav>'
+    return corpo, indice if len(itens) > 1 else ''
+
+
+GRUPOS = {
+    "A clínica": ["inicio", "a-clinica", "dr-gustavo-lacerda"],
+    "Especialidades e serviços": ["especialidades", "clinica-da-dor", "acupuntura-medica", "bloqueio-simpatico-venoso"],
+    "Para pacientes": ["para-pacientes", "atendimento", "primeira-consulta", "convenios", "contato"],
+    "Informações do site": ["acessibilidade", "politica-de-privacidade", "mapa-do-site"],
+}
+
+
+def mapa_html(paginas):
+    por_slug = {p.slug: p for p in paginas}
+    blocos = []
+    for nome, slugs in GRUPOS.items():
+        links = ''.join(f'<li><a href="{por_slug[s].caminho}">{T(por_slug[s].rotulo)}</a></li>' for s in slugs)
+        blocos.append(f'<div><h2>{T(nome)}</h2><ul>{links}</ul></div>')
+    return '<div class="mapa-site">' + ''.join(blocos) + '</div>'
+
+
+def caminhos_relacionados(pagina, paginas):
+    if pagina.slug in ("inicio", "404", "mapa-do-site"):
+        return ''
+    if pagina.slug in ("a-clinica", "dr-gustavo-lacerda"):
+        slugs = ["a-clinica", "dr-gustavo-lacerda", "especialidades", "contato"]
+    elif pagina.slug in GRUPOS["Especialidades e serviços"]:
+        slugs = ["clinica-da-dor", "acupuntura-medica", "bloqueio-simpatico-venoso", "primeira-consulta"]
+    else:
+        slugs = ["atendimento", "primeira-consulta", "convenios", "contato"]
+    por_slug = {p.slug: p for p in paginas}
+    links = ''.join(f'<li><a href="{por_slug[s].caminho}">{T(por_slug[s].rotulo)} <span aria-hidden="true">→</span></a></li>' for s in slugs if s != pagina.slug)
+    return '<nav class="relacionados faixa" aria-label="Continue navegando"><p class="chapeu">Continue navegando</p><ul>' + links + '</ul></nav>'
+
+
 def jsonld_faq(corpo: str) -> dict | None:
-    """`FAQPage` EXTRAÍDO do corpo já renderizado, nunca escrito à mão.
-
-    São 28 perguntas em `<details>` espalhadas por sete páginas, e nenhuma
-    delas era extraível pelo buscador — é o bloco que vira resposta destacada
-    e que os motores de resposta citam. Conteúdo que existe na página e o
-    buscador não alcança é o defeito recorrente deste projeto na forma de SEO.
-
-    ⚠️ A extração é do HTML FINAL, e essa é a decisão que sustenta tudo o mais:
-    uma segunda lista de perguntas em Python divergiria da página na primeira
-    correção de texto — e aí o buscador passaria a exibir uma resposta que a
-    página não dá, que é pior do que não ter o bloco. Derivado, ele não tem
-    como divergir: se a resposta muda no HTML, muda aqui.
-
-    Perguntas com marcador de pendência ficam de FORA: afirmar ao buscador um
-    `[[PENDENTE: …]]` seria publicar o rascunho como resposta oficial.
-    """
+    """FAQPage derivado das perguntas e respostas visíveis. Perguntas com dados pendentes são omitidas. O schema não garante resultados destacados."""
     perguntas = []
     for bruto in re.findall(r"<details>(.*?)</details>", corpo, re.S):
         titulo = re.search(r"<summary>(.*?)</summary>", bruto, re.S)
@@ -607,7 +631,7 @@ def menu(paginas: list[Pagina], atual: Pagina) -> str:
     itens = sorted((p for p in paginas if p.menu), key=lambda p: p.ordem)
     linhas = []
     for p in itens:
-        marca = ' aria-current="page"' if p.slug == atual.slug else ""
+        marca = ' aria-current="page"' if p.slug == atual.slug else (' class="secao-atual"' if p.slug == atual.pai else "")
         linhas.append(f'<li><a href="{p.caminho}"{marca}>{T(p.menu)}</a></li>')
     return "\n".join(linhas)
 
@@ -665,6 +689,7 @@ def construir(limpar: bool = False) -> int:
         "especialidades": blocos_especialidades(),
         "servicos": blocos_servicos(),
         "ano": str(date.today().year),
+        "mapa_site": mapa_html(paginas),
     }
 
     for p in paginas:
@@ -673,12 +698,28 @@ def construir(limpar: bool = False) -> int:
         titulo = render(p.titulo, comuns) if "{{" in p.titulo else p.titulo
         descricao = render(p.descricao, comuns) if "{{" in p.descricao else p.descricao
         corpo = render(p.corpo, comuns) if "{{" in p.corpo else p.corpo
-        jsonld = [jsonld_clinica(), jsonld_migalhas(p, titulo)]
+        rotulo = render(p.rotulo, comuns) if "{{" in p.rotulo else p.rotulo
+        migalhas = jsonld_migalhas(p, rotulo, paginas)
+        jsonld = [] if p.slug == "404" else [jsonld_clinica(), migalhas, jsonld_pagina(p, titulo, descricao)]
         if p.slug == "inicio":
             jsonld.append({"@context": "https://schema.org", "@type": "WebSite", "@id": c.BASE + "/#website", "url": c.BASE + "/", "name": c.NOME, "alternateName": "Clínica SemDor Macaé", "inLanguage": "pt-BR", "publisher": {"@id": c.BASE + "/#clinica"}})
         jsonld.append(jsonld_faq(corpo))
         if p.slug == "dr-gustavo-lacerda":
             jsonld.append(jsonld_medico())
+
+        indice = ''
+        if p.slug not in ("inicio", "404", "mapa-do-site", "para-pacientes"):
+            corpo, indice = indice_conteudo(corpo)
+        if indice:
+            primeira = re.match(r'(.*?</section>)(.*)', corpo, re.S)
+            abertura, restante = primeira.groups() if primeira else ('', corpo)
+            corpo = abertura + '<div class="layout-leitura faixa"><aside class="lateral-leitura">' + indice + '<a class="botao botao-principal" href="/atendimento/">Agendar consulta</a></aside><div class="texto-pagina">' + restante + '</div></div>'
+        trilha = ''
+        if migalhas:
+            links = []
+            for item in migalhas['itemListElement'][:-1]:
+                links.append(f'<a href="{T(item["item"].removeprefix(c.BASE))}">{T(item["name"])}</a><span aria-hidden="true">/</span>')
+            trilha = '<nav class="migalhas faixa" aria-label="Você está aqui">' + ''.join(links) + '<span aria-current="page">' + T(rotulo) + '</span></nav>'
 
         pagina_html = render(base, {
             **comuns,
@@ -688,11 +729,12 @@ def construir(limpar: bool = False) -> int:
             "menu": menu(paginas, p),
             "corpo": corpo,
             "revisao": revisao(p),
+            "relacionados": caminhos_relacionados(p, paginas),
             "rodape": render(rodape, comuns),
             "jsonld": bloco_jsonld(jsonld),
             "classe_pagina": f"pagina-{p.slug}",
             "robots": "noindex, follow" if p.slug == "404" else "index, follow, max-image-preview:large",
-            "migalhas": ('<nav class="migalhas faixa" aria-label="Você está aqui"><a href="/">Início</a><span aria-hidden="true">/</span><span aria-current="page">' + T(titulo.split(" | ")[0]) + "</span></nav>") if p.slug not in ("inicio", "404") else "",
+            "migalhas": trilha,
         })
 
         p.destino.parent.mkdir(parents=True, exist_ok=True)
@@ -709,7 +751,6 @@ def construir(limpar: bool = False) -> int:
 
 
 def escrever_sitemap(paginas: list[Pagina]) -> None:
-    hoje = date.today().isoformat()
     linhas = ['<?xml version="1.0" encoding="UTF-8"?>',
               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for p in sorted((p for p in paginas if p.no_sitemap), key=lambda p: p.ordem):
@@ -723,9 +764,7 @@ def escrever_sitemap(paginas: list[Pagina]) -> None:
 
 
 def escrever_robots() -> None:
-    # Permitir tudo é a decisão. O site anterior saiu com `noindex` do ambiente
-    # de desenvolvimento e nunca foi indexado — é o defeito que este projeto
-    # existe para corrigir, e `verificar.py` tem checagem própria para ele.
+    # Ambiente público: permitir rastreamento e indicar o sitemap canônico.
     (SAIDA / "robots.txt").write_text(
         "User-agent: *\n"
         "Allow: /\n\n"

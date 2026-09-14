@@ -10,18 +10,19 @@ hierarquia tipográfica, separadores leves e fotografias reais. A fonte de imple
 |---|---|
 | Ação / marca | `--azul: #123A9E` |
 | Ação em hover | `--azul-escuro: #0A2E86` |
-| Título da abertura | `#102B5C` |
-| Texto principal | `--texto: #111827` |
-| Texto de leitura | `--texto-2: #374151` |
-| Texto secundário | `--texto-3: #5B6472` |
-| Fundo de abertura | `#F3F6FC` |
-| Fundo alternativo | `--fundo: #F8FAFC` |
+| Azul institucional | `--navy: #152E50` |
+| Texto principal | `--texto: #172B43` |
+| Texto de leitura | `--texto-2: #3E4E60` |
+| Texto secundário | `--texto-3: #596879` |
+| Fundo de abertura | `--papel: #FAF9F6` |
+| Fundo alternativo | `--fundo: #F5F7F8` |
 | Tipografia de leitura | IBM Plex Sans, 400/600 |
-| Títulos | IBM Plex Serif, 600 |
-| Conteúdo | máximo 1200 px; leitura em 64 caracteres |
-| Espaçamento lateral | 20–40 px, fluido |
-| Ritmo entre seções | 56–96 px, fluido |
-| Botão | altura mínima 48 px; raio 6 px |
+| H1 e destaques institucionais | IBM Plex Serif, 600 |
+| H2, H3 e controles | IBM Plex Sans, 600 |
+| Conteúdo | máximo 1240 px; leitura em 68 caracteres |
+| Espaçamento lateral | 20–48 px, fluido |
+| Ritmo entre seções | 48–80 px, fluido |
+| Botão | altura mínima 48 px; raio 5 px |
 
 As fontes ficam no próprio domínio, com licença OFL e hashes verificáveis. Não usar
 fontes externas em produção. Cores claras são superfícies, não texto sobre branco.
@@ -39,6 +40,16 @@ fontes externas em produção. Cores claras são superfícies, não texto sobre 
   presumido, mapa fictício nem alegar comodidades não confirmadas.
 - Rodapé: endereço, contato, registro profissional e privacidade.
 - Migalhas: navegação visível nas páginas internas, acompanhando a hierarquia.
+- Índice das páginas longas: navegação lateral no desktop e lista de links após
+  a introdução no celular. Títulos e âncoras são derivados do conteúdo.
+- Guia do paciente: quatro entradas para agenda, documentos, planos e localização.
+- Links relacionados: próximos assuntos relevantes no final da página.
+- Mapa HTML: agrupamento institucional, serviços, pacientes e informações do site.
+
+O H1 da home identifica a marca. Nas demais páginas, identifica o assunto. O
+mesmo componente deve manter estrutura, foco e espaçamento em todas as rotas.
+Não usar blocos vazios, títulos genéricos nem textos sobre a implementação na
+interface do paciente. Cada acréscimo precisa observar a política de SEO do README.
 
 ## Acessibilidade e ética
 

@@ -6,13 +6,13 @@ const page=await browser.newPage({viewport:{width:1200,height:630},deviceScaleFa
 const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>
 @font-face{font-family:Plex;src:url('${base}/estatico/fontes/plex-sans-400.woff2')}
 @font-face{font-family:Serif;src:url('${base}/estatico/fontes/plex-serif-600.woff2')}
-*{box-sizing:border-box}body{margin:0;background:#F3F6FC;color:#102B5C;font-family:Plex,Arial}
+*{box-sizing:border-box}body{margin:0;background:#FAF9F6;color:#152E50;font-family:Plex,Arial}
 main{height:630px;padding:58px 72px;border-bottom:18px solid #123A9E;position:relative}
 img{width:242px;height:auto;display:block;margin-bottom:54px}
 h1{font:600 70px/1.12 Serif,Georgia;margin:0 0 25px;letter-spacing:-2px}
 p{font-size:26px;margin:0;color:#374151}.site{position:absolute;bottom:48px;font-size:21px;color:#123A9E}
 </style></head><body><main><img src="${base}/estatico/img/logo.png" alt="Clínica SemDor">
-<h1>Clínica da dor<br>em Macaé.</h1><p>Avaliação e acompanhamento individual.</p>
+<h1>Clínica SemDor<br>em Macaé.</h1><p>Clínica da Dor · Acupuntura médica</p>
 <p class="site">clinicasemdormacae.com.br</p></main></body></html>`;
 await page.route(base+'/__cartao-social.html',route=>route.fulfill({contentType:'text/html',body:html}));
 await page.goto(base+'/__cartao-social.html',{waitUntil:'networkidle'});

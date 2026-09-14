@@ -1,17 +1,8 @@
-"""Fonte ÚNICA dos dados da clínica.
+"""Fonte única de identidade, endereço, contatos e serviços da clínica.
 
-Endereço, telefone e horário aparecem no cabeçalho, no rodapé, na página de
-contato, no sitemap e em três blocos de JSON-LD. Escritos à mão em cada lugar,
-divergiriam na primeira correção — e NAP (nome, endereço, telefone) que diverge
-entre o site e o Google Business Profile é o erro que mais custa em SEO local,
-porque o buscador deixa de ter certeza de que as duas fichas são o mesmo lugar.
-
-⚠️ TUDO o que estiver como Pendente(...) precisa vir da cliente POR ESCRITO.
-   `verificar.py` RECUSA a publicação enquanto houver um só pendente — o site
-   constrói (para se ver o desenho), mas não sai. É deliberado: o defeito que
-   tirou o site anterior do ar foi justamente conteúdo de exemplo publicado sem
-   ninguém ler ("Fibromialgia Fibromialgia Fibromialgia" nas tags, e o título
-   "My Framer Site" na aba).
+Pendente representa um valor ainda não informado. publicacao.bloqueios()
+separa os dados obrigatórios dos opcionais; nenhum deles deve ser inventado.
+O diagnóstico medido do domínio está em docs/seo-e-lancamento.md.
 """
 
 

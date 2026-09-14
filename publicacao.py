@@ -67,6 +67,8 @@ def checar_seo(saida):
     icone=saida/'estatico/img/icone-96.png'
     if not icone.exists() or struct.unpack('>II',icone.read_bytes()[16:24])!=(96,96):
         erros.append('Favicon quadrado 96×96 ausente/inválido')
+    from seo import auditar
+    erros.extend(auditar(saida)['erros'])
     return erros
 
 def escrever_manifesto(saida):

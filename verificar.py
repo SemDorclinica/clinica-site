@@ -369,9 +369,13 @@ def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: boo
             pendencias.setdefault(m.strip(), set()).add(rel)
 
 
-SEM_REVISAO = {"convenios/index.html", "especialidades/index.html",
-               "contato/index.html", "politica-de-privacidade/index.html",
-               "404.html"}
+def paginas_institucionais():
+    from construir import ler_paginas
+    return {('index.html' if p.slug == 'inicio' else '404.html' if p.slug == '404'
+             else f'{p.slug}/index.html') for p in ler_paginas() if not p.clinica}
+
+
+SEM_REVISAO = paginas_institucionais()
 
 
 def tag_repetida(bruto: str) -> str | None:

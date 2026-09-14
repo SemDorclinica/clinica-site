@@ -8,12 +8,6 @@
 <meta name="description" content="{{ descricao }}">
 <link rel="canonical" href="{{ canonical }}">
 
-<!-- Indexação LIBERADA, explicitamente. O site anterior ficou fora do Google
-     por sair do ambiente de desenvolvimento com a indexação bloqueada e
-     ninguém ter percebido; declarar o oposto aqui, à vista, é mais barato que
-     descobrir de novo. (A palavra oposta não aparece neste arquivo de
-     propósito: auditor de SEO faz busca bruta no HTML e acusaria o comentário
-     como se fosse a diretiva.) -->
 <meta name="robots" content="{{ robots }}">
 
 <meta property="og:type" content="website">
@@ -33,16 +27,10 @@
 
 <meta name="theme-color" content="#123A9E">
 
-<!-- O símbolo da marca, gerado de marca/simbolo-cor-original.png por
-     estatico/img/gerar-icones.py. O favicon é o único lugar em que a marca
-     aparece SEM legenda: errado ali, o site se apresenta como outra clínica. -->
 <link rel="icon" href="/estatico/img/icone-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="/estatico/img/icone-96.png" sizes="96x96" type="image/png">
 <link rel="apple-touch-icon" href="/estatico/img/icone-180.png">
 
-<!-- A fonte é nossa e é servida daqui. Google Fonts entregaria o IP de cada
-     visitante a um terceiro fora do Brasil — é o art. 33 que a migração do
-     banco para a Locaweb fechou, e não vamos reabri-lo por tipografia. -->
 <link rel="preload" href="/estatico/fontes/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/estatico/fontes/plex-serif-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/estatico/css/site.css?v={{ css_versao }}">
@@ -54,6 +42,7 @@
 
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
+<div class="utilitario"><div class="faixa"><span>Clínica SemDor · Imbetiba, Macaé/RJ</span><a href="tel:{{ telefone_link }}">{{ telefone }}</a></div></div>
 <header class="topo">
   <div class="faixa">
     <a class="marca" href="/" aria-label="{{ nome }} — página inicial">
@@ -66,7 +55,7 @@
         {{ menu }}
       </ul>
     </nav>
-    <a class="botao botao-principal agendar-topo" href="{{ whatsapp_link }}">Agendar consulta <span aria-hidden="true">↗</span></a>
+    <a class="botao botao-principal agendar-topo" href="/atendimento/">Agendar consulta <span aria-hidden="true">↗</span></a>
   </div>
 </header>
 
@@ -74,6 +63,7 @@
 {{ migalhas }}
 {{ corpo }}
 {{ revisao }}
+{{ relacionados }}
 </main>
 
 {{ rodape }}

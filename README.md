@@ -10,6 +10,7 @@ python ferramentas/baixar-fontes.py
 python construir.py --limpar
 python verificar.py --autoteste
 python verificar.py
+python seo.py
 python -m unittest discover -s tests -v
 python verificar.py --publicar
 python ferramentas/servidor-csp.py 8099
@@ -25,19 +26,91 @@ node ferramentas/acessibilidade.mjs
 
 ## O que está implementado
 
-Onze páginas, metadados únicos, canonical, sitemap XML, robots.txt, favicons da
-marca, dados estruturados, navegação acessível, fotos reais locais e fonte com
-versão/hash fixos. Nenhuma promessa de indexação ou posição no Google.
+Quinze páginas públicas e uma 404 real. A clínica, o médico, os serviços e as
+orientações ao paciente têm páginas próprias, com navegação institucional,
+índices de conteúdo, links relacionados e mapa HTML. A home identifica a
+**Clínica SemDor em Macaé** e organiza o acesso aos atendimentos.
+
+O design system usa a marca e as fotografias reais, tipografia local, cores e
+espaçamentos compartilhados, leitura adaptada ao celular e controles nativos.
+SEO inclui metadados únicos, canonical, sitemap XML, robots.txt, favicons,
+WebSite, MedicalClinic, Person, entidades de página e breadcrumbs coerentes.
+Nenhuma promessa de indexação ou posição no Google.
 
 - `dados/clinica.py`: dados confirmados e campos ainda desconhecidos.
 - `dados/validacoes.json`: confirmação recebida do solicitante, com versão do texto;
   não é uma assinatura médica. Não se atribui revisão nova automaticamente.
 - `publicacao.py`: validações de SEO, dados e manifesto de arquivos.
+- `seo.py`: identidade da marca, links contextuais, profundidade, mapa HTML,
+  entidades canônicas, hierarquia de títulos e orçamento de HTML/CSS.
 - `conteudo/`, `modelos/`, `estatico/`: conteúdo e sistema visual.
 - `infra/`: Nginx, Compose, updater e unidades systemd instalados separadamente.
 - `docs/design-system.md`: padrões visuais e editoriais.
 - `docs/seo-e-lancamento.md`: diagnóstico atual e roteiro de busca/migração.
+- `docs/arquitetura-e-seo.md`: intenção de cada página e critérios de descoberta.
 - `docs/pendencias.md`: valores e acessos que faltam.
+
+## SEO é requisito de toda alteração
+
+**Cada acréscimo, página, componente, texto ou mudança visual deve preservar e
+avaliar o SEO.** Uma entrega que prejudica a descoberta da clínica, a compreensão
+do conteúdo ou a leitura no celular está incompleta, mesmo que pareça boa na tela.
+Este critério também faz parte do modelo de pull request.
+
+Antes de acrescentar algo:
+
+1. Definir qual dúvida real do paciente será respondida e qual página atende
+   essa intenção. Atualizar uma página existente quando já responde ao assunto.
+   Não criar páginas quase iguais por cidade, bairro, convênio ou palavra-chave.
+2. Manter **Clínica SemDor** no title e a identidade exata na home, cabeçalho,
+   rodapé, Open Graph e schema. Endereço, telefone, e-mail e horários vêm de
+   `dados/clinica.py`; não copiar versões independentes em componentes.
+3. Usar URL descritiva estável, `titulo`, `descricao`, `rotulo`, `tipo`, `ordem`
+   e, quando houver, `pai`. Title e descrição devem ser próprios da página;
+   o H1 identifica o assunto. Não adicionar meta keywords nem repetir termos
+   artificialmente. O chamado “meta title” é o elemento `<title>`.
+4. Ligar a página no conteúdo de pelo menos outra página relevante, além dos
+   menus. Incluir seu slug em `GRUPOS` no gerador para o mapa HTML. O sitemap
+   XML é gerado automaticamente. A página deve ficar a até três cliques da home.
+5. Garantir que os dados estruturados representem apenas o conteúdo visível e
+   confirmado. Não inventar especialidades, autores, datas de revisão, avaliações,
+   coordenadas ou disponibilidade. Uma edição não renova aprovação médica.
+6. Preservar o HTML legível sem JavaScript, nomes de links descritivos, títulos
+   hierárquicos, imagens com dimensões/alt, navegação por teclado e leitura em
+   320 px. Imagens de pessoas e instalações devem corresponder à clínica real.
+7. Manter resposta 200 nas páginas públicas, 404 nas ausentes, canonical absoluta,
+   redirects sem ciclos, robots liberado e sitemap sem URLs de erro. Ao remover
+   ou mudar uma URL, definir e testar o destino equivalente; não jogar tudo na home.
+8. Rodar build, verificadores, regressões e navegador antes de entregar. Orçamentos
+   atuais: HTML até 80 KB por página e CSS até 25 KB, sem compressão. Rever estes
+   limites só com motivo e medições, não para esconder uma regressão.
+
+`python seo.py` salva `artifacts/auditoria-seo.json`, com title, tamanho, links,
+profundidade e erros por URL. `python verificar.py` também executa essas regras.
+O navegador descobre as rotas pelo sitemap: páginas novas entram na auditoria
+automaticamente. O CI publica os resultados no resumo mesmo quando a cota de
+armazenamento de artefatos do GitHub está indisponível.
+
+Ao abrir um PR, explicar a intenção atendida, as URLs afetadas, o impacto no SEO
+e as verificações. Para toda adição, consultar também
+[`docs/arquitetura-e-seo.md`](docs/arquitetura-e-seo.md).
+
+## Fazer a clínica aparecer pela busca do nome
+
+O código entrega os sinais técnicos e o conteúdo; a implantação e as contas de
+busca completam o trabalho. Após a virada, verificar o domínio no Search Console,
+enviar o sitemap, inspecionar a home e conferir canonical selecionada, indexação,
+segurança e ações manuais. Conferir também a ficha existente no Google Business
+Profile: nome real, site canônico, endereço, telefone e horários.
+
+O link Maps fornecido resolve hoje para uma ficha com referência a “CDM - Clínica
+da Dor Macaé” e Dr. Gustavo Lacerda. Essa diferença deve ser reconciliada pelo
+administrador da ficha com a identidade real da clínica, sem criar duplicatas
+ou acrescentar palavras-chave ao nome comercial. Não afirmar que essa diferença
+é a causa da ausência na busca sem dados do Search Console.
+
+Plano operacional e acompanhamento em [`docs/seo-e-lancamento.md`](docs/seo-e-lancamento.md).
+Indexação é decidida pelo Google; nenhum arquivo isolado garante que aconteça.
 
 ## Produção na mesma VPS do Clinica
 

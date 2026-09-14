@@ -10,3 +10,5 @@
 *.timer text eol=lf
 *.png binary
 *.webp binary
+*.md text eol=lf
+*.mjs text eol=lf
