@@ -22,4 +22,6 @@ class H(http.server.SimpleHTTPRequestHandler):
         if urlsplit(self.path).path=='/404.html': self.send_error(404)
         else: super().do_GET()
     def log_message(self,*a): pass
-http.server.HTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()
+# Navegadores podem manter conexões abertas antes de enviar uma requisição.
+# Atender em threads evita que uma aba ociosa bloqueie as demais abas/auditorias.
+http.server.ThreadingHTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()
