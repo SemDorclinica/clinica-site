@@ -22,14 +22,16 @@ def bloqueios():
     # Obrigatórios independem de sua presença no HTML. Redes sociais, CNES e
     # coordenadas opcionais não são inventados para satisfazer um robô.
     obrigatorios = [c.NOME, c.CNPJ, c.REGISTRO_CRM_PJ, c.EMAIL, c.MEDICO['nome'], c.MEDICO['crm'],
-                   c.MEDICO['rqe'], c.MEDICO['especialidades'],
                    c.ENCARREGADO['nome'], c.ENCARREGADO['email'], c.MAPS]
+    # None nos dois campos representa omissão editorial explícita. Se qualquer
+    # qualificação for cadastrada para anúncio, exigir o par completo.
+    qualificacoes = [c.MEDICO['rqe'], c.MEDICO['especialidades']]
+    if any(valor is not None for valor in qualificacoes):
+        obrigatorios.extend(qualificacoes)
     erros = [str(p) for p in c.pendentes(obrigatorios)]
     for valor in obrigatorios:
         if not isinstance(valor, c.Pendente) and (not isinstance(valor, str) or not valor.strip()):
             erros.append('Identificação obrigatória vazia ou inválida')
-    if isinstance(c.MEDICO['especialidades'], str) and not c.MEDICO['especialidades'].strip():
-        erros.append('Especialidade do RQE vazia')
     for email in (c.EMAIL, c.ENCARREGADO['email']):
         if not isinstance(email, c.Pendente) and not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
             erros.append('E-mail inválido')

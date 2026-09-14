@@ -8,10 +8,14 @@ O Nginx serve arquivos; não há aplicação, upload ou conexão ao banco no sit
 O site foi instalado na VPS em **preparação privada** em 14/09/2026. O acesso SSH
 funciona com `clinica-admin`; o Nginx está saudável e as 16 páginas passaram nos
 testes de navegador. **O domínio público ainda aponta para o site anterior.**
+O túnel Cloudflare está saudável, sem rotas, com serviço habilitado na VPS.
+A zona Free foi preparada; o DNS do Registro.br ainda não foi alterado.
 
 Leia primeiro [`docs/hospedagem-estado-2026-09-14.md`](docs/hospedagem-estado-2026-09-14.md):
 contém os caminhos da instalação, acesso de outro computador, testes realizados,
-pendência de restauração do backup e etapas de DNS/HTTPS/SEO. Não reinstalar o
+restauração de conteúdo do backup comprovada e etapas de DNS/HTTPS/SEO. O ensaio
+de 14/09 às 19h54 restaurou 77 tabelas em PostgreSQL 16 descartável; não validou
+papéis, proprietários nem permissões do ambiente de produção. Não reinstalar o
 Docker nem executar novamente a preparação inicial. Nenhuma chave privada ou
 credencial faz parte do repositório.
 
@@ -143,13 +147,14 @@ branch com deploy key de leitura e ativa versões atomicamente; reverte em falha
 
 O GitHub apresenta dois checks: **Qualidade técnica** e **Prontidão para publicação**.
 O segundo falha enquanto houver identificação obrigatória ausente ou falha técnica;
-um teste técnico aprovado não equivale a liberação de publicação. No estado atual,
-falta o nome da especialidade vinculada ao RQE 42252. O registro PJ no CREMERJ
+um teste técnico aprovado não equivale a implantação concluída. Por solicitação
+expressa, esta versão omite o RQE e a especialidade individual. Se qualquer um
+voltar a ser anunciado, o validador exige o par completo. O registro PJ no CREMERJ
 1206893-RJ foi informado pelo solicitante e está separado do CRM do médico.
 Ambos os checks devem estar aprovados antes de liberar uma versão publicável.
 A integração da preparação na `main`, solicitada para continuar em outro computador,
-não remove o portão: o CI continua impedido de produzir o branch `publicado` enquanto
-a identificação estiver incompleta. A prévia na VPS tem `X-Robots-Tag: noindex`;
+não remove o portão: o CI só produz o branch `publicado` quando os testes e a
+identificação anunciada passam. A prévia na VPS tem `X-Robots-Tag: noindex`;
 retirá-lo só faz parte da virada pública, junto da validação de HTTPS e SEO.
 Nenhum código deste repositório configura a VPS ou troca DNS automaticamente.
 Roteiro: `infra/deploy-na-vps.md`.

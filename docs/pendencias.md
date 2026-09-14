@@ -15,7 +15,21 @@
 - O solicitante informou que os demais itens existentes já foram validados.
 - Retratos recuperados do site atual da clínica; origem documentada em marca/fotos.
 
-## Identificação obrigatória ainda incompleta
+## Decisão de publicação — atualização em 14/09/2026
+
+O solicitante pediu expressamente retirar o RQE 42252 do site e publicar.
+Esta versão anuncia o médico com nome e CRM, sem RQE e sem especialidade
+individual. O par de qualificações foi omitido; não foi preenchido por inferência.
+O validador exige ambos completos se qualquer um voltar a ser anunciado.
+Os demais testes técnicos e de identificação continuam obrigatórios.
+
+Isso encerra o bloqueio editorial desta versão, não certifica regularidade perante
+o conselho. A [regra do CFM](https://publicidademedica.cfm.org.br/manual/resolucao-comentada/capitulo-2)
+exige especialidade/RQE quando aplicável. A especialidade real ainda não foi
+confirmada; manter essa conferência administrativa para a clínica, sem atribuir
+aprovação médica ou jurídica nova à solicitação de publicação.
+
+## Histórico da identificação antes dessa decisão
 
 **Especialidade correspondente ao RQE 42252.** O número está confirmado; o nome da
 especialidade não foi fornecido. O portão exige o valor, mesmo se ele for omitido do
@@ -53,9 +67,19 @@ de atendimento por inferência a partir do registro.
 
 ## Etapas externas
 
-Acesso e inspeção da VPS; comprovação de backup/restauração; instalação isolada;
-verificação dos registros DNS e entrega do e-mail; confirmação do RQE; publicação;
-Search Console/Business Profile/Bing e acompanhamento da indexação.
+Acesso SSH, instalação privada isolada e ensaio de restauração do conteúdo do
+backup de 14/09 concluídos. O ensaio restaurou 77 tabelas em PostgreSQL 16
+descartável; não validou papéis, proprietários e permissões de produção. Evidência
+e limites em `docs/hospedagem-estado-2026-09-14.md`.
+
+Túnel Cloudflare conectado na VPS e confirmado Healthy, sem rotas. Zona Free
+preparada, ainda pendente de nameservers; DNS público continua no Framer.
+
+Continuam pendentes: atualização automática, rotas/HTTPS público,
+migração coordenada de DNS e conferência
+do e-mail, publicação, Search Console/Business Profile/Bing e acompanhamento
+da indexação. Recuperação integral do ambiente, cópia externa e cifragem dos
+backups não foram comprovadas por esse ensaio.
 
 A política teve ajustes para descrever Cloudflare e logs sem alegar ausência total
 de tratamento internacional ou anonimização garantida. Sua implantação precisa
@@ -63,6 +87,7 @@ corresponder ao texto; a validação informada do texto anterior está preservad
 histórico, sem atribuir ao médico uma assinatura nova.
 
 Conferir: `python verificar.py --publicar`. No GitHub, o check **Prontidão para
-publicação** fica reprovado enquanto houver esse bloqueio, mesmo com **Qualidade
-técnica** aprovada. Ver também `docs/seo-e-lancamento.md` e
+publicação** continua exigindo identificação anunciada completa e **Qualidade
+técnica** aprovada. A omissão expressa de RQE/especialidade não dispensa os demais
+critérios. Ver também `docs/seo-e-lancamento.md` e
 `docs/revisao-de-lancamento.md`.

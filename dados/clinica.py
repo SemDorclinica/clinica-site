@@ -152,7 +152,9 @@ MEDICO = {
     "nome": "Gustavo Lacerda",
     "nome_registro": "Gustavo Henrique Fabris Lacerda",
     "crm": "CRM-RJ 52-990914",
-    "rqe": "RQE 42252",
+    # Retirada da divulgação solicitada em 14/09/2026. None significa não anunciar;
+    # não declara ausência de registro nem confirmação de especialidade.
+    "rqe": None,
     # ⚠️ "Diretor técnico" e não "responsável técnico": é o termo da Resolução
     #    CFM 2.336/2023, que é a norma que obriga esta linha em toda peça do
     #    ESTABELECIMENTO. A cliente escreveu "Responsável Técnico" ao confirmar,
@@ -180,15 +182,9 @@ MEDICO = {
     #    clínica, com o verbo trocado — e o verbo é a diferença entre informar
     #    e infringir.
     "atuacao": ["Clínica da dor", "Acupuntura médica", "Geriatria"],
-    # ⚠️ Ele tem UM RQE, e um RQE registra UMA especialidade. A CFM 2.336/2023
-    #    só permite anunciar como especialidade o que tem registro — então
-    #    saber QUAL é o 42252 não é detalhe: é o que a página pode escrever ao
-    #    lado do número. Sem isso o site diz "RQE 42252" sem dizer de quê, que
-    #    é um registro sem o que ele registra.
-    "especialidades": Pendente(
-        "qual especialidade o RQE 42252 registra",
-        "consulta pública do CFM, ou a carteira do especialista",
-    ),
+    # Nenhuma especialidade individual anunciada nesta versão, por solicitação.
+    # Se voltar a anunciar, o par especialidade/RQE precisa estar completo.
+    "especialidades": None,
     # ⚠️ A clínica mandou um parágrafo e ele NÃO pode ir como veio, por dois
     #    motivos — a proposta corrigida está em docs/pendencias.md §3, pronta
     #    para o médico aprovar:

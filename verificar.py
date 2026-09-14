@@ -380,9 +380,9 @@ def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: boo
         erro(rel, f"11. ⛔ mesmo rótulo repetido na mesma lista: {repetida!r} "
                   "(foi assim que 'Fibromialgia Fibromialgia' foi ao ar no site anterior)")
 
-    # 13 — a linha de revisão que a Resolução CFM 2.336/2023 exige
+    # 13 — identificação compartilhada das páginas clínicas
     if 'class="revisao"' not in bruto and rel not in SEM_REVISAO:
-        erro(rel, "13. página clínica sem a linha de revisão (nome, CRM e RQE)")
+        erro(rel, "13. página clínica sem a linha de revisão e identificação médica")
 
     # 14 — acessibilidade, o que dá para conferir sem navegador
     if 'class="pular"' not in bruto:

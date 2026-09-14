@@ -337,16 +337,16 @@ def registro_medico() -> str:
     """CRM e RQE derivados da fonte única de dados."""
     m = c.MEDICO
     registro = f'Médico · {T(m["crm"])}'
-    if m['especialidades']:
+    if m['especialidades'] and m['rqe']:
         return f'{registro} · {T(m["especialidades"])} · {T(m["rqe"])}'
-    return f'{registro} · {T(m["rqe"])}'
+    return registro
 
 
 def especialista_medico() -> str:
-    """Apresenta o RQE e a especialidade confirmada. O dado ausente bloqueia a publicação."""
+    """Apresenta somente o par de qualificação completo anunciado."""
     m = c.MEDICO
-    if isinstance(m["especialidades"], c.Pendente):
-        return f'{T(m["rqe"])} — especialidade em confirmação'
+    if not m['rqe'] or not m['especialidades']:
+        return ''
     return f'{T(m["rqe"])} — {T(m["especialidades"])}'
 
 
@@ -356,8 +356,9 @@ def credenciais_medico() -> str:
     linhas = [
         ("Nome no registro", T(m["nome_registro"])),
         ("Registro profissional", T(m["crm"])),
-        ("Registro de especialista", especialista_medico()),
     ]
+    if qualificacao := especialista_medico():
+        linhas.append(("Registro de especialista", qualificacao))
     for f in m["formacao"]:
         # Manter pós-graduações no cadastro até conferir enquadramento e RQE.
         if f["o_que"].startswith("Pós-graduação"):

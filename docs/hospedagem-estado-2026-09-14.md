@@ -2,9 +2,25 @@
 
 ## Situação
 
+**Decisão posterior à preparação:** solicitante autorizou retirar o RQE 42252 e
+publicar a versão sem RQE/especialidade individual. A alteração remove esse
+bloqueio editorial e mantém os testes técnicos. As anotações de horários abaixo
+descrevem a preparação anterior; a implantação pública será registrada ao concluir.
+
 Site instalado e respondendo na VPS em preparação privada. O domínio público
-continua no Framer. Não houve mudança de DNS, instalação de túnel público,
-liberação de portas HTTP/HTTPS ou implementação do portal do paciente.
+continua no Framer. O túnel Cloudflare está conectado, sem rotas. Não houve mudança
+do DNS público, liberação de portas HTTP/HTTPS ou implementação do portal do paciente.
+
+**Atualização às 19h54 (UTC−3):** ensaio de restauração de conteúdo concluído
+em PostgreSQL 16 descartável, com 77 tabelas. Backup original e estado protegido
+do servidor preservados. A especialidade do RQE 42252 continua pendente, conforme
+confirmado novamente pelo solicitante.
+
+**Atualização às 20h16 (UTC−3):** túnel `clinica-site` conectado e serviço habilitado
+na VPS; painel Cloudflare confirmou **Healthy / No routes**. Zona Free preparada,
+aguardando nameservers. HTTPS público, atualização automática do site e migração
+de DNS continuam pendentes. A preparação do túnel foi expressamente autorizada
+sem rotas públicas e sem alteração no Registro.br.
 
 Conteúdo instalado: commit `f82c035cb44429b61719ab5c80133c991fc49e38`, 34 arquivos
 estáticos, quinze páginas e uma 404. Pacote de preparação com SHA256
@@ -97,7 +113,7 @@ essa candidata sobre a configuração privada antes de cumprir a liberação aba
 O banco em produção é **PostgreSQL 16**, cluster `main`, porta 45432. Não concluir
 que a versão do servidor é 18 apenas por haver ferramentas cliente 18 instaladas.
 
-## Pendência do ensaio de backup
+## Ensaio de backup — falha inicial e resultado comprovado
 
 Há backups locais diários, incluindo `clinica-2026-09-14.dump` às 02h30,
 13.846.798 bytes. A leitura de nomes, tamanho e data não comprova restauração.
@@ -109,13 +125,45 @@ confirmou que o `pg_restore` 16.15 instalado responde:
 unsupported version (1.16) in file header
 ```
 
-Também está instalado `postgresql-client-18` 18.4. O cabeçalho do dump é 1.16;
-verificar o comando de backup existente e usar ferramenta compatível no ensaio,
-sem substituir programas, banco ou rotina de backup de produção por tentativa.
-A restauração completa ainda precisa ser comprovada em ambiente descartável.
-O ensaio foi configurado sem rede, sem portas publicadas, com o dump montado
-somente para leitura e dados temporários; o banco em produção não foi restaurado
-nem alterado. Conferir o resultado antes de afirmar que o plano de recuperação passou.
+### Retomada concluída em 14/09/2026 às 19h54 (UTC−3)
+
+O cabeçalho confirmou que o banco de origem é PostgreSQL 16.15, mas o arquivo
+foi gerado com `pg_dump` 18.4. O segundo ensaio usou o `pg_restore` 18.4 já
+instalado para decodificar o arquivo e um servidor PostgreSQL 16 descartável.
+Não houve atualização de programas nem alteração da rotina de backup.
+
+O SQL gerado foi adaptado exclusivamente no preâmbulo: retirada a linha
+`SET transaction_timeout = 0;`, parâmetro indisponível no PostgreSQL 16. O arquivo
+custom original não foi editado. A importação com `psql`, `ON_ERROR_STOP=1` e
+transação única terminou sem erros, incluindo dados, índices e restrições do
+conteúdo exportado; foram identificadas **77 tabelas** na base restaurada.
+
+O contêiner executou como UID/GID 70, sem rede ou portas publicadas, raiz somente
+leitura, nenhuma capacidade adicional, limite de 512 MiB e 0,5 CPU. Recebeu
+somente o SQL de restauração em montagem somente leitura. O contêiner, seus dados
+temporários e os SQLs gerados foram removidos ao final. Diagnósticos privados
+permanecem no diretório root de auditoria.
+
+O relatório confirmou `RESTORE_OK`, hash do backup original inalterado e igualdade
+do estado protegido antes/depois: PIDs e horários de início de PostgreSQL, pgweb,
+SSH e Fail2ban; hashes de configurações protegidas; UFW e encaminhamento IP.
+O site continuou respondendo HTTP 200 com `noindex`.
+
+- Relatório na VPS: `/home/clinica-admin/site-stage.2kPIP3/restore-v2-f54a48c10492.json`.
+- Backup: `clinica-2026-09-14.dump`.
+- SHA256 do backup: `b5c10599750c1d860f16bc6078130b2806d66f7dc397ce005b8b8774638382fc`.
+- Script usado: `/home/clinica-admin/ensaio-v2.py`.
+- SHA256 do script: `2384d44b2e442805896f022b808f30cd15a1e6849f09353603159f56e5fbae77`.
+- Imagem: `postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685`.
+
+**Limites do resultado:** o ensaio usou `--no-owner --no-privileges`; não comprova
+reconstrução de papéis, proprietários, permissões, certificados ou configuração
+completa de produção, nem cópia externa, cifragem ou recuperação de outros backups.
+Não houve comparação linha a linha com o banco em produção ou teste funcional do
+aplicativo. A rotina atual usa ferramenta de versão principal superior à origem;
+revisar separadamente essa escolha e testar backups futuros. A documentação do
+[PostgreSQL](https://www.postgresql.org/docs/18/app-pgdump.html) não garante que
+a saída de uma ferramenta mais nova seja carregável em servidor de versão anterior.
 
 ## Ver a preparação pela conexão SSH
 
@@ -134,19 +182,72 @@ ssh -N -T -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes -i CAMINHO_DA
 Manter esse processo aberto e acessar `http://127.0.0.1:18100/`. O endereço só
 funciona no computador com o túnel aberto; não é o endereço público da clínica.
 
+## Cloudflare preparada — sem publicação
+
+- Túnel remoto: `clinica-site`, ID `9d0eb19c-ce64-46b7-a2a6-3609e2022a7d`.
+- Serviço `cloudflared-site.service`: ativo, habilitado, zero reinicializações
+  na conferência; aproximadamente 17 MiB de memória nesse momento.
+- `cloudflared` 2026.9.1, binário oficial Linux amd64 em
+  `/usr/local/bin/cloudflared-site-2026.9.1`, SHA256
+  `03f1f25d1cc93b9ad6c60569d44060bc4f17ed97075760ed8cfca4b12dcd68cc`.
+- Token em `/etc/cloudflared-site/token`, root:root, modo 600; entregue ao processo
+  por `LoadCredential`, sem token na linha de comando ou no repositório.
+- Unidade e probe instalados estão registrados em `infra/cloudflared-remoto/`.
+  Não executar o instalador inicial novamente nem instalar um segundo serviço.
+- `DynamicUser`, sem capacidades, 256 MiB, 0,5 CPU, caminhos de banco/backups/SSH
+  e Docker inacessíveis. Filtro de IP por unidade permite somente DNS Cloudflare
+  e os 20 IPs de borda conferidos na documentação oficial. Não alterou o UFW.
+- O probe rodou dentro da unidade: TCP ao banco no loopback e no IP da VPS
+  bloqueado; leitura dos caminhos protegidos negada; socket do site respondeu 200.
+  Um listener temporário em `127.0.0.1:45433` foi acessível fora da unidade e
+  inacessível dentro dela, comprovando o filtro. Esse listener foi encerrado.
+- Relatório final: `/home/clinica-admin/site-stage.2kPIP3/cloudflared-conferencia.json`,
+  resultado `CONNECTED`, estado protegido antes/depois igual. Os relatórios
+  anteriores registram tentativas de inicialização, não o estado final.
+- Nenhuma nova porta TCP pública; métricas escutam somente `127.0.0.1:20246`.
+  Conexões QUIC com a borda foram registradas e o painel confirmou saúde.
+  Sem regras de entrada, o conector responde 503; isso é intencional nesta fase.
+- ICMP está desabilitado por falta de privilégios. O aviso de buffer UDP não
+  impediu a conexão. Não foram alterados grupos, capacidades ou parâmetros do kernel.
+
+### Zona e Registro.br
+
+Zona `clinicasemdormacae.com.br` adicionada ao plano Free, ainda pendente.
+Nameservers atribuídos: **`dimitris.ns.cloudflare.com`** e
+**`mallory.ns.cloudflare.com`**. Não foram aplicados no Registro.br.
+
+A importação encontrou apenas os dois A do apex (`31.43.160.6`, `31.43.161.6`)
+e o CNAME `www` para `sites.framer.app`; os três ficaram **DNS only** para
+preservar o site atual nesta preparação. A importação automática não comprova
+inventário completo da zona: exportar e revisar os registros no Registro.br.
+Alteração automática de robots.txt pela Cloudflare foi desativada.
+
+Consulta pública após conectar o túnel manteve `b.sec.dns.br` e `c.sec.dns.br`,
+os endereços Framer e DS ativo (key tag 44325, algoritmo 13, digest tipo 2).
+Coordenar DNSSEC antes de trocar nameservers; não aplicar os novos NS isoladamente.
+O domínio permanece registrado no Registro.br, sem necessidade de transferência.
+
+Referências: [configuração de túnel](https://developers.cloudflare.com/tunnel/get-started/),
+[parâmetros do conector](https://developers.cloudflare.com/tunnel/reference/run-parameters/),
+[IPs de borda](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/tunnel-with-firewall/)
+e [ativação da zona](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/).
+
 ## Para concluir a publicação
 
-1. Concluir o ensaio de recuperação com ferramenta compatível, mantendo o banco
-   atual e suas cópias intactos.
-2. Resolver a identificação publicada: falta a especialidade vinculada ao RQE
-   42252. O solicitante informou que ainda não dispõe desse dado. Não inventar
-   especialidade, remover a validação ou marcar aprovação inexistente. O comando
-   `python verificar.py --publicar` continua reprovando por essa única pendência.
+1. **Concluído:** ensaio de restauração do conteúdo do backup de 14/09 em
+   PostgreSQL 16 descartável, preservando produção e cópia original. Os limites
+   do ensaio estão registrados acima; não o apresentar como recuperação integral
+   de toda a infraestrutura.
+2. **Decisão recebida:** retirar RQE e especialidade individual da divulgação e
+   publicar. Não inventar a especialidade nem registrar aprovação médica nova.
+   A validação continua exigindo nome, CRM e registro PJ, além de um par completo
+   de RQE/especialidade se esse anúncio voltar a existir.
 3. Aguardar os dois checks aprovados e o artefato `publicado`. Ainda não foram
    instalados deploy key GitHub, repositório de atualização ou timer na VPS.
-4. Preparar HTTPS e a entrada pública. O roteiro prevê túnel Cloudflare, mas a
-   conta, credencial, serviço e rotas ainda não foram configurados. Se escolher
-   outra entrada HTTPS, revisar explicitamente esse plano e testar o isolamento.
+4. O conector Cloudflare está preparado e saudável, sem rotas. Após a liberação,
+   configurar apex e www para `unix:/var/lib/clinica-site/socket/nginx.sock`,
+   com fallback 404, e validar o HTTPS público. Não usar o exemplo de túnel local
+   sobre o serviço remoto já instalado.
 5. O solicitante confirmou acesso ao Registro.br. Exportar e revisar a zona completa
    antes de qualquer alteração. O snapshot anterior tinha DNSSEC/DS; não mudar
    nameservers sem coordenar DNSSEC. Apex e www devem mudar de forma consistente.
