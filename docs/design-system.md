@@ -1,7 +1,7 @@
 # SemDor — sistema visual do site
 
 O site usa a marca existente com uma composição institucional própria. A abertura
-em azul profundo identifica a clínica e reúne os canais de agendamento. Os serviços
+em fundo claro identifica a clínica e reúne os canais de agendamento. Os serviços
 formam um diretório, e a fotografia do médico aparece na seção de direção técnica.
 As páginas internas usam cabeçalhos claros, tipografia sem serifa e índice lateral.
 A fonte de implementação é `estatico/css/site.css`; todos os modelos a compartilham.
@@ -10,14 +10,14 @@ A fonte de implementação é `estatico/css/site.css`; todos os modelos a compar
 
 | Papel | Valor |
 |---|---|
-| Ação / marca | `--azul: #123A9E` |
-| Ação em hover | `--azul-escuro: #0A2E86` |
-| Azul institucional | `--navy: #152E50` |
-| Texto principal | `--texto: #172B43` |
-| Texto de leitura | `--texto-2: #3E4E60` |
-| Texto secundário | `--texto-3: #596879` |
-| Fundo de abertura | `--papel: #FAF9F6` |
-| Fundo alternativo | `--fundo: #F5F7F8` |
+| Ação em grafite | `--acao: #343B37` |
+| Ação em hover | `--acao-hover: #202622` |
+| Texto principal | `--texto: #252824` |
+| Texto de leitura | `--texto-2: #4A4D47` |
+| Texto secundário | `--texto-3: #62655F` |
+| Fundo de abertura | `--papel: #F8F7F3` |
+| Fundo alternativo | `--fundo: #F6F5F1` |
+| Contato e rodapé | `--superficie-suave: #F2F1EB` |
 | Tipografia de leitura | IBM Plex Sans, 400/600 |
 | H1 e destaques institucionais | IBM Plex Sans, 600 |
 | H2, H3 e controles | IBM Plex Sans, 600 |
@@ -28,6 +28,10 @@ A fonte de implementação é `estatico/css/site.css`; todos os modelos a compar
 
 As fontes ficam no próprio domínio, com licença OFL e hashes verificáveis. Não usar
 fontes externas em produção. Cores claras são superfícies, não texto sobre branco.
+O azul fica restrito à marca original e aos seus ícones. As superfícies, ações,
+links e estados de interação usam a paleta neutra. Não reintroduzir a faixa
+utilitária acima do cabeçalho nem grandes áreas azuis. Contato e rodapé usam o
+mesmo fundo, separados por um fio discreto, conforme revisão solicitada em 14/09/2026.
 
 ## Componentes
 
@@ -38,12 +42,12 @@ fontes externas em produção. Cores claras são superfícies, não texto sobre 
   O retrato fica na seção própria de direção técnica, com carregamento sob demanda.
 - Aberturas internas: fundo claro, hierarquia de títulos e informações específicas.
   Retrato na página do médico com enquadramento por CSS; sem imagens fictícias.
-- Botões: principal azul; secundário contornado. Texto descreve o destino.
+- Botões: principal grafite; secundário contornado. Texto descreve o destino.
 - Áreas: diretório com nome do atendimento, resumo e link, separado por fios.
 - FAQ: `details/summary` nativos, operáveis com teclado.
 - Localização: endereço textual e link fornecido pela clínica. Não desenhar pino
   presumido, mapa fictício nem alegar comodidades não confirmadas.
-- Rodapé: fundo azul profundo, endereço e contatos. Nome completo do médico,
+- Rodapé: fundo neutro claro, endereço e contatos. Nome completo do médico,
   razão social e registro PJ separados, com texto de 15 px e contraste de leitura.
 - Migalhas: navegação visível nas páginas internas, acompanhando a hierarquia.
 - Índice das páginas longas: navegação lateral no desktop e lista de links após

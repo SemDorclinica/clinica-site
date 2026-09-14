@@ -151,6 +151,15 @@ de teste existem na pasta servida. Nenhum segredo deve estar em recurso público
 Essas barreiras não impedem que alguém controle o próprio navegador ou copie o
 conteúdo público; não representam garantia de invulnerabilidade.
 
+## Próxima etapa: portal do paciente
+
+A análise do código do repositório `Clinica` e a proposta de integração estão em
+[`docs/portal-do-paciente.md`](docs/portal-do-paciente.md). O portal ainda não foi
+implementado. Terá identidade exclusiva de paciente, autorização por documento
+e integração privada; não reutilizar o login da equipe nem publicar prontuários
+no site estático. Preservar o SEO institucional em cada acréscimo e manter páginas
+autenticadas e documentos clínicos fora dos sitemaps e da indexação pública.
+
 ## Diagnóstico do site anterior
 
 Em 14/09/2026 a home respondeu 200 com título “My Framer Site”. Robots e sitemap
