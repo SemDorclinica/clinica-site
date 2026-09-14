@@ -68,6 +68,7 @@ class Leitor(HTMLParser):
         self.links_externos = []
         self.jsonld = []
         self.handlers = []
+        self.html_inseguro = []
         self.ancoras_vazias = 0
         self.details = 0
         self._em_titulo = False
@@ -76,6 +77,10 @@ class Leitor(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag in ('iframe', 'object', 'embed', 'form', 'base', 'style'):
+            self.html_inseguro.append(f'elemento <{tag}> não permitido')
+        if tag == 'meta' and (a.get('http-equiv') or '').lower() == 'refresh':
+            self.html_inseguro.append('redirecionamento por meta refresh')
         if tag == "html":
             self.lang = a.get("lang")
         elif tag == "title":
@@ -122,6 +127,14 @@ class Leitor(HTMLParser):
         for chave in a:
             if chave.lower().startswith("on"):
                 self.handlers.append(chave)
+            if chave in ('style', 'srcdoc'):
+                self.html_inseguro.append(f'atributo {chave} não permitido')
+            if chave in ('href', 'src', 'xlink:href', 'action', 'formaction', 'data', 'poster'):
+                # HTMLParser decodifica entidades em atributos; normalizar os
+                # controles impede ocultar javascript: com &#x61; ou uma tabulação.
+                valor = re.sub(r'[\x00-\x20\x7f]', '', a[chave] or '').lower()
+                if valor.startswith(('javascript:', 'vbscript:', 'data:', 'blob:')):
+                    self.html_inseguro.append(f'URL executável ou embutida em {chave}')
 
     def _srcset(self, valor: str) -> None:
         """`srcset="a.avif 1x, b.avif 2x"` → classifica cada URL."""
@@ -331,10 +344,12 @@ def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: boo
     # 6 — nenhum script executável, nenhum handler inline
     for s in L.scripts:
         tipo = (s.get("type") or "").lower()
-        if tipo != "application/ld+json":
+        if tipo != "application/ld+json" or s.get('src'):
             erro(rel, f"6. ⛔ <script> executável (type={tipo!r}) — o CSP é script-src 'none'")
     if L.handlers:
         erro(rel, f"6. ⛔ atributo de evento inline: {sorted(set(L.handlers))}")
+    for falha in sorted(set(L.html_inseguro)):
+        erro(rel, f"6. ⛔ {falha}")
     if re.search(r"javascript:", bruto, re.I):
         erro(rel, "6. ⛔ href javascript:")
 
@@ -534,7 +549,7 @@ def checar_conjunto(publicando: bool) -> None:
         if not arquivo.is_file():
             continue
         rel = arquivo.relative_to(SAIDA).as_posix()
-        if arquivo.suffix.lower() in (".py", ".pyc", ".sh", ".mjs") or "__pycache__" in rel:
+        if arquivo.suffix.lower() not in ('.html', '.css', '.png', '.svg', '.webp', '.jpg', '.jpeg', '.avif', '.woff2', '.txt', '.xml', '.ico') or any(p.startswith('.') or p == '__pycache__' for p in Path(rel).parts):
             erro(rel, "17. ⛔ ferramenta de build publicada — ela pertence a "
                       "`ferramentas/`, não a `estatico/`")
 

@@ -1,8 +1,10 @@
 # SemDor — sistema visual do site
 
-O site usa a marca existente e uma composição editorial: uma superfície por seção,
-hierarquia tipográfica, separadores leves e fotografias reais. A fonte de implementação
-é `estatico/css/site.css`; todos os modelos compartilham essa folha.
+O site usa a marca existente com uma composição institucional própria. A abertura
+em azul profundo identifica a clínica e reúne os canais de agendamento. Os serviços
+formam um diretório, e a fotografia do médico aparece na seção de direção técnica.
+As páginas internas usam cabeçalhos claros, tipografia sem serifa e índice lateral.
+A fonte de implementação é `estatico/css/site.css`; todos os modelos a compartilham.
 
 ## Tokens
 
@@ -17,7 +19,7 @@ hierarquia tipográfica, separadores leves e fotografias reais. A fonte de imple
 | Fundo de abertura | `--papel: #FAF9F6` |
 | Fundo alternativo | `--fundo: #F5F7F8` |
 | Tipografia de leitura | IBM Plex Sans, 400/600 |
-| H1 e destaques institucionais | IBM Plex Serif, 600 |
+| H1 e destaques institucionais | IBM Plex Sans, 600 |
 | H2, H3 e controles | IBM Plex Sans, 600 |
 | Conteúdo | máximo 1240 px; leitura em 68 caracteres |
 | Espaçamento lateral | 20–48 px, fluido |
@@ -29,17 +31,20 @@ fontes externas em produção. Cores claras são superfícies, não texto sobre 
 
 ## Componentes
 
-- Cabeçalho: logo original, navegação visível e agendamento. Em telas estreitas,
-  navegação quebra linhas; não exige JavaScript nem menu escondido.
-- Abertura: localização, título legível, contexto e ação. Retrato com enquadramento
-  por CSS; nenhuma imagem gerada apresentada como médico ou instalação real.
+- Cabeçalho: logo original, navegação visível e agendamento; permanece disponível
+  durante a rolagem no desktop. No celular, o agendamento fica junto da marca e
+  a navegação ocupa a linha seguinte. Sem JavaScript ou menu escondido.
+- Abertura da home: marca, contexto de atendimento e painel funcional de recepção.
+  O retrato fica na seção própria de direção técnica, com carregamento sob demanda.
+- Aberturas internas: fundo claro, hierarquia de títulos e informações específicas.
+  Retrato na página do médico com enquadramento por CSS; sem imagens fictícias.
 - Botões: principal azul; secundário contornado. Texto descreve o destino.
-- Áreas: linhas separadas por espaço e fio, sem repetição de cartões.
+- Áreas: diretório com nome do atendimento, resumo e link, separado por fios.
 - FAQ: `details/summary` nativos, operáveis com teclado.
 - Localização: endereço textual e link fornecido pela clínica. Não desenhar pino
   presumido, mapa fictício nem alegar comodidades não confirmadas.
-- Rodapé: endereço, contato, identificação do médico e registro PJ da clínica
-  em campos separados. Identificação com texto de 15 px e contraste de leitura.
+- Rodapé: fundo azul profundo, endereço e contatos. Nome completo do médico,
+  razão social e registro PJ separados, com texto de 15 px e contraste de leitura.
 - Migalhas: navegação visível nas páginas internas, acompanhando a hierarquia.
 - Índice das páginas longas: navegação lateral no desktop e lista de links após
   a introdução no celular. Títulos e âncoras são derivados do conteúdo.
@@ -70,6 +75,28 @@ revisão pela data de cada build. A identificação do responsável continua vis
 
 ## Conferência
 
+### Movimento
+
+Os efeitos ficam em CSS local e não dependem de JavaScript ou bibliotecas.
+Tokens: `--tempo-curto` 160 ms, `--tempo-medio` 260 ms e `--tempo-entrada` 560 ms;
+a entrada do retrato dura 700 ms. Movimento de entrada único de até 12 px,
+aplicado a títulos e retrato, mantendo botões e links de entrada estáveis;
+sem animações contínuas, parallax, flashes, zoom do retrato ou atraso de conteúdo.
+
+Botões respondem com cor, sombra e deslocamento discreto; setas acompanham os
+links; o traço da navegação e o indicador da FAQ mudam de estado suavemente.
+O foco de teclado continua explícito. Efeitos de mouse ficam limitados a
+dispositivos com ponteiro preciso. O paciente não precisa esperar uma animação
+para ler o texto ou usar um controle.
+
+`prefers-reduced-motion: reduce` desliga animações, transições e rolagem suave.
+A impressão também desliga os movimentos. Não usar `opacity: 0` para esconder
+títulos ou texto enquanto se espera rolagem: isso prejudica leitura, SEO e LCP.
+Toda adição de efeitos deve preservar esses critérios e a política de SEO.
+
 `ferramentas/acessibilidade.mjs`: axe em 390 e 1366 px, reflow adicional em 320 px,
 imagens, requisições externas, foco, FAQ e navegação. Evidências em `artifacts/`.
 Auditoria automática não substitui avaliação visual nem certifica conformidade integral.
+
+`ferramentas/movimento-seguranca.mjs` confere entrada visível, interação, preferência
+de movimento reduzido, impressão e bloqueio de tentativas controladas de script.

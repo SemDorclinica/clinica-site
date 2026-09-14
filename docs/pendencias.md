@@ -3,6 +3,8 @@
 ## Confirmado nesta entrega
 
 - Responsável técnico e contato de privacidade: Dr. Gustavo Lacerda.
+- Nome completo do diretor no cadastro fornecido: Gustavo Henrique Fabris Lacerda.
+- Razão social: CLINICA DE DOR MACAE LTDA, conforme imagem cadastral enviada.
 - Registro PJ no CREMERJ: 1206893-RJ, informado pelo solicitante em 14/09/2026
   e explicitamente identificado como pessoa jurídica. O CRM individual do
   médico permanece CRM-RJ 52-990914.
@@ -21,8 +23,11 @@ HTML. Não deduzir da filiação ao colégio de acupuntura ou da pós-graduaçã
 
 O cadastro específico de estabelecimentos do CREMERJ foi consultado pelo CNPJ,
 mas a pesquisa exigiu CAPTCHA e não retornou evidência verificável nesta sessão.
-O número PJ foi incorporado conforme confirmação expressa do solicitante,
-sem alegar validação independente ou emissão de certificado pelo conselho.
+Depois, o solicitante enviou a imagem do cadastro, com registro PJ 1206893-RJ,
+CNPJ correspondente, situação Ativo (REGULAR) e nome completo do diretor técnico.
+A evidência foi fornecida pelo solicitante; não alegar consulta independente ou
+emissão de certificado pelo site. A imagem do cadastro PJ não informa a
+especialidade vinculada ao RQE individual do médico.
 Uma referência anterior com os mesmos dígitos era de pessoa física; ela não
 comprova nem invalida, isoladamente, o registro da pessoa jurídica.
 
@@ -31,12 +36,20 @@ Conferir com o CRM a forma de apresentá-las antes de voltar a anunciá-las.
 
 ## Complementos opcionais, sem bloqueio artificial
 
-Razão social completa, CNES, nome do edifício, coordenadas exatas e link específico
+CNES, nome do edifício, coordenadas exatas e link específico
 do Waze não foram recebidos. A clínica é identificada por nome/CNPJ, e a rota usa o
 Maps fornecido. Esses dados podem ser acrescentados quando disponíveis; não são
 substituídos por valores inventados nem por coordenadas aproximadas. Um registro
 histórico do CNES encontrado estava desatualizado e indicava outra sala; não foi
 usado como prova do cadastro atual nem para alterar o endereço confirmado.
+
+## Endereço de atendimento e endereço cadastral
+
+A imagem recente do cadastro PJ indica Sala 703. Questionado sobre a diferença,
+o solicitante confirmou expressamente **Sala 702** como endereço a divulgar aos
+pacientes. Site, contatos e dados estruturados mantêm Sala 702. A adequação do
+cadastro administrativo deve ser tratada pela clínica; não substituir o endereço
+de atendimento por inferência a partir do registro.
 
 ## Etapas externas
 

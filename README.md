@@ -22,6 +22,7 @@ Para a auditoria de navegador (ferramentas de desenvolvimento, não publicadas):
 npm ci
 npx playwright install chromium
 node ferramentas/acessibilidade.mjs
+node ferramentas/movimento-seguranca.mjs
 ```
 
 ## O que está implementado
@@ -33,6 +34,9 @@ orientações ao paciente têm páginas próprias, com navegação institucional
 
 O design system usa a marca e as fotografias reais, tipografia local, cores e
 espaçamentos compartilhados, leitura adaptada ao celular e controles nativos.
+Movimentos e efeitos são feitos em CSS: entrada discreta, resposta dos botões,
+links, navegação e FAQ. Respeitam movimento reduzido e impressão; o conteúdo fica
+visível desde o primeiro quadro, preservando leitura e SEO.
 SEO inclui metadados únicos, canonical, sitemap XML, robots.txt, favicons,
 WebSite, MedicalClinic, Person, entidades de página e breadcrumbs coerentes.
 Nenhuma promessa de indexação ou posição no Google.
@@ -50,6 +54,7 @@ Nenhuma promessa de indexação ou posição no Google.
 - `docs/arquitetura-e-seo.md`: intenção de cada página e critérios de descoberta.
 - `docs/pendencias.md`: valores e acessos que faltam.
 - `docs/revisao-de-lancamento.md`: critérios, correções editoriais e limites da entrega.
+- `docs/seguranca-do-site.md`: proteções verificadas e limites do código no navegador.
 
 ## SEO é requisito de toda alteração
 
@@ -132,6 +137,19 @@ falta o nome da especialidade vinculada ao RQE 42252. O registro PJ no CREMERJ
 Ambos os checks devem estar aprovados antes de integrar uma versão publicável.
 Nenhum código deste repositório configura a VPS ou troca DNS automaticamente.
 Roteiro: `infra/deploy-na-vps.md`.
+
+## Código público e segurança
+
+HTML, CSS, imagens e dados estruturados entregues ao navegador são inspecionáveis.
+Bloquear F12, copiar texto ou clicar com o botão direito não protege o site. Não
+adicionar essas restrições nem ofuscar o conteúdo que pacientes e buscadores leem.
+
+O build copia somente recursos estáticos permitidos; scripts, source maps,
+configurações e arquivos ocultos ficam fora da entrega. A CSP bloqueia scripts,
+handlers e incorporações. O Nginx recusa caminhos internos mesmo quando arquivos
+de teste existem na pasta servida. Nenhum segredo deve estar em recurso público.
+Essas barreiras não impedem que alguém controle o próprio navegador ou copie o
+conteúdo público; não representam garantia de invulnerabilidade.
 
 ## Diagnóstico do site anterior
 

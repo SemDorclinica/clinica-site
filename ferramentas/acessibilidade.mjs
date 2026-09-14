@@ -20,6 +20,11 @@ for (const width of [390,1366]) {
   const response=await page.goto(BASE+route,{waitUntil:'networkidle'});
   if(response.status() !== (route==='/404.html' ? 404 : 200)) failures.push(`${route}: HTTP ${response.status()}`);
   await page.evaluate(()=>document.fonts.ready);
+  for(const img of await page.locator('img[loading="lazy"]').all()){
+   await img.scrollIntoViewIfNeeded();
+   await page.waitForFunction(elemento=>elemento.complete,await img.elementHandle());
+  }
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
   const broken=await page.locator('img').evaluateAll(imgs=>imgs.filter(i=>!i.complete||!i.naturalWidth).map(i=>i.src));
   if(broken.length) failures.push(...broken);
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);

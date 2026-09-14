@@ -47,6 +47,12 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/site-www/releases/seed"
           cp -r publico/. "$RUNNER_TEMP/site-www/releases/seed/"
+          # Arquivos sentinela só no ambiente descartável, fora de publico/.
+          # Os testes precisam provar 404 mesmo quando o arquivo existe.
+          for interno in .env .git/config dados/clinica.py docs/interno.html interno.js site.css.map manifesto-site.json arquivo.zip; do
+            mkdir -p "$(dirname "$RUNNER_TEMP/site-www/releases/seed/$interno")"
+            printf 'ARQUIVO-INTERNO-DE-TESTE' > "$RUNNER_TEMP/site-www/releases/seed/$interno"
+          done
           ln -s releases/seed "$RUNNER_TEMP/site-www/current"
           chmod -R a+rX "$RUNNER_TEMP/site-www"
           echo "SITE_WWW=$RUNNER_TEMP/site-www" >> "$GITHUB_ENV"
@@ -84,6 +90,7 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           node ferramentas/acessibilidade.mjs
+          node ferramentas/movimento-seguranca.mjs
       - name: Evidências
         if: always()
         continue-on-error: true
@@ -115,6 +122,12 @@ jobs:
             echo '### Auditoria de navegador' >> "$GITHUB_STEP_SUMMARY"
             echo '```json' >> "$GITHUB_STEP_SUMMARY"
             cat artifacts/auditoria-browser.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f artifacts/auditoria-movimento-seguranca.json ]; then
+            echo '### Movimento e segurança' >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat artifacts/auditoria-movimento-seguranca.json >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
           echo 'Uploads de evidências são opcionais. A cota de artefatos não controla a publicação do pacote testado neste mesmo job.' >> "$GITHUB_STEP_SUMMARY"

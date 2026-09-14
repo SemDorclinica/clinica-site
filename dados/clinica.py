@@ -49,7 +49,8 @@ def pendentes(*valores) -> list:
 
 NOME = "Clínica SemDor"
 NOME_COMPLETO = "Clínica SemDor — Macaé/RJ"
-RAZAO_SOCIAL = Pendente("razão social", "contrato social")
+# Imagem do cadastro PJ fornecida pelo solicitante em 14/09/2026.
+RAZAO_SOCIAL = "CLINICA DE DOR MACAE LTDA"
 # ✅ Confirmado pela cliente em 11/09/2026. Dígitos verificadores conferidos.
 CNPJ = "30.384.806/0001-91"
 CNES = Pendente("CNES", "cadastro do estabelecimento")
@@ -149,6 +150,7 @@ REDES = {
 MEDICO = {
     "tratamento": "Dr.",
     "nome": "Gustavo Lacerda",
+    "nome_registro": "Gustavo Henrique Fabris Lacerda",
     "crm": "CRM-RJ 52-990914",
     "rqe": "RQE 42252",
     # ⚠️ "Diretor técnico" e não "responsável técnico": é o termo da Resolução

@@ -328,6 +328,11 @@ def nome_medico() -> str:
     return f'{m["tratamento"]} {m["nome"]}'
 
 
+def nome_registro_medico() -> str:
+    """Nome completo do cadastro, usado na identificação formal."""
+    return f'{c.MEDICO["tratamento"]} {c.MEDICO["nome_registro"]}'
+
+
 def registro_medico() -> str:
     """CRM e RQE derivados da fonte única de dados."""
     m = c.MEDICO
@@ -349,6 +354,7 @@ def credenciais_medico() -> str:
     """Apresenta registros, formação confirmada e áreas de atendimento sem equiparar cursos a especialidades."""
     m = c.MEDICO
     linhas = [
+        ("Nome no registro", T(m["nome_registro"])),
         ("Registro profissional", T(m["crm"])),
         ("Registro de especialista", especialista_medico()),
     ]
@@ -379,7 +385,7 @@ def assinatura_medica() -> str:
     """Identificação profissional compartilhada pelas páginas clínicas."""
     return (
         f'<p class="assinatura-medica">{T(c.MEDICO["titulo"])}: '
-        f'<strong>{T(nome_medico())}</strong> — {registro_medico()}</p>'
+        f'<strong>{T(nome_registro_medico())}</strong> — {registro_medico()}</p>'
     )
 
 
@@ -390,11 +396,11 @@ def revisao(pagina: Pagina) -> str:
     from publicacao import aprovacao_pagina
     registro = aprovacao_pagina(pagina.arquivo)
     if not registro:
-        return (f'<aside class="revisao"><p>Responsável técnico: {T(nome_medico())} — '
+        return (f'<aside class="revisao"><p>Responsável técnico: {T(nome_registro_medico())} — '
             f'{registro_medico()}. Informação de caráter educativo; não substitui consulta.</p></aside>')
     quando = registro['data']
     return (f'<aside class="revisao"><p>Responsável técnico: '
-            f'{T(nome_medico())} — {registro_medico()}. '
+            f'{T(nome_registro_medico())} — {registro_medico()}. '
             f'Validação informada em <time datetime="{T(quando)}">{T(_data_br(quando))}</time>.'
             '</p></aside>')
 
@@ -422,6 +428,7 @@ def jsonld_clinica() -> dict:
         "@type": "MedicalClinic",
         "@id": f"{c.BASE}/#clinica",
         "name": c.NOME,
+        "legalName": c.RAZAO_SOCIAL,
         "alternateName": "Clínica SemDor Macaé",
         "taxID": c.CNPJ,
         "url": c.BASE + "/",
@@ -478,7 +485,8 @@ def jsonld_medico() -> dict:
         "@type": "Person",
         "@id": f"{c.BASE}/#medico",
         # Tratamento e nome são propriedades distintas no schema Person.
-        "name": str(m["nome"]),
+        "name": m['nome_registro'],
+        "alternateName": m['nome'],
         "honorificPrefix": str(m["tratamento"]),
         # A especialidade AQUI é a DELE, não a da clínica — e ela ainda não foi
         # confirmada. A propriedade fica de fora enquanto isso: JSON-LD é lido
@@ -670,6 +678,8 @@ def construir(limpar: bool = False) -> int:
         "css_versao": hashlib.sha256((ESTATICO / "css/site.css").read_bytes()).hexdigest()[:12],
         "horario": T(horario_texto()),
         "medico_nome": T(nome_medico()),
+        "medico_nome_registro": T(nome_registro_medico()),
+        "razao_social": T(c.RAZAO_SOCIAL),
         "medico_titulo": T(c.MEDICO["titulo"]),
         "medico_crm": T(c.MEDICO["crm"]),
         # ⚠️ `medico_rqe` NÃO é exposto de propósito. Era com ele que as oito
@@ -682,11 +692,11 @@ def construir(limpar: bool = False) -> int:
         "foto_home": foto(
             "medico-home", 720, 810,
             f"{nome_medico()} no consultório da Clínica SemDor, em Macaé",
-            prioridade=True, pendencia="fotografia real do consultório ou do médico"),
+            pendencia="fotografia real do consultório ou do médico"),
         "foto_medico": foto(
             "medico-ficha", 480, 600,
             f"Retrato de {nome_medico()}, diretor técnico da Clínica SemDor",
-            pendencia="retrato do médico para a página dele"),
+            prioridade=True, pendencia="retrato do médico para a página dele"),
         "imagem_social": imagem_social(),
         "assinatura_medica": assinatura_medica(),
         "convenios": lista_convenios(),
@@ -789,7 +799,7 @@ def escrever_robots() -> None:
 #    já morava — `estatico/` passou a significar, por construção, "o que vai ao
 #    ar". Este filtro é a segunda barreira: a ferramenta que alguém largar aqui
 #    por engano amanhã não é publicada.
-NAO_PUBLICAR = {".py", ".pyc", ".sh", ".mjs", ".md", ".json"}
+EXTENSOES_ESTATICAS = {'.css', '.png', '.svg', '.webp', '.jpg', '.jpeg', '.avif', '.woff2', '.txt', '.ico'}
 
 
 def copiar_estatico() -> None:
@@ -798,9 +808,10 @@ def copiar_estatico() -> None:
         shutil.rmtree(destino)
     shutil.copytree(
         ESTATICO, destino,
-        ignore=lambda _pasta, nomes: [
+        ignore=lambda pasta, nomes: [
             n for n in nomes
-            if n == "__pycache__" or Path(n).suffix.lower() in NAO_PUBLICAR
+            if n.startswith('.') or n == '__pycache__' or (Path(pasta) / n).is_symlink()
+            or ((Path(pasta) / n).is_file() and Path(n).suffix.lower() not in EXTENSOES_ESTATICAS)
         ],
     )
 

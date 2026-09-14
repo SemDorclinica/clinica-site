@@ -8,50 +8,54 @@ ordem: 1
 <section class="abertura abertura-institucional">
   <div class="faixa">
     <div class="abertura-texto">
-      <p class="chapeu">Saúde e cuidado em Macaé · Imbetiba</p>
+      <p class="chapeu">Atendimento médico em Macaé · RJ</p>
       <h1>Clínica SemDor</h1>
-      <p class="abertura-subtitulo">Cuidado com a dor.<br>Atenção à sua história.</p>
-      <p class="lede">Avaliação médica, acupuntura e acompanhamento da dor em Macaé. Um plano de cuidado definido em consulta, considerando sua saúde e sua rotina.</p>
-      <div class="acoes">
-        <a class="botao botao-principal" href="/atendimento/">Agendar uma consulta <span aria-hidden="true">↗</span></a>
-        <a class="botao botao-simples" href="/a-clinica/">Conheça a clínica</a>
-      </div>
-      <p class="abertura-local">Imbetiba, Macaé/RJ <span aria-hidden="true">·</span> <a href="/contato/">Endereço e como chegar</a></p>
+      <p class="abertura-subtitulo">Avaliação médica.<br>Cuidado com a dor.<br>Acompanhamento individual.</p>
+      <p class="lede">Conheça nossos atendimentos e organize sua consulta em Imbetiba. A avaliação médica considera sua história, os tratamentos anteriores e as necessidades do seu dia a dia.</p>
+      <a class="link-seta" href="/a-clinica/">Conheça a clínica <span aria-hidden="true">→</span></a>
     </div>
-    <figure class="retrato">
-      {{ foto_home }}
-      <figcaption><strong>{{ medico_nome }}</strong><span>{{ medico_titulo }} · {{ medico_crm }}</span></figcaption>
-    </figure>
+    <aside class="painel-agenda" aria-labelledby="titulo-agenda">
+      <p class="chapeu">Recepção</p>
+      <h2 id="titulo-agenda">Sua próxima consulta<br>começa por aqui.</h2>
+      <p>Converse com a equipe para conferir horários, convênios e orientações.</p>
+      <a class="botao botao-principal" href="/atendimento/">Agendar uma consulta <span aria-hidden="true">→</span></a>
+      <a class="agenda-telefone" href="tel:{{ telefone_link }}">{{ telefone }}</a>
+      <dl class="agenda-dados">
+        <div><dt>Horário de atendimento</dt><dd>{{ horario }}.</dd></div>
+        <div><dt>Onde estamos</dt><dd>Imbetiba, Macaé/RJ<br><a href="/contato/">Endereço e como chegar</a></dd></div>
+      </dl>
+      <p class="agenda-nota">O horário da consulta é confirmado pela recepção.</p>
+    </aside>
   </div>
 </section>
 
 <nav class="atalhos faixa" aria-label="Acesso rápido para pacientes">
-  <a href="/primeira-consulta/"><span class="atalho-numero" aria-hidden="true">01</span><span><strong>Primeira consulta</strong><small>Documentos e orientações</small></span><span aria-hidden="true">↗</span></a>
-  <a href="/convenios/"><span class="atalho-numero" aria-hidden="true">02</span><span><strong>Convênios e particular</strong><small>Planos e cobertura</small></span><span aria-hidden="true">↗</span></a>
-  <a href="/contato/"><span class="atalho-numero" aria-hidden="true">03</span><span><strong>Encontre a clínica</strong><small>Localização e horários</small></span><span aria-hidden="true">↗</span></a>
+  <a href="/primeira-consulta/"><span><strong>Vou à primeira consulta</strong><small>Confira documentos e orientações</small></span><span aria-hidden="true">→</span></a>
+  <a href="/convenios/"><span><strong>Quero usar meu convênio</strong><small>Veja os planos e o que confirmar</small></span><span aria-hidden="true">→</span></a>
+  <a href="/contato/"><span><strong>Preciso chegar à clínica</strong><small>Endereço, estacionamento e acesso</small></span><span aria-hidden="true">→</span></a>
 </nav>
 
-<section>
+<section class="secao-atendimentos">
   <div class="faixa">
-    <div class="cabecalho-secao"><div><p class="chapeu">Especialidades e serviços</p><h2>Conheça as áreas de atendimento</h2></div><a class="link-seta" href="/especialidades/">Ver todas as áreas <span aria-hidden="true">↗</span></a></div>
-    <div class="servicos-destaque">
-      <article class="servico-destaque"><p class="numero-editorial" aria-hidden="true">01 /</p><h3><a href="/clinica-da-dor/">Clínica da Dor</a></h3><p>Avaliação do quadro doloroso e acompanhamento individual. Conheça como funciona a consulta e quais recursos podem fazer parte do tratamento.</p><a class="link-seta" href="/clinica-da-dor/">Sobre o cuidado com a dor <span aria-hidden="true">→</span></a></article>
-      <article class="servico-destaque"><p class="numero-editorial" aria-hidden="true">02 /</p><h3><a href="/acupuntura-medica/">Acupuntura médica</a></h3><p>Indicação definida em avaliação médica. Saiba como são as sessões, o acompanhamento e a conferência de cobertura pelo convênio.</p><a class="link-seta" href="/acupuntura-medica/">Conheça a acupuntura <span aria-hidden="true">→</span></a></article>
-      <article class="servico-destaque"><p class="numero-editorial" aria-hidden="true">03 /</p><h3><a href="/especialidades/">Outras especialidades</a></h3><p>Psiquiatria, Geriatria, Endocrinologia e Ginecologia, além dos serviços de fisioterapia, psicologia e reabilitação.</p><a class="link-seta" href="/especialidades/">Consulte os atendimentos <span aria-hidden="true">→</span></a></article>
+    <div class="cabecalho-secao"><div><p class="chapeu">Especialidades e serviços</p><h2>Encontre o atendimento<br>que você procura.</h2></div><p>Informações sobre as consultas e os cuidados disponíveis na Clínica SemDor.</p></div>
+    <div class="diretorio-servicos">
+      <article><div><p class="chapeu">Avaliação e acompanhamento</p><h3><a href="/clinica-da-dor/">Clínica da Dor</a></h3></div><p>Avaliação do quadro doloroso, revisão dos tratamentos e acompanhamento da evolução de cada paciente.</p><a class="link-seta" href="/clinica-da-dor/">Conheça o atendimento <span aria-hidden="true">→</span></a></article>
+      <article><div><p class="chapeu">Indicação individual</p><h3><a href="/acupuntura-medica/">Acupuntura médica</a></h3></div><p>Como são as sessões, os cuidados e as dúvidas a esclarecer antes de iniciar o tratamento.</p><a class="link-seta" href="/acupuntura-medica/">Sobre as sessões <span aria-hidden="true">→</span></a></article>
+      <article><div><p class="chapeu">Outras áreas de cuidado</p><h3><a href="/especialidades/">Especialidades e serviços</a></h3></div><p>Psiquiatria, Geriatria, Endocrinologia e Ginecologia, além de fisioterapia, psicologia e reabilitação.</p><a class="link-seta" href="/especialidades/">Ver todos os atendimentos <span aria-hidden="true">→</span></a></article>
     </div>
   </div>
 </section>
 
-<section class="calma">
-  <div class="faixa institucional-divisao">
-    <div><p class="chapeu">A Clínica SemDor</p><h2>Informação clara em cada etapa do atendimento.</h2><p>Na Clínica SemDor, em Imbetiba, você encontra informações sobre os atendimentos, o profissional responsável e a preparação para a consulta.</p><p>Conheça a clínica e converse com a recepção para verificar horários, disponibilidade e condições do seu plano.</p><a class="link-seta" href="/a-clinica/">Nossa clínica <span aria-hidden="true">→</span></a></div>
-    <div class="ficha-institucional"><p class="chapeu">Direção técnica</p><h3>{{ medico_nome }}</h3><p>{{ medico_registro }}</p><a href="/dr-gustavo-lacerda/">Registro profissional e formação</a><hr><p class="chapeu">Localização</p><address>{{ endereco }}<br>CEP {{ cep }}</address><p class="nota-acesso">Estacionamento e acessibilidade no local.</p><a href="/contato/">Orientações de acesso</a></div>
+<section class="secao-direcao">
+  <div class="faixa direcao-grade">
+    <figure class="retrato retrato-direcao">{{ foto_home }}<figcaption>{{ medico_nome }} · {{ medico_titulo }}</figcaption></figure>
+    <div class="direcao-texto"><p class="chapeu">Conheça a clínica</p><h2>Quem responde<br>pelo seu atendimento.</h2><p class="direcao-nome">{{ medico_nome }}</p><p class="assinatura-medica">{{ medico_registro }}</p><p>A Clínica SemDor tem direção técnica de {{ medico_nome_registro }}. Consulte seus registros profissionais e a formação apresentada pela clínica.</p><a class="link-seta" href="/dr-gustavo-lacerda/">Registro profissional e formação <span aria-hidden="true">→</span></a><div class="direcao-local"><p class="chapeu">Em Imbetiba, Macaé</p><address>{{ endereco }}<br>CEP {{ cep }}</address><p>Estacionamento e acessibilidade no local.</p><a href="/contato/">Orientações de acesso</a></div></div>
   </div>
 </section>
 
-<section>
+<section class="secao-pacientes">
   <div class="faixa institucional-divisao">
-    <div><p class="chapeu">Para pacientes</p><h2>Organize sua visita.</h2><p>Reunimos as informações práticas para agendar, preparar seus documentos e chegar à clínica.</p><a class="link-seta" href="/para-pacientes/">Acesse o guia do paciente <span aria-hidden="true">→</span></a></div>
+    <div><p class="chapeu">Antes da sua visita</p><h2>O que você precisa saber.</h2><p>Agendamento, documentos, convênios e acesso. As informações práticas estão reunidas no guia do paciente.</p><a class="link-seta" href="/para-pacientes/">Acesse o guia do paciente <span aria-hidden="true">→</span></a></div>
     <div class="perguntas perguntas-home">
       <details><summary>Como agendar na Clínica SemDor?</summary><div class="resposta"><p>A recepção atende por <a href="{{ whatsapp_link }}">WhatsApp</a> e pelo telefone <a href="tel:{{ telefone_link }}">{{ telefone }}</a>. Consulte <a href="/atendimento/">as orientações de agendamento</a>.</p></div></details>
       <details><summary>Quais convênios são atendidos?</summary><div class="resposta"><p>Atendemos {{ convenios_frase }}. A cobertura varia conforme o plano e o serviço. Consulte <a href="/convenios/">os convênios e documentos necessários</a>.</p></div></details>
@@ -60,4 +64,4 @@ ordem: 1
   </div>
 </section>
 
-<section class="chamada"><div class="faixa"><h2>Fale com a recepção</h2><p>{{ horario }}.</p><div class="acoes"><a class="botao botao-principal" href="{{ whatsapp_link }}">Conversar pelo WhatsApp</a><a class="botao botao-simples" href="tel:{{ telefone_link }}">Ligar: {{ telefone }}</a></div></div></section>
+<section class="chamada"><div class="faixa"><h2>Fale com a recepção.</h2><p>Consulte a agenda e organize sua visita à Clínica SemDor.</p><div class="acoes"><a class="botao botao-principal" href="{{ whatsapp_link }}">Conversar pelo WhatsApp</a><a class="botao botao-simples" href="tel:{{ telefone_link }}">Ligar: {{ telefone }}</a></div></div></section>

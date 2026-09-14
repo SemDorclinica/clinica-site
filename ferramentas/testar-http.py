@@ -15,13 +15,20 @@ def pedir(path,status=200,method='GET',host=None):
     except HTTPError as e: resposta=e
     assert resposta.code==status,(path,method,resposta.code,status)
     for header in HEADERS: assert resposta.headers.get(header),(path,header)
+    csp={parte.split()[0]: parte.split()[1:] for parte in resposta.headers['Content-Security-Policy'].split(';') if parte.strip()}
+    for diretiva in ('default-src','script-src','script-src-elem','script-src-attr','object-src','base-uri','form-action','frame-ancestors'):
+        assert csp.get(diretiva)==["'none'"],(path,'CSP enfraquecida',diretiva)
+    assert resposta.headers['X-Content-Type-Options']=='nosniff'
     assert 'noindex' not in resposta.headers.get('X-Robots-Tag','').lower()
     return resposta
 
 for path in ['/', '/contato/', '/robots.txt', '/sitemap.xml','/estatico/css/site.css','/estatico/img/icone-96.png']:
     pedir(path); pedir(path,method='HEAD')
-for path in ['/nao-existe', '/.git/config', '/backup.sql','/404.html']:
-    pedir(path,404)
+for path in ['/nao-existe', '/.git/config', '/.env', '/backup.sql', '/404.html',
+             '/dados/clinica.py', '/docs/interno.html', '/interno.js', '/site.css.map',
+             '/manifesto-site.json', '/arquivo.zip', '/%2eenv', '/README.md', '/package-lock.json']:
+    assert b'ARQUIVO-INTERNO-DE-TESTE' not in pedir(path,404).read(),path
+    pedir(path,404,method='HEAD')
 for method in ['POST','PUT','DELETE','OPTIONS']:
     pedir('/',405,method=method)
 assert pedir('/contato',301).headers['Location']=='/contato/'
