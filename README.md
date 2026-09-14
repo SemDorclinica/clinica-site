@@ -8,6 +8,8 @@ O Nginx serve arquivos; não há aplicação, upload ou conexão ao banco no sit
 O site foi instalado na VPS em **preparação privada** em 14/09/2026. O acesso SSH
 funciona com `clinica-admin`; o Nginx está saudável e as 16 páginas passaram nos
 testes de navegador. **O domínio público ainda aponta para o site anterior.**
+O túnel Cloudflare está saudável, sem rotas, com serviço habilitado na VPS.
+A zona Free foi preparada; o DNS do Registro.br ainda não foi alterado.
 
 Leia primeiro [`docs/hospedagem-estado-2026-09-14.md`](docs/hospedagem-estado-2026-09-14.md):
 contém os caminhos da instalação, acesso de outro computador, testes realizados,

@@ -3,14 +3,19 @@
 ## Situação
 
 Site instalado e respondendo na VPS em preparação privada. O domínio público
-continua no Framer. Não houve mudança de DNS, instalação de túnel público,
-liberação de portas HTTP/HTTPS ou implementação do portal do paciente.
+continua no Framer. O túnel Cloudflare está conectado, sem rotas. Não houve mudança
+do DNS público, liberação de portas HTTP/HTTPS ou implementação do portal do paciente.
 
 **Atualização às 19h54 (UTC−3):** ensaio de restauração de conteúdo concluído
 em PostgreSQL 16 descartável, com 77 tabelas. Backup original e estado protegido
 do servidor preservados. A especialidade do RQE 42252 continua pendente, conforme
-confirmado novamente pelo solicitante. HTTPS/túnel, atualização automática e
-migração de DNS ainda não foram configurados.
+confirmado novamente pelo solicitante.
+
+**Atualização às 20h16 (UTC−3):** túnel `clinica-site` conectado e serviço habilitado
+na VPS; painel Cloudflare confirmou **Healthy / No routes**. Zona Free preparada,
+aguardando nameservers. HTTPS público, atualização automática do site e migração
+de DNS continuam pendentes. A preparação do túnel foi expressamente autorizada
+sem rotas públicas e sem alteração no Registro.br.
 
 Conteúdo instalado: commit `f82c035cb44429b61719ab5c80133c991fc49e38`, 34 arquivos
 estáticos, quinze páginas e uma 404. Pacote de preparação com SHA256
@@ -172,6 +177,56 @@ ssh -N -T -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes -i CAMINHO_DA
 Manter esse processo aberto e acessar `http://127.0.0.1:18100/`. O endereço só
 funciona no computador com o túnel aberto; não é o endereço público da clínica.
 
+## Cloudflare preparada — sem publicação
+
+- Túnel remoto: `clinica-site`, ID `9d0eb19c-ce64-46b7-a2a6-3609e2022a7d`.
+- Serviço `cloudflared-site.service`: ativo, habilitado, zero reinicializações
+  na conferência; aproximadamente 17 MiB de memória nesse momento.
+- `cloudflared` 2026.9.1, binário oficial Linux amd64 em
+  `/usr/local/bin/cloudflared-site-2026.9.1`, SHA256
+  `03f1f25d1cc93b9ad6c60569d44060bc4f17ed97075760ed8cfca4b12dcd68cc`.
+- Token em `/etc/cloudflared-site/token`, root:root, modo 600; entregue ao processo
+  por `LoadCredential`, sem token na linha de comando ou no repositório.
+- Unidade e probe instalados estão registrados em `infra/cloudflared-remoto/`.
+  Não executar o instalador inicial novamente nem instalar um segundo serviço.
+- `DynamicUser`, sem capacidades, 256 MiB, 0,5 CPU, caminhos de banco/backups/SSH
+  e Docker inacessíveis. Filtro de IP por unidade permite somente DNS Cloudflare
+  e os 20 IPs de borda conferidos na documentação oficial. Não alterou o UFW.
+- O probe rodou dentro da unidade: TCP ao banco no loopback e no IP da VPS
+  bloqueado; leitura dos caminhos protegidos negada; socket do site respondeu 200.
+  Um listener temporário em `127.0.0.1:45433` foi acessível fora da unidade e
+  inacessível dentro dela, comprovando o filtro. Esse listener foi encerrado.
+- Relatório final: `/home/clinica-admin/site-stage.2kPIP3/cloudflared-conferencia.json`,
+  resultado `CONNECTED`, estado protegido antes/depois igual. Os relatórios
+  anteriores registram tentativas de inicialização, não o estado final.
+- Nenhuma nova porta TCP pública; métricas escutam somente `127.0.0.1:20246`.
+  Conexões QUIC com a borda foram registradas e o painel confirmou saúde.
+  Sem regras de entrada, o conector responde 503; isso é intencional nesta fase.
+- ICMP está desabilitado por falta de privilégios. O aviso de buffer UDP não
+  impediu a conexão. Não foram alterados grupos, capacidades ou parâmetros do kernel.
+
+### Zona e Registro.br
+
+Zona `clinicasemdormacae.com.br` adicionada ao plano Free, ainda pendente.
+Nameservers atribuídos: **`dimitris.ns.cloudflare.com`** e
+**`mallory.ns.cloudflare.com`**. Não foram aplicados no Registro.br.
+
+A importação encontrou apenas os dois A do apex (`31.43.160.6`, `31.43.161.6`)
+e o CNAME `www` para `sites.framer.app`; os três ficaram **DNS only** para
+preservar o site atual nesta preparação. A importação automática não comprova
+inventário completo da zona: exportar e revisar os registros no Registro.br.
+Alteração automática de robots.txt pela Cloudflare foi desativada.
+
+Consulta pública após conectar o túnel manteve `b.sec.dns.br` e `c.sec.dns.br`,
+os endereços Framer e DS ativo (key tag 44325, algoritmo 13, digest tipo 2).
+Coordenar DNSSEC antes de trocar nameservers; não aplicar os novos NS isoladamente.
+O domínio permanece registrado no Registro.br, sem necessidade de transferência.
+
+Referências: [configuração de túnel](https://developers.cloudflare.com/tunnel/get-started/),
+[parâmetros do conector](https://developers.cloudflare.com/tunnel/reference/run-parameters/),
+[IPs de borda](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/tunnel-with-firewall/)
+e [ativação da zona](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/).
+
 ## Para concluir a publicação
 
 1. **Concluído:** ensaio de restauração do conteúdo do backup de 14/09 em
@@ -184,9 +239,10 @@ funciona no computador com o túnel aberto; não é o endereço público da clí
    `python verificar.py --publicar` continua reprovando por essa única pendência.
 3. Aguardar os dois checks aprovados e o artefato `publicado`. Ainda não foram
    instalados deploy key GitHub, repositório de atualização ou timer na VPS.
-4. Preparar HTTPS e a entrada pública. O roteiro prevê túnel Cloudflare, mas a
-   conta, credencial, serviço e rotas ainda não foram configurados. Se escolher
-   outra entrada HTTPS, revisar explicitamente esse plano e testar o isolamento.
+4. O conector Cloudflare está preparado e saudável, sem rotas. Após a liberação,
+   configurar apex e www para `unix:/var/lib/clinica-site/socket/nginx.sock`,
+   com fallback 404, e validar o HTTPS público. Não usar o exemplo de túnel local
+   sobre o serviço remoto já instalado.
 5. O solicitante confirmou acesso ao Registro.br. Exportar e revisar a zona completa
    antes de qualquer alteração. O snapshot anterior tinha DNSSEC/DS; não mudar
    nameservers sem coordenar DNSSEC. Apex e www devem mudar de forma consistente.

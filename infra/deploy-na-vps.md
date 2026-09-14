@@ -131,10 +131,17 @@ comprova a ausência de rota, além de ensaiar publicação e rollback reais.
 
 ## 6. Túnel e DNS
 
-Instalar cloudflared conforme documentação oficial da Cloudflare e registrar túnel
-na conta da clínica; usar `cloudflared.yml.example`, com UUID/credencial verdadeiros.
-Instalar o serviço apontando explicitamente para `/etc/cloudflared/config.yml`.
-Criar rotas para apex e www com `service: unix:/var/lib/clinica-site/socket/nginx.sock`. Nenhuma nova porta pública 80/443 é necessária.
+Na VPS já existe um túnel **gerenciado remotamente**, conectado e sem rotas em
+14/09/2026. Não instalar um segundo serviço. Estado, evidências e pendências em
+`docs/hospedagem-estado-2026-09-14.md`; unidade instalada em `cloudflared-remoto/`.
+O arquivo `cloudflared.yml.example` descreve a alternativa gerenciada localmente,
+não usada nessa instalação. Não misturar o JSON de credenciais dessa alternativa
+com o token do serviço remoto.
+
+Após a liberação do conteúdo e a revisão de DNS/DNSSEC, criar rotas remotas para
+apex e www com `service: unix:/var/lib/clinica-site/socket/nginx.sock` e fallback
+404. Nenhuma nova porta pública 80/443 é necessária. Testar a configuração antes
+da virada e preservar o filtro de IP e as restrições do conector.
 Referência: https://developers.cloudflare.com/tunnel/concepts/routing/
 
 O domínio atual redireciona apex para www. Trocar ambos de forma coordenada para não

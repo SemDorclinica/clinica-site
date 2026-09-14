@@ -1,0 +1,45 @@
+[Unit]
+Description=Cloudflare connector for the private clinica-site preparation
+After=network-online.target docker.service
+Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=cloudflared-site
+LoadCredential=tunnel-token:/etc/cloudflared-site/token
+RuntimeDirectory=cloudflared-site
+LogsDirectory=cloudflared-site
+ExecStartPre=/usr/bin/python3 /etc/cloudflared-site/probe.py
+ExecStart=/usr/local/bin/cloudflared-site-2026.9.1 tunnel --no-autoupdate --edge-ip-version 4 --metrics 127.0.0.1:20246 --pidfile /run/cloudflared-site/connected.pid --log-directory /var/log/cloudflared-site --loglevel info run --dns-resolver-addrs 1.1.1.1:53 --dns-resolver-addrs 1.0.0.1:53 --token-file %d/tunnel-token
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=40
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=128
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+BindReadOnlyPaths=/etc/cloudflared-site/resolv.conf:/etc/resolv.conf
+InaccessiblePaths=-/var/backups -/etc/postgresql -/var/lib/postgresql -/run/postgresql -/run/docker.sock -/etc/clinica-site -/var/lib/clinica-site/.ssh -/var/lib/clinica-site/repo
+IPAddressDeny=any
+IPAddressAllow=1.1.1.1 1.0.0.1 198.41.192.167 198.41.192.67 198.41.192.57 198.41.192.107 198.41.192.27 198.41.192.7 198.41.192.227 198.41.192.47 198.41.192.37 198.41.192.77 198.41.200.13 198.41.200.193 198.41.200.33 198.41.200.233 198.41.200.53 198.41.200.63 198.41.200.113 198.41.200.73 198.41.200.43 198.41.200.23
+
+[Install]
+WantedBy=multi-user.target

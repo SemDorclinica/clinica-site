@@ -1,4 +1,5 @@
-# Instalar em /etc/cloudflared/config.yml após criar o túnel na conta da clínica.
+# Alternativa para túnel gerenciado localmente; NÃO usada na VPS em 14/09/2026.
+# A instalação atual usa token e configuração remota; ver cloudflared-remoto/.
 tunnel: UUID_DO_TUNEL
 credentials-file: /etc/cloudflared/UUID_DO_TUNEL.json
 ingress:
