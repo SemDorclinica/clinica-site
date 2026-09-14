@@ -22,7 +22,7 @@ def preparar(pacote: bytes, destino: Path):
     if len(pacote) > 50_000_000:
         raise ValueError('Pacote acima de 50 MB')
     arquivos = {}
-    with tarfile.open(fileobj=io.BytesIO(pacote)) as tar:
+    with tarfile.open(fileobj=io.BytesIO(pacote), mode="r:") as tar:
         for item in tar.getmembers():
             if len(arquivos)>1000: raise ValueError('Arquivos demais')
             if item.isdir(): continue

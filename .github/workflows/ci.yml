@@ -12,8 +12,10 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-latest
+    permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - uses: actions/setup-node@v4
@@ -80,12 +82,14 @@ jobs:
           node ferramentas/acessibilidade.mjs
       - name: Evidências
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: evidencias
           path: artifacts/
           retention-days: 14
       - name: Pacote exato testado
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: site
@@ -94,40 +98,41 @@ jobs:
             manifesto-site.json
             portao.txt
           retention-days: 14
+      - name: Resumo verificável
+        if: always()
+        run: |
+          if [ -f artifacts/auditoria-browser.json ]; then
+            echo '### Auditoria de navegador' >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat artifacts/auditoria-browser.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo 'Uploads de evidências são opcionais. A cota de artefatos não controla a publicação do pacote testado neste mesmo job.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar o conteúdo testado, sem reconstruir
+        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.portao.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          origem="$PWD"
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          if git fetch origin publicado; then
+            git worktree add "$RUNNER_TEMP/site-publicado" -B publicado FETCH_HEAD
+          else
+            git worktree add --detach "$RUNNER_TEMP/site-publicado" HEAD
+            git -C "$RUNNER_TEMP/site-publicado" checkout --orphan publicado
+          fi
+          cd "$RUNNER_TEMP/site-publicado"
+          git rm -rf --ignore-unmatch .
+          cp -r "$origem/publico" .
+          cp "$origem/manifesto-site.json" .
+          git add -f publico manifesto-site.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publicar ${GITHUB_SHA}"
+          git push origin publicado
       - name: Logs e encerramento
         if: always()
         run: |
           docker compose -f infra/compose.yml logs --tail 50
           docker compose -f infra/compose.yml down
-  publicar:
-    needs: verificar
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions: {contents: write}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {name: site, path: pacote}
-      - name: Publicar somente o artefato aprovado e testado
-        run: |
-          if [ "$(cat pacote/portao.txt)" != success ]; then
-            echo '### Site não publicado: portão de conteúdo bloqueado' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          origem="$PWD"
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          if git fetch origin publicado; then
-            git worktree add /tmp/site-publicado -B publicado FETCH_HEAD
-          else
-            git worktree add --detach /tmp/site-publicado HEAD
-            git -C /tmp/site-publicado checkout --orphan publicado
-          fi
-          cd /tmp/site-publicado
-          git rm -rf --ignore-unmatch .
-          cp -r "$origem/pacote/publico" .
-          cp "$origem/pacote/manifesto-site.json" .
-          git add -f publico manifesto-site.json
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Publicar ${GITHUB_SHA}"
-          git push origin publicado

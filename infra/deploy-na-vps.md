@@ -7,9 +7,7 @@ certificados, regras de acesso dos clientes ou registros de outros serviços.
 ## 1. Inventário e ponto de retorno
 
 Conferir em leitura: `ss -lntp`, `free -h`, `df -h`, `ufw status numbered`,
-`docker network ls`, unidades systemd e backups. Verificar que 8080 está disponível,
-que a bridge `br-clinica-site` não existe para outro serviço e que os limites do
-site cabem na máquina. Se Docker ainda não existe, planejar sua instalação:
+`docker network ls`, unidades systemd e backups. Verificar que os limites do site cabem na máquina e que o caminho do socket está reservado ao site. Nenhuma porta TCP do host será publicada pelo container. Se Docker ainda não existe, planejar sua instalação:
 ele altera regras de rede, o que merece ensaio antes de tocar no host do banco.
 
 Documentar o último backup e comprovar restauração numa base descartável. O script
@@ -25,6 +23,7 @@ A cifragem e cópia externa devem ser verificadas no ambiente; este repo não as
 sudo useradd --system --home-dir /var/lib/clinica-site --create-home --shell /usr/sbin/nologin site
 sudo install -d -o root -g root -m 755 /etc/clinica-site
 sudo install -d -o site -g site -m 755 /srv/clinica-site/www
+sudo install -d -o 101 -g 101 -m 755 /var/lib/clinica-site/socket
 sudo install -d -o site -g site -m 700 /var/lib/clinica-site/.ssh
 sudo -u site ssh-keygen -t ed25519 -N '' -f /var/lib/clinica-site/.ssh/id_ed25519
 ```
@@ -40,28 +39,30 @@ sudo -u site env HOME=/var/lib/clinica-site git clone --no-checkout git@github.c
 
 Instalar estes arquivos a partir de um commit revisado da branch principal:
 `nginx.conf`, `compose.yml`, `atualizar.py` em `/etc/clinica-site/`, dono root,
-arquivos 644. Instalar os três arquivos `site-*.service/timer` em
+arquivos 644. Instalar os dois arquivos `site-atualizar.service/timer` em
 `/etc/systemd/system/`. Não consumir infraestrutura do branch publicado: ele contém
 apenas `publico/` e `manifesto-site.json`. Mudanças de infraestrutura são explícitas.
 
-## 3. Isolamento antes do container
+## 3. Container sem rede
 
 ```sh
 sudo systemctl daemon-reload
-sudo systemctl enable --now site-isolamento.service
-sudo iptables -C INPUT -i br-clinica-site -m conntrack --ctstate NEW -j REJECT
-sudo ip6tables -C INPUT -i br-clinica-site -m conntrack --ctstate NEW -j REJECT
 cd /etc/clinica-site
 sudo docker compose config
 sudo docker compose up -d
+sudo docker inspect clinica-site --format '{{.HostConfig.NetworkMode}}'
 ```
 
-A bridge interna não permite saída externa, mas pode alcançar o host: por isso
-há a regra INPUT específica da interface. Ela não limpa firewall nem altera a porta
-45432 dos clientes clínicos. Não montar backups, /var/run/docker.sock, Git ou SSH.
-Conferir a regra depois de qualquer reload do UFW; a unidade é idempotente e pode
-ser reiniciada para reaplicá-la. O cloudflared roda no host e acessa 127.0.0.1:8080.
-O site recebe 128 MiB, 0,5 CPU e 64 processos. O túnel também deve ser monitorado.
+O modo deve ser `none`. Não há bridge, gateway, porta publicada nem nova regra de
+firewall para este container. Ele recebe um socket Unix em
+`/var/lib/clinica-site/socket/nginx.sock`; cloudflared e o updater acessam esse socket
+no host. Dentro do container, o diretório equivalente é `/run/site`.
+
+A porta 8080 só escuta no loopback PRIVADO do container para healthcheck; não é a
+porta 8080 da VPS. Não montar backups, Docker socket, Git ou chaves SSH. O único
+bind mount gravável é a pasta do socket, sem dados clínicos. Ela pertence ao UID/GID
+101 da imagem; o caminho deve ser atravessável pelo usuário do túnel e pelo updater.
+O Nginx recebe 128 MiB, 0,5 CPU e 64 processos. Monitorar também o cloudflared no host.
 
 ## 4. Primeira publicação e atualização
 
@@ -72,7 +73,7 @@ versão; assim que o artefato estiver disponível:
 ```sh
 sudo systemctl start site-atualizar.service
 sudo docker exec clinica-site nginx -t
-curl -fsSI http://127.0.0.1:8080/
+curl --unix-socket /var/lib/clinica-site/socket/nginx.sock -fsSI http://localhost/
 sudo systemctl enable --now site-atualizar.timer
 ```
 
@@ -95,21 +96,20 @@ reativar o timer. Nunca usar `git reset --hard` no sistema Clinica.
 
 ## 5. Provar separação no servidor
 
-De dentro de clinica-site, tentativas TCP para 45432 no gateway da bridge e no IP
-real da VPS devem falhar. Confirmar que há listener na porta antes do teste; conexão
-falhando por ausência de programa não demonstra isolamento. Também testar saída
-externa e verificar montagens/permissões. Um teste de 127.0.0.1 no container sozinho
-não prova nada sobre o banco no host. Conferir funcionamento normal dos apps clínicos.
-
-O CI faz essa prova com listener descartável e testa HTTP real, duas publicações,
-falha de uma publicação e rollback; isso não substitui a conferência na VPS.
+Conferir `NetworkMode=none`, interfaces e montagens. De dentro do container, tentar
+TCP para o IP real da VPS na porta 45432 deve falhar, assim como saída à internet.
+Não usar 127.0.0.1 como única prova: ele é o próprio container. Conferir que nenhum
+certificado, backup, `.git` ou Docker socket está montado. Verificar os apps clínicos
+antes/depois, sem reiniciar o banco. O teste em CI usa um listener descartável e
+comprova a ausência de rota, além de ensaiar publicação e rollback reais.
 
 ## 6. Túnel e DNS
 
 Instalar cloudflared conforme documentação oficial da Cloudflare e registrar túnel
 na conta da clínica; usar `cloudflared.yml.example`, com UUID/credencial verdadeiros.
 Instalar o serviço apontando explicitamente para `/etc/cloudflared/config.yml`.
-Criar rotas para apex e www. Nenhuma nova porta pública 80/443 é necessária.
+Criar rotas para apex e www com `service: unix:/var/lib/clinica-site/socket/nginx.sock`. Nenhuma nova porta pública 80/443 é necessária.
+Referência: https://developers.cloudflare.com/tunnel/concepts/routing/
 
 O domínio atual redireciona apex para www. Trocar ambos de forma coordenada para não
 criar loop. Preservar MX/TXT, outros subdomínios e serviços do Clinica. Para o domínio

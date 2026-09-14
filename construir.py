@@ -354,6 +354,8 @@ def especialista_medico() -> str:
     a falta se lê.
     """
     m = c.MEDICO
+    if isinstance(m["especialidades"], c.Pendente):
+        return f'{T(m["rqe"])} — especialidade em confirmação'
     return f'{T(m["rqe"])} — {T(m["especialidades"])}'
 
 

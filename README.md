@@ -42,8 +42,7 @@ versão/hash fixos. Nenhuma promessa de indexação ou posição no Google.
 ## Produção na mesma VPS do Clinica
 
 O deploy não deve alterar o PostgreSQL, certificados, portas ou aplicações do
-`Clinica`. Container só lê o diretório público; tem limites de recursos e rede
-interna. Regra adicional bloqueia conexões novas da bridge aos serviços do host.
+`Clinica`. Container só lê o diretório público e tem limites de recursos. Usa `network_mode: none`: nenhuma interface externa ou porta publicada. O túnel no host se comunica com o Nginx por socket Unix.
 Essas medidas reduzem riscos; compartilhar o kernel exige manutenção do host.
 
 O CI verifica HTML, SEO, acessibilidade e o Nginx real, ensaia atualização e
