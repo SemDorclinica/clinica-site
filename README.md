@@ -5,6 +5,12 @@ O Nginx serve arquivos; não há aplicação, upload ou conexão ao banco no sit
 
 ## Retomar a hospedagem
 
+**Atualização:** a versão sem RQE já está ativa na VPS; rotas e CNAMEs Cloudflare
+configurados. Registro.br confirmou a troca de servidores e iniciou transição
+de cerca de duas horas. HTTPS externo ainda aguarda delegação/certificado.
+Leia primeiro [`docs/publicacao-2026-09-14.md`](docs/publicacao-2026-09-14.md).
+Os parágrafos seguintes registram a preparação anterior.
+
 O site foi instalado na VPS em **preparação privada** em 14/09/2026. O acesso SSH
 funciona com `clinica-admin`; o Nginx está saudável e as 16 páginas passaram nos
 testes de navegador. **O domínio público ainda aponta para o site anterior.**

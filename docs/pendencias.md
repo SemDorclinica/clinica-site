@@ -67,6 +67,12 @@ de atendimento por inferência a partir do registro.
 
 ## Etapas externas
 
+**Atualização:** conteúdo público sem RQE ativo na VPS, com testes aprovados;
+rotas e CNAMEs configurados. Registro.br confirmou nameservers e iniciou transição
+de aproximadamente duas horas. Falta conferir delegação, certificado e HTTPS
+externo. Detalhes em `docs/publicacao-2026-09-14.md`. O relato abaixo registra a
+preparação anterior.
+
 Acesso SSH, instalação privada isolada e ensaio de restauração do conteúdo do
 backup de 14/09 concluídos. O ensaio restaurou 77 tabelas em PostgreSQL 16
 descartável; não validou papéis, proprietários e permissões de produção. Evidência
