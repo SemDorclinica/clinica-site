@@ -54,8 +54,12 @@ def trocar(www, alvo):
     temporario.symlink_to(alvo, target_is_directory=True)
     os.replace(temporario, www / 'current')
 
-def conferir(base):
+def conferir(base, socket=None):
     for caminho in ('/', '/robots.txt', '/sitemap.xml', '/contato/'):
+        if socket:
+            r = subprocess.run(['curl', '--unix-socket', socket, '-fsS', '-D', '-', '-o', '/dev/null', 'http://localhost'+caminho], capture_output=True, text=True, timeout=10, check=True)
+            if ' 200 ' not in r.stdout.splitlines()[0] or 'content-security-policy:' not in r.stdout.lower(): raise ValueError('HTTP/CSP inválido no socket')
+            continue
         with urlopen(base + caminho, timeout=8) as resposta:
             if resposta.status != 200 or not resposta.headers.get('Content-Security-Policy'):
                 raise ValueError('Versão não passou no teste HTTP/CSP')
@@ -65,7 +69,8 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument('--repo',type=Path,default=Path('/var/lib/clinica-site/repo'))
     p.add_argument('--www',type=Path,default=Path('/srv/clinica-site/www'))
-    p.add_argument('--base',default='http://127.0.0.1:8080')
+    p.add_argument('--base', help='URL somente para ensaio local')
+    p.add_argument('--socket', default='/var/lib/clinica-site/socket/nginx.sock')
     p.add_argument('--rollback',help='SHA completo de uma versão local já conferida')
     a=p.parse_args(); a.www.mkdir(parents=True,exist_ok=True)
     with (a.www/'.atualizar.lock').open('w') as lock:
@@ -93,10 +98,10 @@ def main():
         anterior=os.readlink(atual) if atual.is_symlink() else None
         novo='releases/'+sha
         if anterior == novo:
-            conferir(a.base); print('Versão atual já conferida:',sha); return
+            conferir(a.base, None if a.base else a.socket); print('Versão atual já conferida:',sha); return
         trocar(a.www,novo)
         try:
-            conferir(a.base)
+            conferir(a.base, None if a.base else a.socket)
         except Exception:
             if anterior: trocar(a.www,anterior)
             else: atual.unlink(missing_ok=True)

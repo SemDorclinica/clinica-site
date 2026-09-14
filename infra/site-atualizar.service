@@ -1,7 +1,6 @@
 [Unit]
 Description=Atualização estática da Clínica SemDor
-After=network-online.target site-isolamento.service
-Requires=site-isolamento.service
+After=network-online.target docker.service
 [Service]
 Type=oneshot
 User=site

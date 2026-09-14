@@ -37,15 +37,21 @@ jobs:
             echo '### Publicação bloqueada por dado ainda ausente' >> "$GITHUB_STEP_SUMMARY"
             echo 'Consultar saída do portão. Testes aprovados não significam site publicado.' >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Preparar Nginx real e isolamento do host
+      - name: Preparar Nginx sem rede e socket Unix
         run: |
           mkdir -p "$RUNNER_TEMP/site-www/releases/seed"
           cp -r publico/. "$RUNNER_TEMP/site-www/releases/seed/"
           ln -s releases/seed "$RUNNER_TEMP/site-www/current"
           chmod -R a+rX "$RUNNER_TEMP/site-www"
           echo "SITE_WWW=$RUNNER_TEMP/site-www" >> "$GITHUB_ENV"
-          sudo iptables -I INPUT 1 -i br-clinica-site -m conntrack --ctstate NEW -j REJECT
-          SITE_WWW="$RUNNER_TEMP/site-www" docker compose -f infra/compose.yml up -d
+          mkdir -p "$RUNNER_TEMP/site-socket"
+          sudo chown 101:101 "$RUNNER_TEMP/site-socket"
+          sudo chmod 755 "$RUNNER_TEMP/site-socket"
+          echo "SITE_SOCKET_DIR=$RUNNER_TEMP/site-socket" >> "$GITHUB_ENV"
+          SITE_WWW="$RUNNER_TEMP/site-www" SITE_SOCKET_DIR="$RUNNER_TEMP/site-socket" docker compose -f infra/compose.yml up -d
+          sudo apt-get update -qq
+          sudo apt-get install -y socat
+          socat TCP-LISTEN:8080,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:"$RUNNER_TEMP/site-socket/nginx.sock" > /tmp/site-socat.log 2>&1 &
           for i in $(seq 30); do
             curl -fsS http://127.0.0.1:8080/robots.txt && break
             sleep 1
@@ -61,7 +67,8 @@ jobs:
           python -m http.server 45432 --bind 0.0.0.0 > /tmp/clinica-listener.log 2>&1 &
           for i in $(seq 10); do curl -fsS http://127.0.0.1:45432/ -o /dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:45432/ -o /dev/null
-          gateway=$(docker network inspect clinica-site_borda --format '{{(index .IPAM.Config 0).Gateway}}')
+          test "$(docker inspect clinica-site --format '{{.HostConfig.NetworkMode}}')" = none
+          gateway=$(hostname -I | awk '{print $1}')
           if docker exec clinica-site nc -z -w 3 "$gateway" 45432; then echo 'ERRO: site alcançou o host'; exit 1; fi
           if docker exec clinica-site nc -z -w 3 1.1.1.1 443; then echo 'ERRO: site tem saída'; exit 1; fi
           docker exec clinica-site sh -c 'test ! -e /srv/site/.git && test ! -e /var/backups/clinica'

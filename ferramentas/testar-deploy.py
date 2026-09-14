@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as temp:
         return run(['git','rev-parse','HEAD'],origin).stdout.strip()
     first=commit('versao 1')
     client=temp/'client';run(['git','clone',str(origin),str(client)])
-    cmd=['python3',str(RAIZ/'infra/atualizar.py'),'--repo',str(client),'--www',str(WWW)]
+    cmd=['python3',str(RAIZ/'infra/atualizar.py'),'--repo',str(client),'--www',str(WWW),'--base','http://127.0.0.1:8080']
     run(cmd);assert os.readlink(WWW/'current')=='releases/'+first
     contato=origin/'publico/contato/index.html';saved=contato.read_bytes();contato.unlink()
     commit('versao defeituosa: contato ausente')
