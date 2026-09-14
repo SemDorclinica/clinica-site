@@ -33,4 +33,4 @@ for host in ['www.clinicasemdormacae.com.br','clinicacdm.com.br','www.clinicacdm
 root=ET.fromstring(pedir('/sitemap.xml').read())
 for loc in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc'):
     pedir(loc.text.removeprefix('https://clinicasemdormacae.com.br'))
-print('Nginx: pÃ¡ginas, headers, redirects, favicon, sitemap, erros e mÃ©todos OK')
+print('Nginx: páginas, headers, redirects, favicon, sitemap, erros e métodos OK')
