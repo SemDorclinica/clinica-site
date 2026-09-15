@@ -14,7 +14,9 @@ o paciente rubrica os termos preparados, sem criar conta ou senha própria.
 
 1. A enfermeira entra com sua conta autorizada; o primeiro acesso do dispositivo
    também exige o código de cadastro definido pelo administrador.
-2. Seleciona o paciente na agenda ou busca pelo nome, confere nascimento e
+2. A agenda e a busca mostram a situação de cada termo (pendente, recebido,
+   assinado ou arquivado), considerando a validade diária do BSV. Seleciona o
+   paciente, confere a confirmação com data e acesso à via, nascimento e
    documento presencialmente, escolhe os termos pendentes e entrega o tablet.
 3. O paciente lê o texto completo, responde todas as declarações, incluindo
    alergias, e faz uma rubrica própria para cada documento. Alterar respostas ou
@@ -67,9 +69,13 @@ HttpOnly, Secure e SameSite Strict em produção. A API restringe a sessão inte
 ao paciente após a entrega do tablet; ocultar botões não é o controle de acesso.
 
 A interface não usa CDN, analytics, armazenamento local, service worker ou modo
-offline. Uma rubrica ainda não enviada existe somente na página: recarregar,
-alternar o aplicativo ou perder a página exige reler e rubricar novamente. Uma
-rubrica já recebida continua preservada no servidor.
+offline. Ao alternar abas ou aplicativos, oculta o conteúdo e confere a sessão
+no retorno, preservando busca, campos, respostas, rubrica e rolagem quando o
+acesso continua igual. Troca de acesso ou expiração descarta o conteúdo anterior.
+Uma falha de rede no retorno protege a tela e permite tentar novamente sem
+apagar o preenchimento. Recarregar, fechar a página ou o Android descarregar a
+aba ainda pode perder uma rubrica não enviada: ela existe somente na memória
+da página. Uma rubrica já recebida continua preservada no servidor.
 
 Endpoints, estados, configuração, permissões, backup e reversão estão no
 [roteiro de operação do backend](https://github.com/lucaszaous-creator/Clinica/blob/codex/termos-tablet/docs/operacao-termos-tablet.md).
