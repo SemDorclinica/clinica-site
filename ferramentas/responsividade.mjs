@@ -16,7 +16,7 @@ const sizes = [
   [568,320], [667,375], [844,390], [1024,600], [1366,1024],
 ];
 const stressSizes = [[320,900], [768,1024], [1280,800]];
-const engines = { chromium, firefox, webkit };
+const engines = { webkit, chromium, firefox };
 const failures = [], results = [], flows = [], versions = {};
 await mkdir('artifacts/responsividade', { recursive: true });
 
@@ -113,10 +113,25 @@ async function audit(page, engine, mode, width, height, route) {
   results.push({ engine, mode, width, height, route, passed: failures.length === before });
 }
 
+async function reachable(link) {
+  await link.scrollIntoViewIfNeeded();
+  const available = await link.evaluate(el => [...el.getClientRects()].some(r => {
+    const left = Math.max(0, r.left), right = Math.min(innerWidth, r.right);
+    const top = Math.max(0, r.top), bottom = Math.min(innerHeight, r.bottom);
+    if (right <= left || bottom <= top) return false;
+    const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+    return hit === el || el.contains(hit);
+  }));
+  if (!available) throw Error(`Link encoberto ou fora da tela: ${await link.textContent()}`);
+}
+
 async function interactions(browser, engine, options, name, mode = 'normal') {
   const context = await browser.newContext({ reducedMotion: 'reduce', ...options, ignoreHTTPSErrors: localTestTLS });
   const page = await context.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(20000);
   const key = `${engine}/${name}`;
+  context.on('request', request => {
+    if (new URL(request.url()).origin !== new URL(BASE).origin) failures.push({ key, issue: `Requisição externa inesperada: ${request.url()}` });
+  });
   try {
     await prepare(page, '/', mode);
     await page.keyboard.press('Tab');
@@ -124,18 +139,19 @@ async function interactions(browser, engine, options, name, mode = 'normal') {
     await page.keyboard.press('Enter');
     if (!await page.locator('#conteudo').evaluate(el => el === document.activeElement)) throw Error('Pular não transfere o foco');
     const nav = page.getByRole('navigation', { name: 'Principal', exact: true });
-    // trial verifies actionability and scrolls without opening external WhatsApp.
-    for (const link of await nav.getByRole('link').all()) await link.click({ trial: true });
+    // Hit testing verifies availability without dispatching a click. WebKit's
+    // trial-click interception can fail when page JavaScript is disabled.
+    for (const link of await nav.getByRole('link').all()) await reachable(link);
     await nav.getByRole('link', { name: 'Contato', exact: true }).click();
     if (!page.url().endsWith('/contato/')) throw Error('Contato não abriu');
     if (mode !== 'normal') await prepare(page, '/contato/', mode);
     const maps = page.getByRole('link', { name: 'Abrir no Google Maps', exact: true });
-    await maps.click({ trial: true });
     if (await maps.getAttribute('href') !== 'https://share.google/917RfsL9sAeewtNC8') throw Error('Mapa incorreto');
+    await reachable(maps);
     await prepare(page, '/atendimento/', mode);
     const schedule = page.getByRole('link', { name: 'Agendar pelo WhatsApp', exact: true });
-    await schedule.click({ trial: true });
     if (await schedule.getAttribute('href') !== 'https://wa.me/5522999577446') throw Error('WhatsApp incorreto');
+    await reachable(schedule);
     for (const detail of await page.locator('details').all()) {
       const summary = detail.locator('summary');
       if (options.hasTouch) await summary.tap(); else await summary.press('Enter');
