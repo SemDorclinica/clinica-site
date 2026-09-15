@@ -1,0 +1,25 @@
+name: Portal de assinaturas
+on:
+  push:
+    paths: ['portal/**', 'ferramentas/*portal*', '.github/workflows/portal.yml', 'package*.json']
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: portal-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node --check portal/portal.js
+      - run: node ferramentas/testar-interface-portal.mjs
+      - run: python ferramentas/empacotar-portal.py
+      - name: Registrar escopo verificado
+        run: echo 'Interface verificada com contrato simulado. O percurso contra a API real exige testar-portal.mjs com a demonstração do Clinica.' >> "$GITHUB_STEP_SUMMARY"

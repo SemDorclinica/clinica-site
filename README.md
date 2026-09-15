@@ -3,6 +3,10 @@
 Site estático em HTML/CSS, com Python da biblioteca padrão para gerar arquivos.
 O Nginx serve arquivos; não há aplicação, upload ou conexão ao banco no site.
 
+O [portal presencial de assinaturas TCLE/BSV](docs/portal-assinaturas.md) tem
+interface em `portal/` e serviço próprio no repositório Clinica. Seu pacote e CI
+são separados do institucional; a integração está preparada para homologação.
+
 A matriz de testes e as correções de layout estão em
 [`docs/responsividade.md`](docs/responsividade.md). O CI exige a auditoria nos
 três motores antes de liberar o pacote para publicação.

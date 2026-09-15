@@ -1,0 +1,79 @@
+# Portal presencial de TCLE e BSV
+
+Implementação em `portal/`, consumida pelo serviço `Clinica.Assinaturas.Api` do
+[Clinica](https://github.com/lucaszaous-creator/Clinica/tree/codex/termos-tablet).
+Não incluir estes arquivos em `publico/`, no pacote institucional ou no Nginx do
+site. A API serve a interface e os endpoints na mesma origem HTTPS.
+
+## Percurso da enfermeira e do paciente
+
+1. A enfermeira entra com sua conta autorizada; o primeiro acesso do dispositivo
+   também exige o código de cadastro definido pelo administrador.
+2. Seleciona o paciente na agenda ou busca pelo nome, confere nascimento e
+   documento presencialmente, escolhe os termos pendentes e entrega o tablet.
+3. O paciente lê o texto completo, responde todas as declarações, incluindo
+   alergias, e faz uma rubrica própria para cada documento. Alterar respostas ou
+   relato de alergias apaga a rubrica e exige nova confirmação.
+4. O portal distingue recebimento da rubrica e arquivamento. Só mostra
+   **Assinado e arquivado** depois da confirmação do servidor.
+5. A enfermeira entra novamente para recuperar o tablet. No histórico do paciente,
+   abre a via arquivada ou retoma uma falha de arquivamento sem pedir nova rubrica.
+
+Alergia positiva fica registrada e exige avaliação da equipe. A coleta não
+confirma atendimento, libera procedimento, fecha sessão ou gera faturamento.
+Só o paciente assina; a enfermeira fica identificada como operadora.
+
+## Demonstração e verificação
+
+No checkout do Clinica, executar `tools/iniciar-demo-tablet.ps1 -Site <checkout>`.
+A demonstração usa apenas pacientes fictícios e banco SQLite próprio, na porta
+local 18120. Credencial fictícia: `demo` / `TabletDemo#2026`.
+
+Neste repositório:
+
+```sh
+npm ci
+npx playwright install chromium
+node --check portal/portal.js
+node ferramentas/testar-interface-portal.mjs
+node ferramentas/testar-portal.mjs
+python ferramentas/empacotar-portal.py
+```
+
+- `testar-interface-portal.mjs`: contrato **simulado**, executável sozinho e no CI.
+  Cobre respostas obrigatórias, nova rubrica após edição, rotação, reentrada,
+  texto escapado e fontes em 200% nas larguras 320, 820 e 1280.
+- `testar-portal.mjs`: exige **API de demonstração real** em banco novo. Confirma
+  `demo=true` e endereço local antes de agir. Assina TCLE/BSV do paciente fictício 2,
+  verifica bloqueio das rotas de equipe, arquivamento e downloads idênticos.
+  PDFs, telas e resultado ficam em `artifacts/portal/`, ignorado pelo Git.
+- O empacotador inclui somente os três arquivos públicos do portal e um manifesto
+  com commit e hashes. Saída: `artifacts/portal-release/`.
+
+O CI próprio do portal não executa a matriz de 2.128 cenários do institucional.
+Alterações no institucional continuam verificadas no PR e no push da main.
+Mudanças no workflow institucional também passam por essa verificação.
+
+## Contrato e instalação
+
+Contrato atual: **1**, anunciado por `/health`. Todas as mutações exigem o token
+de `/api/sessao` no cabeçalho `X-CSRF-TOKEN`. Cookies de sessão e dispositivo são
+HttpOnly, Secure e SameSite Strict em produção. A API restringe a sessão inteira
+ao paciente após a entrega do tablet; ocultar botões não é o controle de acesso.
+
+A interface não usa CDN, analytics, armazenamento local, service worker ou modo
+offline. Uma rubrica ainda não enviada existe somente na página: recarregar,
+alternar o aplicativo ou perder a página exige reler e rubricar novamente. Uma
+rubrica já recebida continua preservada no servidor.
+
+Endpoints, estados, configuração, permissões, backup e reversão estão no
+[roteiro de operação do backend](https://github.com/lucaszaous-creator/Clinica/blob/codex/termos-tablet/docs/operacao-termos-tablet.md).
+
+## Evidência de 15/09/2026
+
+O teste contra API real passou com dois termos fictícios e zero erros de página.
+Os dois PDFs foram reabertos byte a byte e suas seis páginas foram conferidas
+visualmente. A emulação de toque/rotação e fontes ampliadas passou; ainda falta
+homologação no tablet Android físico da clínica, escolhido pelo responsável.
+O percurso automatizado usa emulação Galaxy Tab S9/Chromium. Nenhuma publicação do portal na VPS
+foi feita nesta etapa.
