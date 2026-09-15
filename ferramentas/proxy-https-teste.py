@@ -23,6 +23,12 @@ class Origin(http.client.HTTPConnection):
         self.sock.connect(args.socket)
 
 class Proxy(BaseHTTPRequestHandler):
+    def setup(self):
+        # TLS negotiation belongs to this connection's worker. A browser may
+        # preconnect and leave another socket idle while requesting the CSS.
+        self.request.do_handshake()
+        super().setup()
+
     def do_GET(self):
         self.forward()
 
@@ -53,8 +59,14 @@ class Proxy(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-server = ThreadingHTTPServer(('127.0.0.1', 8443), Proxy)
 tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 tls.load_cert_chain(args.certificate, args.key)
-server.socket = tls.wrap_socket(server.socket, server_side=True)
+
+class TLSServer(ThreadingHTTPServer):
+    def get_request(self):
+        connection, address = super().get_request()
+        connection.settimeout(15)
+        return tls.wrap_socket(connection, server_side=True, do_handshake_on_connect=False), address
+
+server = TLSServer(('127.0.0.1', 8443), Proxy)
 server.serve_forever()

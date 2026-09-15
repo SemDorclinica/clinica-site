@@ -163,6 +163,7 @@ for (const [engine, launcher] of Object.entries(engines)) {
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     for (const route of routes) await audit(page, engine, 'normal', width, height, route);
+    console.log(JSON.stringify({ engine, viewport: `${width}x${height}`, completed: results.length, failures: failures.length }));
   }
   for (const mode of ['texto-200','raiz-200','espacamento']) {
     for (const [width, height] of stressSizes) {

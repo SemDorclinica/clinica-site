@@ -99,6 +99,18 @@ jobs:
           python ferramentas/proxy-https-teste.py --socket "$SITE_SOCKET_DIR/nginx.sock" --certificate "$RUNNER_TEMP/site-test.crt" --key "$RUNNER_TEMP/site-test.key" > /tmp/site-test-tls.log 2>&1 &
           for i in $(seq 10); do curl --cacert "$RUNNER_TEMP/site-test.crt" -fsS https://127.0.0.1:8443/robots.txt && break; sleep 1; done
           curl --cacert "$RUNNER_TEMP/site-test.crt" -fsS https://127.0.0.1:8443/robots.txt
+          TEST_CERT="$RUNNER_TEMP/site-test.crt" python - <<'PY'
+          import os, socket, ssl
+          from urllib.request import urlopen
+          # An idle preconnection must not block another browser request.
+          with socket.create_connection(('127.0.0.1', 8443), timeout=3) as idle:
+              context = ssl.create_default_context(cafile=os.environ['TEST_CERT'])
+              with urlopen('https://127.0.0.1:8443/robots.txt', context=context, timeout=3) as secured:
+                  with urlopen('http://127.0.0.1:8080/robots.txt', timeout=3) as origin:
+                      assert secured.read() == origin.read()
+                      assert secured.headers['Content-Security-Policy'] == origin.headers['Content-Security-Policy']
+          print('TLS: preconexão ociosa não bloqueia; certificado, corpo e CSP conferidos')
+          PY
           node ferramentas/responsividade.mjs
       - name: Evidências
         if: always()
