@@ -183,7 +183,7 @@ def ler(arquivo: Path) -> tuple[Leitor, str]:
 
 # Domínios que a página PODE citar num href de texto (não carregam recurso).
 # wa.me e tel: são o caminho de agendamento; o resto é link de saída legítimo.
-DESTINOS_PERMITIDOS = ("https://www.nccih.nih.gov/health/acupuncture-effectiveness-and-safety", "https://wa.me/", "https://www.google.com/maps",
+DESTINOS_PERMITIDOS = (c.PORTAL_PACIENTE, "https://www.nccih.nih.gov/health/acupuncture-effectiveness-and-safety", "https://wa.me/", "https://www.google.com/maps",
                        "https://maps.google.com", "https://share.google/", "https://waze.com",
                        "https://www.instagram.com/", "https://www.facebook.com/")
 

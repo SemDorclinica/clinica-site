@@ -1,8 +1,11 @@
 name: Qualidade, SEO e implantação
 on:
   push:
-    branches-ignore: [publicado]
+    # Branches de trabalho são verificadas no PR; portal tem CI próprio no push.
+    branches: [main]
+    paths-ignore: ["portal/**", "ferramentas/*portal*", "**/*.md", ".github/workflows/portal.yml"]
   pull_request:
+    paths-ignore: ["portal/**", "ferramentas/*portal*", "**/*.md", ".github/workflows/portal.yml"]
   workflow_dispatch:
 permissions:
   contents: read
