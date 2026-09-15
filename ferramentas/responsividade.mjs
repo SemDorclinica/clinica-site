@@ -3,6 +3,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 // Run against the same Nginx and package used for publication. No site JS required.
 const BASE = process.env.BASE ?? 'http://127.0.0.1:8099';
+const localTestTLS = process.env.TEST_TLS === '1';
+if (localTestTLS && BASE !== 'https://127.0.0.1:8443') throw Error('Certificado de teste permitido somente no proxy loopback do CI');
 const routes = [...(await readFile('publico/sitemap.xml', 'utf8')).matchAll(/<loc>(.*?)<\/loc>/g)]
   .map(m => new URL(m[1]).pathname).concat('/404.html');
 if (routes.length < 2 || new Set(routes).size !== routes.length) throw Error('Sitemap inválido');
@@ -15,13 +17,15 @@ const sizes = [
 ];
 const stressSizes = [[320,900], [768,1024], [1280,800]];
 const engines = { chromium, firefox, webkit };
-const failures = [], results = [], flows = [];
+const failures = [], results = [], flows = [], versions = {};
 await mkdir('artifacts/responsividade', { recursive: true });
 
 async function prepare(page, route, mode) {
   const response = await page.goto(BASE + route, { waitUntil: 'load' });
   if (response.status() !== (route === '/404.html' ? 404 : 200)) throw Error(`HTTP ${response.status()}`);
   await page.evaluate(() => document.fonts.ready);
+  const styled = await page.evaluate(() => [...document.styleSheets].some(sheet => sheet.href?.includes('/estatico/css/site.css') && sheet.cssRules.length > 0));
+  if (!styled) throw Error('Folha de estilos não carregada; verificar transporte/CSP antes de avaliar o layout');
   // Enlarge actual computed text sizes; do not use CSS zoom or deviceScaleFactor,
   // neither of which is a test of text-only enlargement.
   if (mode === 'texto-200') await page.evaluate(() => {
@@ -102,8 +106,8 @@ async function audit(page, engine, mode, width, height, route) {
 }
 
 async function interactions(browser, engine, options, name, mode = 'normal') {
-  const context = await browser.newContext({ reducedMotion: 'reduce', ...options });
-  const page = await context.newPage(); page.setDefaultTimeout(6000);
+  const context = await browser.newContext({ reducedMotion: 'reduce', ...options, ignoreHTTPSErrors: localTestTLS });
+  const page = await context.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(20000);
   const key = `${engine}/${name}`;
   try {
     await prepare(page, '/', mode);
@@ -152,8 +156,9 @@ async function interactions(browser, engine, options, name, mode = 'normal') {
 for (const [engine, launcher] of Object.entries(engines)) {
   if (process.env.ENGINE && process.env.ENGINE !== engine) continue;
   const browser = await launcher.launch();
-  const context = await browser.newContext({ reducedMotion: 'reduce' });
-  const page = await context.newPage(); page.setDefaultTimeout(6000);
+  versions[engine] = browser.version();
+  const context = await browser.newContext({ reducedMotion: 'reduce', ignoreHTTPSErrors: localTestTLS });
+  const page = await context.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(20000);
   page.on('pageerror', error => failures.push({ key: `${engine}:${page.url()}`, issue: error.message }));
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
@@ -179,7 +184,7 @@ for (const [engine, launcher] of Object.entries(engines)) {
     for (const device of ['iPhone 13','iPhone 13 landscape','Pixel 7','iPad (gen 7)','iPad (gen 7) landscape']) {
       const config = devices[device];
       if (!config) throw Error(`Dispositivo desconhecido: ${device}`);
-      const mobileContext = await browser.newContext({ ...config, reducedMotion: 'reduce' });
+      const mobileContext = await browser.newContext({ ...config, reducedMotion: 'reduce', ignoreHTTPSErrors: localTestTLS });
       const mobilePage = await mobileContext.newPage();
       for (const route of routes) await audit(mobilePage, engine, device, config.viewport.width, config.viewport.height, route);
       await mobileContext.close();
@@ -189,8 +194,9 @@ for (const [engine, launcher] of Object.entries(engines)) {
   await browser.close();
   console.log(JSON.stringify({ engine, checks: results.filter(r => r.engine === engine).length, failures: failures.length }));
 }
-const report = { pages: routes.length, sizes, stressSizes, checks: results.length, flowChecks: flows.length, failures, results, flows };
+const report = { base: BASE, localTestTLS, pages: routes.length, versions, sizes, stressSizes, checks: results.length, flowChecks: flows.length, failures, results, flows };
 await writeFile('artifacts/auditoria-responsividade.json', JSON.stringify(report, null, 2));
 // Logs survive even when GitHub's optional artifact quota is full.
-console.log(JSON.stringify({ pages: routes.length, checks: results.length, flowChecks: flows.length, failures }, null, 2));
-process.exit(failures.length ? 1 : 0);
+console.log(JSON.stringify({ pages: routes.length, versions, checks: results.length, flowChecks: flows.length, failures }, null, 2));
+// Let stdout drain, including a long failure report, before Node exits.
+process.exitCode = failures.length ? 1 : 0;
