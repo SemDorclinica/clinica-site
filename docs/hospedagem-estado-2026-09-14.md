@@ -1,5 +1,9 @@
 # Hospedagem — ponto de retomada em 14/09/2026
 
+**Histórico da preparação.** A versão sem RQE foi ativada na VPS e a migração
+DNS iniciada depois deste registro. Estado atualizado e pendências reais em
+[`publicacao-2026-09-14.md`](publicacao-2026-09-14.md).
+
 ## Situação
 
 **Decisão posterior à preparação:** solicitante autorizou retirar o RQE 42252 e
