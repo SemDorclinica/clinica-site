@@ -89,6 +89,14 @@ A instalação foi precedida de backup e restauração PostgreSQL 16, seguida de
 percurso HTTP com privilégios restritos na cópia privada. Os dois PDFs fictícios
 foram arquivados e reabertos idênticos; não foram criados fictícios em produção.
 HTTPS público retorna `no-store`, cache `DYNAMIC` e 401 para dados/PDFs sem sessão.
-Confirmar login com a própria conta, Android físico e versão dos leitores desktop
-antes do piloto assistencial. O código de cadastro é entregue ao administrador
+O menu, o rodapé e o guia do paciente estão publicados na VPS pelo pacote
+`a6357054c986cfe9e4aad7fa7c49f5da7924f3ca`, do CI `34965408372`. A navegação pelo
+botão e o login real foram conferidos, com abertura da agenda da enfermagem.
+Confirmar Android físico e versão dos leitores desktop antes do piloto assistencial.
+O código de cadastro é entregue ao administrador
 em arquivo privado, separado do repositório.
+
+Ao transportar o branch `publicado` pelo Git no Windows, usar
+`git -c core.autocrlf=false archive ...` e conferir os hashes antes de enviar.
+Conversão de LF para CRLF altera os bytes e deve ser recusada pelo atualizador;
+nunca refazer o manifesto para aceitar essa divergência.
