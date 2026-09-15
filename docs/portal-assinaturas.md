@@ -106,3 +106,19 @@ Ao transportar o branch `publicado` pelo Git no Windows, usar
 `git -c core.autocrlf=false archive ...` e conferir os hashes antes de enviar.
 Conversão de LF para CRLF altera os bytes e deve ser recusada pelo atualizador;
 nunca refazer o manifesto para aceitar essa divergência.
+
+## Confirmação e continuidade — 15/09/2026
+
+Publicado na VPS: interface `c4ab81a`, backend `7ff2107`. A agenda e a busca
+mostram a situação de cada termo. A ficha destaca a confirmação, data da
+assinatura e a via arquivada. O retorno de outra aba revalida a sessão sem
+recriar os formulários; perda de rede permite retomar o preenchimento na mesma
+página. Troca de sessão continua descartando o conteúdo anterior.
+
+Verificado: testes de interface (incluindo rubrica, rolagem, campos e busca após
+alternância), percurso de dois termos contra API de demonstração, 2.549 testes
+do Clinica, fronteira HTTP e CI Linux/PostgreSQL. As consultas novas e os PDFs
+foram comparados na cópia PostgreSQL da VPS em transação somente de leitura.
+A agenda autenticada em produção exibiu os novos estados sem erros de página;
+o JavaScript público é idêntico ao pacote por SHA-256. Atualização sem migration
+ou reinício do PostgreSQL; versão anterior preservada para reversão.
