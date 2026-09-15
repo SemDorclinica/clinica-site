@@ -21,13 +21,17 @@ const failures = [], results = [], flows = [], versions = {};
 await mkdir('artifacts/responsividade', { recursive: true });
 
 async function prepare(page, route, mode) {
+  const trace = (stage) => { if (mode !== 'normal') console.log(JSON.stringify({ stage, mode, route })); };
+  trace('navigate');
   const response = await page.goto(BASE + route, { waitUntil: 'load' });
   if (response.status() !== (route === '/404.html' ? 404 : 200)) throw Error(`HTTP ${response.status()}`);
-  await page.evaluate(() => document.fonts.ready);
+  trace('fonts');
+  await page.waitForFunction(() => document.fonts.status === 'loaded', undefined, { timeout: 15000 });
   const styled = await page.evaluate(() => [...document.styleSheets].some(sheet => sheet.href?.includes('/estatico/css/site.css') && sheet.cssRules.length > 0));
   if (!styled) throw Error('Folha de estilos não carregada; verificar transporte/CSP antes de avaliar o layout');
   // Enlarge actual computed text sizes; do not use CSS zoom or deviceScaleFactor,
   // neither of which is a test of text-only enlargement.
+  trace('resize');
   if (mode === 'texto-200') await page.evaluate(() => {
     const sizes = [...document.body.querySelectorAll('*'), document.body]
       .map(el => [el, parseFloat(getComputedStyle(el).fontSize)]);
@@ -42,11 +46,13 @@ async function prepare(page, route, mode) {
       if (el.tagName === 'P') el.style.setProperty('margin-bottom', '2em', 'important');
     }
   });
+  trace('images');
   for (const img of await page.locator('img[loading="lazy"]').all()) {
     await img.scrollIntoViewIfNeeded();
     await page.waitForFunction(el => el.complete, await img.elementHandle());
   }
   await page.evaluate(() => scrollTo(0, 0));
+  trace('ready');
 }
 
 async function inspect(page) {
@@ -88,9 +94,11 @@ async function inspect(page) {
 async function audit(page, engine, mode, width, height, route) {
   const before = failures.length;
   const key = `${engine}/${mode}/${width}x${height}${route}`;
+  if (mode !== 'normal') console.log(JSON.stringify({ checking: key }));
   try {
     await prepare(page, route, mode);
     const issues = await inspect(page);
+    if (mode !== 'normal') console.log(JSON.stringify({ inspected: key, issues: issues.length }));
     failures.push(...issues.map(issue => ({ key, issue })));
     // Opening every answer must also preserve layout and content.
     if (await page.locator('details').count()) {
