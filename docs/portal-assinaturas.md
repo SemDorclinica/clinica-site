@@ -80,5 +80,15 @@ O teste contra API real passou com dois termos fictícios e zero erros de págin
 Os dois PDFs foram reabertos byte a byte e suas seis páginas foram conferidas
 visualmente. A emulação de toque/rotação e fontes ampliadas passou; ainda falta
 homologação no tablet Android físico da clínica, escolhido pelo responsável.
-O percurso automatizado usa emulação Galaxy Tab S9/Chromium. Nenhuma publicação do portal na VPS
-foi feita nesta etapa.
+O percurso automatizado usa emulação Galaxy Tab S9/Chromium.
+
+O portal foi instalado na VPS em 15/09/2026 e responde em
+https://portal.clinicasemdormacae.com.br/ pela rota Unix privada do túnel existente.
+Backend `488f8c4`, interface `7d413ad`; banco real com modelos existentes 3 e 4.
+A instalação foi precedida de backup e restauração PostgreSQL 16, seguida de
+percurso HTTP com privilégios restritos na cópia privada. Os dois PDFs fictícios
+foram arquivados e reabertos idênticos; não foram criados fictícios em produção.
+HTTPS público retorna `no-store`, cache `DYNAMIC` e 401 para dados/PDFs sem sessão.
+Confirmar login com a própria conta, Android físico e versão dos leitores desktop
+antes do piloto assistencial. O código de cadastro é entregue ao administrador
+em arquivo privado, separado do repositório.
