@@ -63,6 +63,7 @@ REGISTRO_CRM_PJ = "1206893-RJ"
 # duplicidade, e o buscador escolhe um dos dois sem nos consultar.
 DOMINIO = "clinicasemdormacae.com.br"
 BASE = f"https://{DOMINIO}"
+PORTAL_PACIENTE = f"https://portal.{DOMINIO}/"
 DOMINIOS_REDIRECIONADOS = ["clinicacdm.com.br", "www.clinicacdm.com.br", f"www.{DOMINIO}"]
 
 

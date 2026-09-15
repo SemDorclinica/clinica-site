@@ -5,6 +5,11 @@ Implementação em `portal/`, consumida pelo serviço `Clinica.Assinaturas.Api` 
 Não incluir estes arquivos em `publico/`, no pacote institucional ou no Nginx do
 site. A API serve a interface e os endpoints na mesma origem HTTPS.
 
+O menu, o rodapé e o guia do paciente do site institucional levam ao endereço
+**https://portal.clinicasemdormacae.com.br/**. O portal reutiliza logo, cores e
+fontes originais. A equipe entra com as contas autorizadas do sistema Clinica;
+o paciente rubrica os termos preparados, sem criar conta ou senha própria.
+
 ## Percurso da enfermeira e do paciente
 
 1. A enfermeira entra com sua conta autorizada; o primeiro acesso do dispositivo
@@ -47,7 +52,7 @@ python ferramentas/empacotar-portal.py
   `demo=true` e endereço local antes de agir. Assina TCLE/BSV do paciente fictício 2,
   verifica bloqueio das rotas de equipe, arquivamento e downloads idênticos.
   PDFs, telas e resultado ficam em `artifacts/portal/`, ignorado pelo Git.
-- O empacotador inclui somente os três arquivos públicos do portal e um manifesto
+- O empacotador inclui os arquivos do portal, logo/fontes locais com licença e um manifesto
   com commit e hashes. Saída: `artifacts/portal-release/`.
 
 O CI próprio do portal não executa a matriz de 2.128 cenários do institucional.

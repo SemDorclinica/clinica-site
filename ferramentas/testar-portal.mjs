@@ -13,7 +13,7 @@ page.on('pageerror',e=>errors.push(e.message));
 await mkdir('artifacts/portal',{recursive:true});
 async function entrar(){await page.getByLabel('Usuário',{exact:true}).fill('demo');await page.getByLabel('Senha',{exact:true}).fill('TabletDemo#2026');await page.getByRole('button',{name:'Entrar com segurança'}).click();await page.getByRole('heading',{name:'Termos de hoje',exact:true}).waitFor();}
 try {
-  await page.goto(base);await page.getByRole('heading',{name:'Vamos cuidar de cada assinatura.'}).waitFor();
+  await page.goto(base);await page.getByRole('heading',{name:'Portal do paciente'}).waitFor();
   const sessao=await (await context.request.get(base+'/api/sessao')).json();assert.equal(sessao.demo,true);
   for(const width of [320,820,1280]){
     await page.setViewportSize({width,height:1000});

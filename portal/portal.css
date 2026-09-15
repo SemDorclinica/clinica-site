@@ -7,3 +7,7 @@
 main:focus{outline:none}
 
 body{overflow-wrap:anywhere}.pilha{grid-template-columns:minmax(0,1fr)}.escolha span,.linha>*,input,textarea{min-width:0;max-width:100%}.linha label{flex:1 1 230px}
+@font-face{font-family:"Plex Sans";src:url("/marca/plex-sans-400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Sans";src:url("/marca/plex-sans-600.woff2") format("woff2");font-weight:600;font-display:swap}
+:root{--ink:#252824;--muted:#4A4D47;--line:#DEDED5;--paper:#FFF;--bg:#F8F7F3;--accent:#343B37;--soft:#F2F1EB;font-family:"Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.marca{flex-wrap:wrap}.logo-clinica{display:inline-flex;flex-shrink:0}.logo-clinica img{display:block;width:176px;height:55px;object-fit:contain}.voltar-site{font-size:.9rem;margin-left:auto}.marca .area{margin-left:auto}.card,button{border-radius:5px}h1,h2,h3{font-weight:600}

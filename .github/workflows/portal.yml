@@ -1,7 +1,7 @@
 name: Portal de assinaturas
 on:
   push:
-    paths: ['portal/**', 'ferramentas/*portal*', '.github/workflows/portal.yml', 'package*.json']
+    paths: ['portal/**', 'ferramentas/*portal*', 'ferramentas/baixar-fontes.py', 'estatico/fontes/**', 'estatico/img/logo.png', '.github/workflows/portal.yml', 'package*.json']
   workflow_dispatch:
 permissions: {contents: read}
 concurrency:
@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: npm ci
+      - run: python ferramentas/preparar-marca-portal.py
       - run: npx playwright install --with-deps chromium
       - run: node --check portal/portal.js
       - run: node ferramentas/testar-interface-portal.mjs

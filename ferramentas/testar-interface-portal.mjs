@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
-const tipos={'/':'text/html','/portal.css':'text/css','/portal.js':'text/javascript'};
+const tipos={'/':'text/html','/portal.css':'text/css','/portal.js':'text/javascript','/marca/logo.png':'image/png','/marca/plex-sans-400.woff2':'font/woff2','/marca/plex-sans-600.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
   if(!tipos[req.url]){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',tipos[req.url]);

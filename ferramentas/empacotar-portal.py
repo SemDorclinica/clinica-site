@@ -4,14 +4,17 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import runpy
 
 raiz = Path(__file__).resolve().parents[1]
+runpy.run_path(str(raiz / 'ferramentas/preparar-marca-portal.py'), run_name='__main__')
 destino = raiz / "artifacts" / "portal-release"
 destino.mkdir(parents=True, exist_ok=True)
-arquivos = ["index.html", "portal.css", "portal.js"]
+arquivos = ["index.html", "portal.css", "portal.js", "marca/logo.png", "marca/plex-sans-400.woff2", "marca/plex-sans-600.woff2", "marca/OFL.txt"]
 hashes = {}
 for nome in arquivos:
     origem = raiz / "portal" / nome
+    (destino / nome).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(origem, destino / nome)
     hashes[nome] = hashlib.sha256(origem.read_bytes()).hexdigest()
 manifesto = {
