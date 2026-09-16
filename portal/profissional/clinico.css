@@ -14,3 +14,5 @@
 .pdf-clinico{display:block;width:100%;height:65dvh;min-height:280px;border:1px solid var(--borda);margin-bottom:16px}
 
 .pdf-pagina{width:100%;height:auto;border:1px solid var(--borda);display:block;margin:16px 0}#pdf-paginas{margin-bottom:20px}
+
+.ficha-dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin:20px 0 32px}.ficha-dados dt{font-size:.875rem;color:var(--texto-secundario)}.ficha-dados dd{margin:4px 0 0;overflow-wrap:anywhere}.posto-linha{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 0;border-bottom:1px solid var(--borda)}.posto-linha>div{min-width:0;overflow-wrap:anywhere}.busca-paciente{margin-bottom:24px}.busca-paciente input{flex:1;min-width:0}.topbar nav{flex-wrap:wrap}.paciente-cabecalho .acoes{margin-top:16px}.historico-item h3{margin-top:20px}.painel h2{margin:24px 0 16px}@media(max-width:600px){.posto-linha{align-items:stretch;flex-direction:column;gap:12px}.topbar nav{width:100%}.ficha-dados{grid-template-columns:1fr}.busca-paciente .linha{align-items:stretch;flex-direction:column}}
