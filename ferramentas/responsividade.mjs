@@ -1,4 +1,5 @@
 import { chromium, firefox, webkit, devices } from 'playwright';
+import { isolarAnalytics, TAG_URL } from './analytics-teste.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 // Run against the same Nginx and package used for publication. No site JS required.
@@ -127,10 +128,11 @@ async function reachable(link) {
 
 async function interactions(browser, engine, options, name, mode = 'normal') {
   const context = await browser.newContext({ reducedMotion: 'reduce', ...options, ignoreHTTPSErrors: localTestTLS });
+  await isolarAnalytics(context);
   const page = await context.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(20000);
   const key = `${engine}/${name}`;
   context.on('request', request => {
-    if (new URL(request.url()).origin !== new URL(BASE).origin) failures.push({ key, issue: `Requisição externa inesperada: ${request.url()}` });
+    if (new URL(request.url()).origin !== new URL(BASE).origin && request.url() !== TAG_URL) failures.push({ key, issue: `Requisição externa inesperada: ${request.url()}` });
   });
   try {
     await prepare(page, '/', mode);
@@ -182,6 +184,7 @@ for (const [engine, launcher] of Object.entries(engines)) {
   const browser = await launcher.launch();
   versions[engine] = browser.version();
   const context = await browser.newContext({ reducedMotion: 'reduce', ignoreHTTPSErrors: localTestTLS });
+  await isolarAnalytics(context);
   const page = await context.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(20000);
   page.on('pageerror', error => failures.push({ key: `${engine}:${page.url()}`, issue: error.message }));
   for (const [width, height] of sizes) {
@@ -210,6 +213,7 @@ for (const [engine, launcher] of Object.entries(engines)) {
       const config = devices[device];
       if (!config) throw Error(`Dispositivo desconhecido: ${device}`);
       const mobileContext = await browser.newContext({ ...config, reducedMotion: 'reduce', ignoreHTTPSErrors: localTestTLS });
+      await isolarAnalytics(mobileContext);
       const mobilePage = await mobileContext.newPage();
       for (const route of routes) await audit(mobilePage, engine, device, config.viewport.width, config.viewport.height, route);
       await mobileContext.close();

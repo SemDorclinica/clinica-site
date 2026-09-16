@@ -1,5 +1,7 @@
 // Ferramenta de desenvolvimento; nunca copiada para o site público.
 import { chromium } from 'playwright';
+import { isolarAnalytics, TAG_URL } from './analytics-teste.mjs';
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const BASE=process.env.BASE ?? 'http://127.0.0.1:8099';
@@ -10,6 +12,7 @@ await mkdir('artifacts',{recursive:true});
 
 try {
  const normal=await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'no-preference'});
+ await isolarAnalytics(normal);
  const pagina=await normal.newPage();
  await pagina.goto(BASE+'/',{waitUntil:'domcontentloaded'});
  resultado.movimento.entrada=await pagina.locator('.abertura h1').evaluate(elemento=>{
@@ -38,6 +41,7 @@ try {
  await pagina.screenshot({path:'artifacts/movimento-medico.png'});
 
  const reduzido=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',hasTouch:true});
+ await isolarAnalytics(reduzido);
  const semMovimento=await reduzido.newPage();
  await semMovimento.goto(BASE+'/');
  await semMovimento.locator('.perguntas summary').first().click();
@@ -59,6 +63,7 @@ try {
  // A automação usa DevTools para montar os elementos; quem bloqueia sua
  // execução como conteúdo da página é a CSP recebida pelo navegador.
  const isolado=await browser.newContext();
+ await isolarAnalytics(isolado);
  const teste=await isolado.newPage();
  let scriptFoiSolicitado=false;
  await teste.route(BASE+'/__teste-script__.js',route=>{
@@ -68,8 +73,17 @@ try {
  const resposta=await teste.goto(BASE+'/');
  resultado.seguranca.csp=resposta.headers()['content-security-policy'];
  const diretivas=new Map(resultado.seguranca.csp.split(';').map(d=>{const [nome,...valores]=d.trim().split(/\s+/);return [nome,valores.join(' ')];}));
- for(const nome of ['script-src','script-src-elem','script-src-attr']) conferir(diretivas.get(nome)==="'none'",`${nome} permite scripts`);
- conferir(await teste.locator('script:not([type="application/ld+json"])').count()===0,'Script executável no HTML entregue');
+ conferir(diretivas.get('script-src-attr')==="'none'",'Handlers inline permitidos');
+ const scripts=await teste.locator('script:not([type="application/ld+json"])').evaluateAll(nos=>nos.map(n=>({src:n.src,texto:n.textContent})));
+ conferir(scripts.length===2 && scripts[0].src===TAG_URL,'Tags Analytics divergentes ou duplicadas');
+ const hash=createHash('sha256').update(scripts[1].texto).digest('base64');
+ for(const nome of ['script-src','script-src-elem']) conferir(diretivas.get(nome)===`'sha256-${hash}' https://www.googletagmanager.com/gtag/js`,`${nome} divergente`);
+ await teste.waitForFunction(()=>window.__tagAnalyticsCarregada===true);
+ const fila=await teste.evaluate(()=>window.dataLayer.map(item=>Array.from(item)));
+ conferir(fila.length===2 && fila[0][0]==='js' && fila[1][0]==='config' && fila[1][1]==='G-J1MTJLNVRS','Inicialização Analytics bloqueada ou ID divergente');
+ const coleta=await teste.evaluate(async()=> (await fetch('https://www.google-analytics.com/g/collect?tid=G-J1MTJLNVRS')).status);
+ conferir(coleta===204,'CSP bloqueou a coleta Analytics simulada');
+ resultado.seguranca.analytics={id:fila[1][1],carregador:true,coletaSimulada:coleta};
  resultado.seguranca.jsonld=await teste.locator('script[type="application/ld+json"]').evaluateAll(nos=>nos.map(n=>JSON.parse(n.textContent)['@type']));
  conferir(resultado.seguranca.jsonld.length>0,'Dados estruturados de SEO ausentes');
  await teste.evaluate(()=>{

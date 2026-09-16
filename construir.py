@@ -14,6 +14,7 @@ import re
 import shutil
 import sys
 import unicodedata
+import analytics
 from datetime import date
 from pathlib import Path
 
@@ -679,6 +680,7 @@ def construir(limpar: bool = False) -> int:
         "estacionamento": T(c.ESTACIONAMENTO),
         "acessibilidade": T(c.ACESSIBILIDADE),
         "css_versao": hashlib.sha256((ESTATICO / "css/site.css").read_bytes()).hexdigest()[:12],
+        "google_analytics": analytics.HTML,
         "horario": T(horario_texto()),
         "medico_nome": T(nome_medico()),
         "medico_nome_registro": T(nome_registro_medico()),

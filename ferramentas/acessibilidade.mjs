@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { isolarAnalytics, TAG_URL } from './analytics-teste.mjs';
 import { AxeBuilder } from '@axe-core/playwright';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const BASE=process.env.BASE ?? 'http://127.0.0.1:8099';
@@ -11,11 +12,12 @@ const failures=[];
 const results=[];
 for (const width of [390,1366]) {
  const context=await browser.newContext({viewport:{width,height:900}});
+ await isolarAnalytics(context);
  const page=await context.newPage();
  page.on('console',m=>{if(/Content Security Policy|Refused to (load|apply|execute)/i.test(m.text())) failures.push(m.text());});
  page.on('pageerror',e=>failures.push(e.message));
  page.on('requestfailed',r=>failures.push('Request falhou: '+r.url()));
- page.on('request',r=>{if(!r.url().startsWith(BASE)) failures.push('Recurso externo: '+r.url());});
+ page.on('request',r=>{if(!r.url().startsWith(BASE) && r.url()!==TAG_URL) failures.push('Recurso externo: '+r.url());});
  for (const route of routes) {
   const response=await page.goto(BASE+route,{waitUntil:'networkidle'});
   if(response.status() !== (route==='/404.html' ? 404 : 200)) failures.push(`${route}: HTTP ${response.status()}`);
@@ -39,7 +41,13 @@ for (const width of [390,1366]) {
  await page.keyboard.press('Tab');
  if(await page.locator(':focus').getAttribute('class')!=='pular') failures.push('Link pular não é o primeiro foco');
  await page.keyboard.press('Enter');
- if(await page.locator(':focus').getAttribute('id')!=='conteudo') failures.push('Pular não transfere foco ao conteúdo');
+ // A navegação por fragmento conclui o foco após a ação de teclado. Esperar o
+ // resultado do navegador evita medir o foco anterior sem mudar o comportamento.
+ try {
+  await page.waitForFunction(()=>location.hash==='#conteudo' && document.activeElement?.id==='conteudo',null,{timeout:5000});
+ } catch {
+  failures.push('Pular não transfere foco ao conteúdo');
+ }
  const faq=page.locator('details').first();
  await faq.locator('summary').click();
  if(await faq.getAttribute('open')===null) failures.push('FAQ não abriu');
@@ -60,6 +68,7 @@ for (const width of [390,1366]) {
  await context.close();
 }
 const narrow=await browser.newPage({viewport:{width:320,height:900}});
+await isolarAnalytics(narrow.context());
 for(const route of routes){await narrow.goto(BASE+route);if(await narrow.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) failures.push(`320 ${route}: overflow`);}
 const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:900}});
 const staticPage=await nojs.newPage();

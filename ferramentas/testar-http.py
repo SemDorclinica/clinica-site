@@ -1,5 +1,9 @@
 """Testes contra o Nginx real, inclusive respostas de erro e redirects."""
 import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import analytics
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError
 from xml.etree import ElementTree as ET
@@ -16,8 +20,11 @@ def pedir(path,status=200,method='GET',host=None):
     assert resposta.code==status,(path,method,resposta.code,status)
     for header in HEADERS: assert resposta.headers.get(header),(path,header)
     csp={parte.split()[0]: parte.split()[1:] for parte in resposta.headers['Content-Security-Policy'].split(';') if parte.strip()}
-    for diretiva in ('default-src','script-src','script-src-elem','script-src-attr','object-src','base-uri','form-action','frame-ancestors'):
+    for diretiva in ('default-src','script-src-attr','object-src','base-uri','form-action','frame-ancestors'):
         assert csp.get(diretiva)==["'none'"],(path,'CSP enfraquecida',diretiva)
+    for diretiva in ('script-src', 'script-src-elem'):
+        assert csp.get(diretiva)==[f"'{analytics.HASH_CSP}'", 'https://www.googletagmanager.com/gtag/js'], (path,diretiva)
+    assert csp.get('connect-src')==['https://*.google-analytics.com','https://*.analytics.google.com','https://www.googletagmanager.com'],path
     assert resposta.headers['X-Content-Type-Options']=='nosniff'
     assert 'noindex' not in resposta.headers.get('X-Robots-Tag','').lower()
     return resposta

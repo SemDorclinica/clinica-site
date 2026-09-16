@@ -20,6 +20,7 @@ import json
 import re
 import sys
 import unicodedata
+import analytics
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -62,6 +63,7 @@ class Leitor(HTMLParser):
         self.lang = None
         self.imgs = []
         self.scripts = []
+        self._script_atual = None
         self.links_internos = []
         self.externos = []
         self.recursos_externos = []
@@ -112,6 +114,8 @@ class Leitor(HTMLParser):
             #    dependem — deixaria de ver um `<source>` apontando para fora.
             self._srcset(a.get("srcset", ""))
         elif tag == "script":
+            a['_conteudo'] = ''
+            self._script_atual = a
             self.scripts.append(a)
             self._classificar(a.get("src", ""))
             if (a.get("type") or "").lower() == "application/ld+json":
@@ -158,8 +162,12 @@ class Leitor(HTMLParser):
             self.jsonld.append("".join(self._texto_jsonld))
             self._texto_jsonld = []
             self._em_jsonld = False
+        if tag == "script":
+            self._script_atual = None
 
     def handle_data(self, data):
+        if self._script_atual is not None:
+            self._script_atual['_conteudo'] += data
         if self._em_titulo:
             self.titulos.append(data)
         if self._em_jsonld:
@@ -204,9 +212,9 @@ def destino_permitido(url: str) -> bool:
 
 def checar_destinos(leitor: Leitor) -> list[str]:
     # Uma referência bibliográfica autoriza apenas a saída por um link.
-    # Imagens, fontes, estilos e scripts continuam restritos ao próprio site.
+    # A tag informada é a única exceção para recursos de terceiros.
     falhas = [f'recurso de terceiro: {url}' for url in leitor.recursos_externos
-              if not mesma_origem(url, c.BASE)]
+              if not mesma_origem(url, c.BASE) and url != analytics.URL]
     falhas.extend(f'link para terceiro não previsto: {url}' for url in leitor.links_externos
                   if not mesma_origem(url, c.BASE) and not destino_permitido(url))
     return falhas
@@ -337,15 +345,18 @@ def checar_pagina(arquivo: Path, rel: str, titulos_vistos: dict, publicando: boo
         # e aí alguém passa meia hora investigando uma diretiva que não existe.
         aviso(rel, "3. a palavra aparece no HTML (comentário?) — auditor externo vai acusar")
 
-    # 5 — nenhum recurso de terceiro (o CSP `default-src 'none'` depende disto)
+    # 5 — recursos locais e a tag Google Analytics aprovada
     for falha in checar_destinos(L):
         erro(rel, f"5. {falha}")
 
-    # 6 — nenhum script executável, nenhum handler inline
+    # 6 — somente o carregador e a inicialização exatos do Analytics; sem handlers
     for s in L.scripts:
         tipo = (s.get("type") or "").lower()
-        if tipo != "application/ld+json" or s.get('src'):
-            erro(rel, f"6. ⛔ <script> executável (type={tipo!r}) — o CSP é script-src 'none'")
+        if (tipo != "application/ld+json" or s.get('src')) and not analytics.script_permitido(s):
+            erro(rel, f"6. ⛔ <script> não autorizado (type={tipo!r})")
+    if sum(s.get('src') == analytics.URL for s in L.scripts) != 1 or sum(
+            s.get('_conteudo') == analytics.INICIALIZACAO for s in L.scripts) != 1:
+        erro(rel, "6. Google Analytics ausente ou duplicado")
     if L.handlers:
         erro(rel, f"6. ⛔ atributo de evento inline: {sorted(set(L.handlers))}")
     for falha in sorted(set(L.html_inseguro)):
