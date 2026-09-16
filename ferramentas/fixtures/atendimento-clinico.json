@@ -155,8 +155,57 @@
       "temMapa": false
     }
   ],
-  "documentos": [],
-  "infusoes": [],
+  "documentos": [
+    {
+      "id": 41,
+      "tipo": "Receita",
+      "numero": "TESTE/41",
+      "data": "2026-09-09",
+      "corpo": "Receita fictícia",
+      "observacoes": "Observação original",
+      "proprio": true,
+      "agendamentoId": 1,
+      "assinadoEm": "2026-09-09T12:00:00",
+      "itens": [
+        {
+          "descricao": "Item fictício",
+          "detalhe": "Posologia original",
+          "quantidade": "2 unidades"
+        }
+      ]
+    }
+  ],
+  "infusoes": [
+    {
+      "id": 42,
+      "numero": "TESTE/42",
+      "data": "2026-09-09",
+      "situacao": "Assinada",
+      "assinadaEm": "2026-09-09T12:00:00",
+      "agendamentoId": 1,
+      "proprio": true,
+      "indicacao": "Indicação original",
+      "itens": [
+        {
+          "descricao": "Item ativo fictício",
+          "dose": "Dose original",
+          "via": "Subcutanea",
+          "horaPrevista": "10:30:00",
+          "seNecessario": true,
+          "observacoes": "Cuidado original",
+          "diluente": null,
+          "volume": null,
+          "tempoInfusao": null
+        },
+        {
+          "descricao": "Item suspenso fictício",
+          "via": "Endovenosa",
+          "suspensoEm": "2026-09-10T12:00:00",
+          "motivoSuspensao": "Motivo original"
+        }
+      ]
+    }
+  ],
   "modelos": [
     {
       "id": 1,
