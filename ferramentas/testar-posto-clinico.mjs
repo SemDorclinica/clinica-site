@@ -70,4 +70,4 @@ try{
   await page.getByRole('button',{name:'Assinar execução com SafeID'}).waitFor();assert.equal(await page.getByRole('button',{name:'Assinar execução com SafeID'}).isDisabled(),true);
   await page.getByRole('button',{name:'Ficha completa'}).click();await page.getByRole('heading',{name:ficha.paciente.nome,exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Atender agora',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Emitir documento',exact:true}).count(),0);
   assert.deepEqual(erros,[]);console.log('Posto: ficha, receita avulsa, envio repetido, enfermagem, responsividade e acessibilidade aprovados.');
-}finally{await browser.close();server.close();}
+}catch(e){console.error({erros,tela:await page.locator('#dialogo').innerText()});throw e;}finally{await browser.close();server.close();}
