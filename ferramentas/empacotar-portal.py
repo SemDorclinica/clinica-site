@@ -11,6 +11,7 @@ runpy.run_path(str(raiz / 'ferramentas/preparar-marca-portal.py'), run_name='__m
 destino = raiz / "artifacts" / "portal-release"
 destino.mkdir(parents=True, exist_ok=True)
 arquivos = ["index.html", "portal.css", "portal.js", "marca/logo.png", "marca/plex-sans-400.woff2", "marca/plex-sans-600.woff2", "marca/OFL.txt"]
+arquivos += [p.relative_to(raiz / 'portal').as_posix() for p in sorted((raiz / 'portal' / 'profissional').rglob('*')) if p.is_file()]
 hashes = {}
 for nome in arquivos:
     origem = raiz / "portal" / nome

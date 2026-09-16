@@ -1,0 +1,38 @@
+# Consultório no tablet
+
+Entrada: `/profissional/`, no mesmo host privado do portal. Requer a API clínica
+do repositório `Clinica`, com `Portal:AtendimentoHabilitado=true`. Não publicar
+esta pasta junto do site institucional: ela faz parte do pacote `portal-release`.
+
+O profissional vê sua agenda, evolução, histórico, prescrições em texto livre,
+infusões e mapa corporal. Copiar traz conteúdo para revisão; salvar mantém o
+registro anterior. Concluir chama o fechamento clínico transacional da API.
+Modelos de pontos cadastrados aqui ficam vinculados ao paciente.
+
+Design: tokens de `Clinica/tokens`, logo original do site, superfícies planas,
+azul-royal, controles para toque e navegação por teclado. Ao atualizar os tokens,
+copiar os três arquivos de origem e verificar o espelho no repositório Clinica.
+O desenho do corpo vem da API, da mesma definição usada pelo desktop e pelo PDF.
+
+Sem Analytics, fontes externas, service worker, cache de prontuário, localStorage
+ou sessionStorage. O rascunho existe em memória até Salvar evolução. Mudanças de
+visibilidade escondem os dados e revalidam a sessão. A entrega ao paciente no
+portal bloqueia o consultório, inclusive nas outras abas. Inatividade exige login.
+
+SafeID: somente URL de autorização e identificador opaco chegam ao navegador.
+O retorno exige a sessão original e confirmação em POST protegido. A assinatura
+fica desativada até a configuração/homologação no backend; não existe assinatura
+simulada apresentada como válida. Infusões assinadas no desktop também exibem
+seu estado real.
+
+## Verificação
+
+`node ferramentas/testar-interface-clinico.mjs` usa um contrato fictício obtido da
+API de demonstração: cópia, pontos, modelos, texto livre, reenvio idempotente,
+conclusão, modo paciente, XSS, largura de 320–1180 px, fonte 200% e axe/WCAG.
+Os testes HTTP e de banco estão no Clinica. O CI do portal executa os percursos
+antigo e novo antes do empacotamento.
+
+Para usar a demonstração real, executar `tools/iniciar-demo-tablet.ps1 -Site ...`
+no Clinica e entrar em `/profissional/` com `medica.demo` / `TabletDemo#2026`.
+Essas credenciais só são criadas no modo Development com banco fictício isolado.

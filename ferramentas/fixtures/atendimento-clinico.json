@@ -1,0 +1,180 @@
+{
+  "agendamento": {
+    "id": 3,
+    "dataHora": "2026-09-16T09:00:00",
+    "pacienteId": 3,
+    "atendimentoId": null,
+    "inicioAtendimentoEm": null,
+    "finalizado": false,
+    "fimAtendimentoEm": null
+  },
+  "paciente": {
+    "nome": "Paciente fictício <texto>",
+    "nascimento": "1980-03-12"
+  },
+  "profissional": "Dra. Ana Martins — demonstração",
+  "podePrescrever": true,
+  "podeConcluir": true,
+  "silhueta": {
+    "largura": 220,
+    "altura": 460,
+    "coluna": {
+      "x": 110,
+      "topo": 86,
+      "base": 262
+    },
+    "formas": [
+      {
+        "tipo": "elipse",
+        "x": 110,
+        "y": 40,
+        "largura": 27,
+        "altura": 32,
+        "raio": 0
+      },
+      {
+        "tipo": "retangulo",
+        "x": 99,
+        "y": 66,
+        "largura": 22,
+        "altura": 18,
+        "raio": 0
+      },
+      {
+        "tipo": "retangulo",
+        "x": 58,
+        "y": 80,
+        "largura": 104,
+        "altura": 120,
+        "raio": 22
+      },
+      {
+        "tipo": "retangulo",
+        "x": 66,
+        "y": 192,
+        "largura": 88,
+        "altura": 76,
+        "raio": 16
+      },
+      {
+        "tipo": "retangulo",
+        "x": 36,
+        "y": 92,
+        "largura": 22,
+        "altura": 150,
+        "raio": 11
+      },
+      {
+        "tipo": "retangulo",
+        "x": 162,
+        "y": 92,
+        "largura": 22,
+        "altura": 150,
+        "raio": 11
+      },
+      {
+        "tipo": "elipse",
+        "x": 47,
+        "y": 252,
+        "largura": 12,
+        "altura": 14,
+        "raio": 0
+      },
+      {
+        "tipo": "elipse",
+        "x": 173,
+        "y": 252,
+        "largura": 12,
+        "altura": 14,
+        "raio": 0
+      },
+      {
+        "tipo": "retangulo",
+        "x": 68,
+        "y": 260,
+        "largura": 38,
+        "altura": 172,
+        "raio": 16
+      },
+      {
+        "tipo": "retangulo",
+        "x": 114,
+        "y": 260,
+        "largura": 38,
+        "altura": 172,
+        "raio": 16
+      },
+      {
+        "tipo": "elipse",
+        "x": 87,
+        "y": 436,
+        "largura": 19,
+        "altura": 12,
+        "raio": 0
+      },
+      {
+        "tipo": "elipse",
+        "x": 133,
+        "y": 436,
+        "largura": 19,
+        "altura": 12,
+        "raio": 0
+      }
+    ]
+  },
+  "evolucao": {
+    "id": 0,
+    "versao": "versao-inicial",
+    "queixaPrincipal": null,
+    "historiaDoencaAtual": null,
+    "exameFisico": null,
+    "hipoteseDiagnostica": null,
+    "cidSessao": null,
+    "conduta": null,
+    "textoEvolucao": "",
+    "orientacoes": null,
+    "planoTerapeutico": null,
+    "evaAntes": null,
+    "evaDepois": null,
+    "mapa": null
+  },
+  "historico": [
+    {
+      "id": 1,
+      "data": "2026-09-09",
+      "profissional": "Dra. Ana Martins — demonstração",
+      "queixaPrincipal": "Dor lombar — exemplo fictício",
+      "historiaDoencaAtual": null,
+      "exameFisico": null,
+      "hipoteseDiagnostica": null,
+      "cidSessao": null,
+      "conduta": "Conduta a revisar pelo profissional.",
+      "textoEvolucao": "Texto anterior fictício <script>alert(1)</script>",
+      "orientacoes": null,
+      "planoTerapeutico": "Reavaliar na próxima sessão.",
+      "temMapa": false
+    }
+  ],
+  "documentos": [],
+  "infusoes": [],
+  "modelos": [
+    {
+      "id": 1,
+      "nome": "Retorno • roteiro",
+      "queixaPrincipal": null,
+      "historiaDoencaAtual": null,
+      "exameFisico": null,
+      "hipoteseDiagnostica": null,
+      "cidSessao": null,
+      "conduta": null,
+      "textoEvolucao": "Evolução desde a última sessão:\n\nResposta ao tratamento:\n\nConduta de hoje:",
+      "orientacoes": null,
+      "planoTerapeutico": null
+    }
+  ],
+  "protocolos": [],
+  "alertas": {
+    "alergias": [],
+    "medicacoesEmUso": []
+  }
+}

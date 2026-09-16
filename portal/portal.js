@@ -8,7 +8,7 @@ let csrf, sessao, timer, prazoTimer, geracao = 0, vista = 0, retorno = 0, pagina
 const protecao=document.querySelector('#protecao');
 const canal = 'BroadcastChannel' in window ? new BroadcastChannel('clinica-tablet-bloqueio') : null;
 function aviso(text) { const el = document.querySelector('#erro'); if(el){el.textContent = text; el.scrollIntoView({block:'nearest'});} }
-function montar(html, nome) { clearTimeout(timer); clearInterval(prazoTimer); atualizarPainel=null; vista++; pagina=nome; app.innerHTML=html; if(!document.hidden){app.focus({preventScroll:true});window.scrollTo(0,0);} }
+function montar(html, nome) { clearTimeout(timer); clearInterval(prazoTimer); atualizarPainel=null; vista++; pagina=nome; if(nome==='entrada'||nome==='bloqueado'||nome==='paciente')document.querySelector('#acesso-clinico').hidden=true; app.innerHTML=html; if(!document.hidden){app.focus({preventScroll:true});window.scrollTo(0,0);} }
 const erro = '<p id="erro" class="erro" role="alert"></p>';
 async function api(path, body) {
   const versao=geracao;
@@ -27,7 +27,7 @@ async function iniciar(forcarEntrada=false) {
   const minha=++geracao;clearTimeout(timer);assinatura=null;coletas=[];
   montar('<p class="estado">Conferindo acesso…</p>','carregando');
   try {
-    sessao=await api('/sessao');if(minha!==geracao)return;csrf=sessao.csrf;
+    sessao=await api('/sessao');if(minha!==geracao)return;csrf=sessao.csrf;document.querySelector('#acesso-clinico').hidden=!(sessao.modo==='equipe'&&sessao.atendimento);
     if(forcarEntrada || sessao.modo==='entrada' || sessao.modo==='encerrada') entrada();
     else if(sessao.modo==='equipe') await dia();
     else await paciente();

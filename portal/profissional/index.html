@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Consultório · Clínica SemDor</title>
+  <link rel="stylesheet" href="/profissional/tokens/colors.css">
+  <link rel="stylesheet" href="/profissional/tokens/layout.css">
+  <link rel="stylesheet" href="/profissional/clinico.css">
+  <script type="module" src="/profissional/clinico.js"></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topbar">
+    <a href="/profissional/" aria-label="Clínica SemDor — meu dia"><img src="/marca/logo.png" alt="Clínica SemDor" width="152" height="48"></a>
+    <span class="produto">Consultório</span>
+    <nav aria-label="Principal"><button id="meu-dia" class="nav-item" aria-current="page">Meu dia</button><a href="/" id="portal-termos" class="nav-item">Termos do paciente</a></nav>
+    <button id="sair" class="discreto" hidden>Sair</button>
+  </header>
+  <div id="demo" class="demo" hidden>Demonstração · dados fictícios · assinatura SafeID desativada</div>
+  <main id="conteudo" tabindex="-1"><p class="vazio">Conferindo acesso…</p></main>
+  <p id="mensagem" role="status" aria-live="polite" hidden></p>
+  <section id="protecao" class="protecao" aria-label="Acesso protegido" hidden><div><span class="selo">Clínica SemDor</span><h1>Seu atendimento está protegido.</h1><p id="texto-protecao">Conferindo seu acesso…</p><button id="retomar">Continuar atendimento</button></div></section>
+  <dialog id="dialogo" aria-labelledby="titulo-dialogo"></dialog>
+  <noscript>Ative o JavaScript para acessar o atendimento neste tablet.</noscript>
+</body>
+</html>
