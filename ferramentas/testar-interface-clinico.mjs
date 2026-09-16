@@ -72,7 +72,7 @@ try{
   await page.getByRole('button',{name:'Salvar evolução',exact:true}).click();await page.getByText('Evolução salva no prontuário.',{exact:true}).waitFor();
   assert.equal(salvos[0].idempotencia,salvos[1].idempotencia);assert.equal(salvos[1].evolucao.mapa.pontos.length,1);assert.equal(salvos[1].evolucao.evaAntes,6);
   await page.getByRole('tab',{name:'Prescrições e documentos'}).click();await page.getByRole('button',{name:'Nova prescrição'}).click();
-  await page.getByLabel('Documento',{exact:true}).selectOption('infusao');await page.getByLabel('Prescrição em texto livre').fill('Texto fictício\nSegunda linha');
+  await page.locator('#tipo-documento').selectOption('infusao');await page.locator('#texto-documento').fill('Texto fictício\nSegunda linha');
   assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.getByRole('link',{name:'Abrir PDF'}).waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);
