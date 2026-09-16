@@ -60,7 +60,7 @@ try{
   await page.getByRole('button',{name:'Atender'}).waitFor();await responsivo();await acessivel();
   await page.getByRole('button',{name:'Atender'}).click();await page.getByRole('button',{name:'Copiar última evolução'}).waitFor();
   await page.getByRole('button',{name:'Copiar última evolução'}).click();
-  assert.equal(await page.getByLabel('Evolução',{exact:true}).inputValue(),registro.historico[0].textoEvolucao);
+  assert.equal(await page.locator('textarea[data-campo=textoEvolucao]').inputValue(),registro.historico[0].textoEvolucao);
   await page.getByLabel('EVA antes, de zero a dez').fill('6');
   await alternar();assert.equal(await page.getByLabel('EVA antes, de zero a dez').inputValue(),'6');
   await page.getByRole('tab',{name:'Mapa corporal',exact:true}).click();await page.getByText('Adicionar ponto pelo teclado',{exact:true}).click();
