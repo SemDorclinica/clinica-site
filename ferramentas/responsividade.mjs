@@ -1,5 +1,5 @@
 import { chromium, firefox, webkit, devices } from 'playwright';
-import { isolarAnalytics } from './analytics-teste.mjs';
+import { isolarAnalytics, TAG_URL } from './analytics-teste.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 // Run against the same Nginx and package used for publication. No site JS required.
@@ -132,7 +132,7 @@ async function interactions(browser, engine, options, name, mode = 'normal') {
   const page = await context.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(20000);
   const key = `${engine}/${name}`;
   context.on('request', request => {
-    if (new URL(request.url()).origin !== new URL(BASE).origin) failures.push({ key, issue: `Requisição externa inesperada: ${request.url()}` });
+    if (new URL(request.url()).origin !== new URL(BASE).origin && request.url() !== TAG_URL) failures.push({ key, issue: `Requisição externa inesperada: ${request.url()}` });
   });
   try {
     await prepare(page, '/', mode);
