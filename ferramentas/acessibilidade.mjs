@@ -41,7 +41,13 @@ for (const width of [390,1366]) {
  await page.keyboard.press('Tab');
  if(await page.locator(':focus').getAttribute('class')!=='pular') failures.push('Link pular não é o primeiro foco');
  await page.keyboard.press('Enter');
- if(await page.locator(':focus').getAttribute('id')!=='conteudo') failures.push('Pular não transfere foco ao conteúdo');
+ // A navegação por fragmento conclui o foco após a ação de teclado. Esperar o
+ // resultado do navegador evita medir o foco anterior sem mudar o comportamento.
+ try {
+  await page.waitForFunction(()=>location.hash==='#conteudo' && document.activeElement?.id==='conteudo',null,{timeout:5000});
+ } catch {
+  failures.push('Pular não transfere foco ao conteúdo');
+ }
  const faq=page.locator('details').first();
  await faq.locator('summary').click();
  if(await faq.getAttribute('open')===null) failures.push('FAQ não abriu');
