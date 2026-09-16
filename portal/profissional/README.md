@@ -32,6 +32,11 @@ fica desativada até a configuração/homologação no backend; não existe assi
 simulada apresentada como válida. Infusões assinadas no desktop também exibem
 seu estado real.
 
+Em 16/09/2026, a assinatura foi confirmada na homologação e a correção da cadeia
+de certificados foi aplicada ao serviço de produção. A primeira assinatura em
+produção ainda precisa ser conferida pelo titular. Evidências e escopo em
+[`docs/safeid-producao-2026-09-16.md`](../../docs/safeid-producao-2026-09-16.md).
+
 ## Verificação
 
 `node ferramentas/testar-interface-clinico.mjs` usa um contrato fictício obtido da
