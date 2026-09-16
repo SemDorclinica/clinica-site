@@ -18,6 +18,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: npm ci
       - run: python ferramentas/preparar-marca-portal.py
+      - run: python ferramentas/preparar-pdf-portal.py
       - run: npx playwright install --with-deps chromium
       - run: node --check portal/portal.js
       - run: node ferramentas/testar-interface-portal.mjs

@@ -9,7 +9,7 @@ const registro=JSON.parse(await readFile('ferramentas/fixtures/atendimento-clini
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');let arquivo=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname;
   if(!/^\/(profissional\/|marca\/)[a-zA-Z0-9/._-]+$/.test(arquivo)){res.writeHead(404).end();return;}
-  try{const content=await readFile(path.join('portal',arquivo));res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2'})[path.extname(arquivo)]||'application/octet-stream');res.end(content);}
+  try{const content=await readFile(path.join('portal',arquivo));res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2'})[path.extname(arquivo)]||'application/octet-stream');res.end(content);}
   catch{res.writeHead(404).end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -23,6 +23,7 @@ await page.route('**/api/**',async route=>{
   else if(url.pathname==='/api/clinico/acesso')json={nome:'Profissional fictícia'};
   else if(url.pathname==='/api/clinico/safeid')json={habilitado:false};
   else if(url.pathname==='/api/clinico/dia')json={data:'2026-09-16',profissional:registro.profissional,horarios:[{id:registro.agendamento.id,nome:registro.paciente.nome,dataHora:registro.agendamento.dataHora,nascimento:registro.paciente.nascimento,modalidade:'AcupunturaSimples',finalizado:registro.agendamento.finalizado}]};
+  else if(url.pathname.endsWith('/pdf')){await route.fulfill({contentType:'application/pdf',body:await readFile('ferramentas/fixtures/infusao-ficticia.pdf')});return;}
   else if(url.pathname.endsWith('/salvar')){
     salvos.push(body);registro.evolucao={...body.evolucao,id:8,versao:'salva'};registro.agendamento.finalizado=body.finalizar;
     if(perderResposta){perderResposta=false;await route.abort();return;}
@@ -74,12 +75,14 @@ try{
   await page.getByRole('tab',{name:'Prescrições e documentos'}).click();await page.getByRole('button',{name:'Nova prescrição'}).click();
   await page.locator('#tipo-documento').selectOption('infusao');await page.locator('#texto-documento').fill('Texto fictício\nSegunda linha');
   assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
-  await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.getByRole('link',{name:'Abrir PDF'}).waitFor();
+  await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.getByRole('button',{name:'Abrir PDF'}).waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);
   await page.getByRole('button',{name:'Concluir atendimento',exact:true}).click();await page.getByRole('button',{name:'Salvar e concluir',exact:true}).click();
   await page.getByText('Sessão concluída e vinculada ao atendimento.',{exact:true}).waitFor();assert.equal(salvos.at(-1).finalizar,true);
+  await page.getByRole('tab',{name:'Prescrições e documentos'}).click();await page.getByRole('button',{name:'Abrir PDF',exact:true}).click();
+  await page.getByText('Página 1 de 1',{exact:true}).waitFor();assert.equal(await page.locator('canvas.pdf-pagina').count(),1);assert.equal(await page.locator('iframe').count(),0);
   modo='paciente';await alternar();await page.getByRole('button',{name:'Entrar no consultório'}).waitFor();
-  assert.equal(await page.getByText(registro.paciente.nome,{exact:true}).count(),0);assert.equal(await page.locator('textarea').count(),0);
+  assert.equal(await page.getByText(registro.paciente.nome,{exact:true}).count(),0);assert.equal(await page.locator('textarea').count(),0);assert.equal(await page.locator('canvas').count(),0);
   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(erros,[]);
   console.log('Consultório: cópia, mapa, modelo, emissão, reenvio, conclusão, privacidade, 320–1180 px, fonte 200% e WCAG passaram.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

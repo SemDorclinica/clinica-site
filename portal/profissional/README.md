@@ -19,6 +19,13 @@ ou sessionStorage. O rascunho existe em memória até Salvar evolução. Mudanç
 visibilidade escondem os dados e revalidam a sessão. A entrega ao paciente no
 portal bloqueia o consultório, inclusive nas outras abas. Inatividade exige login.
 
+PDF.js é empacotado localmente, com versão travada no package-lock e licença
+Apache 2.0. `npm ci` e `python ferramentas/preparar-pdf-portal.py` preparam os
+arquivos; o empacotamento também os prepara. A via é renderizada por página,
+sem iframe, aba avulsa, scripts do PDF ou download automático. Fechar o diálogo
+ou mudar o acesso elimina o visualizador e seus dados da interface. Texto extraído
+fica disponível para leitura acessível.
+
 SafeID: somente URL de autorização e identificador opaco chegam ao navegador.
 O retorno exige a sessão original e confirmação em POST protegido. A assinatura
 fica desativada até a configuração/homologação no backend; não existe assinatura
