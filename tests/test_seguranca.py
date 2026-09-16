@@ -2,12 +2,26 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import analytics
 
 import construir
 import verificar
 
 
 class SegurancaTests(unittest.TestCase):
+    def test_hash_da_inicializacao_corresponde_a_csp_do_nginx(self):
+        nginx=(construir.RAIZ/'infra/nginx.conf').read_text(encoding='utf-8')
+        self.assertEqual(2, nginx.count(f"'{analytics.HASH_CSP}'"))
+        self.assertNotIn("'unsafe-inline'", nginx)
+        self.assertNotIn("'unsafe-eval'", nginx)
+
+    def test_tag_adicional_e_codigo_acrescentado_sao_rejeitados(self):
+        for fragmento in (analytics.HTML,
+                          analytics.HTML.replace(analytics.ID, 'G-OUTRACONTA'),
+                          '<script>'+analytics.INICIALIZACAO+'window.teste=1;</script>'):
+            with self.subTest(fragmento=fragmento):
+                self.assertTrue(self.verificar_fragmento(fragmento))
+
     def verificar_fragmento(self, fragmento):
         html=(construir.SAIDA/'index.html').read_text(encoding='utf-8')
         with tempfile.TemporaryDirectory() as pasta, patch.object(verificar, 'erros', []):
