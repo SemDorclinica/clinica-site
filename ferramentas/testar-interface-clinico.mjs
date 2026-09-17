@@ -22,6 +22,7 @@ await page.route('**/api/**',async route=>{
   else if(url.pathname==='/api/entrar')modo='equipe';
   else if(url.pathname==='/api/clinico/acesso')json={nome:'Profissional fictícia'};
   else if(url.pathname==='/api/clinico/safeid')json={habilitado:false};
+  else if(url.pathname==='/api/posto/modelos-documento')json=[{id:1,nome:'Modelo fictício',tipo:'Receita',corpo:'Texto de modelo fictício',itens:[]}];
   else if(url.pathname==='/api/clinico/dia')json={data:'2026-09-16',profissional:registro.profissional,horarios:[{id:registro.agendamento.id,nome:registro.paciente.nome,dataHora:registro.agendamento.dataHora,nascimento:registro.paciente.nascimento,modalidade:'AcupunturaSimples',finalizado:registro.agendamento.finalizado}]};
   else if(url.pathname.endsWith('/pdf')){await route.fulfill({contentType:'application/pdf',body:await readFile('ferramentas/fixtures/infusao-ficticia.pdf')});return;}
   else if(url.pathname.endsWith('/salvar')){

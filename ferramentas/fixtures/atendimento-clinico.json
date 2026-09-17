@@ -225,5 +225,25 @@
   "alertas": {
     "alergias": [],
     "medicacoesEmUso": []
+  },
+  "faturamento": {
+    "convenioNome": "Convênio fictício",
+    "podeConcluir": true,
+    "previa": false,
+    "numero": "TESTE-2026-001",
+    "atendimentoId": 1,
+    "conclusaoClinica": null,
+    "avisos": [],
+    "guias": [
+      {
+        "id": 1,
+        "tipo": "Acupuntura",
+        "ordem": "Primeiro",
+        "situacao": "Aberto",
+        "dataPrevistaFaturamento": "2026-09-16",
+        "disponivelParaFaturar": true
+      }
+    ],
+    "recepcao": "A recepção confere guias e cobrança no sistema Clínica."
   }
 }

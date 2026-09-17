@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost'),file=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname;
@@ -13,6 +13,8 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(),context=await browser.newContext({viewport:{width:820,height:1180},hasTouch:true}),page=await context.newPage();
 let enfermagem=false,modo='entrada',perder=true;const erros=[],emissoes=[],checagens=[];
 const ficha={paciente:{id:1,nome:'Paciente fictício <script>teste</script>',dataNascimento:'1980-03-12',convenioNome:'Convênio fictício'},podeAtender:true,podePrescrever:true,podeExecutar:false,pagina:0,mais:false,sessoes:[],evolucoes:[],documentos:[],infusoes:[],medidas:[],anexos:[],problemas:[],enfermagem:[]};
+Object.assign(ficha,{podeEditarFicha:true,podeAnexar:true,versaoAnamnese:'vazia',tiposMedida:[{codigo:'PA',nome:'Pressão arterial',unidade:'mmHg',minimo:20,maximo:300,rotuloSegundoValor:'Diastólica'}]});
+const gravacoes=[];
 const infusao={id:7,numero:'FICTICIO/7',data:'2026-09-16',pacienteId:1,paciente:'Paciente fictício',nascimento:'1980-03-12',situacao:'Assinada',versao:'original',execucaoCompleta:false,exigeAssinaturaEletronicaDaExecucao:true,execucaoAssinadaEletronicamente:false,alergias:[],itens:[{id:10,descricao:'Item fictício sem valor assistencial',via:'Endovenosa',diluente:'SF 0,9%',tempoInfusao:'1h',situacao:'Pendente'}]};
 page.on('pageerror',e=>erros.push(e.message));
 await page.route('**/api/**',async route=>{
@@ -22,13 +24,24 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/sair')modo='entrada';
   else if(p==='/api/clinico/acesso')json={nome:'Profissional fictício',atender:!enfermagem,prescrever:!enfermagem,enfermagem,modalidades:[{codigo:0,nome:'Acupuntura'}]};
   else if(p==='/api/clinico/safeid')json={habilitado:false};
+  else if(p==='/api/posto/modelos-documento')json=[{id:1,nome:'Modelo fictício',tipo:'Receita',corpo:'Texto de modelo fictício',itens:[]}];
   else if(p==='/api/clinico/dia')json={profissional:'Profissional fictício',horarios:[]};
   else if(p==='/api/posto/pacientes/buscar'){assert.equal(u.search,'');assert.equal(body.busca,'Paciente');json=[{id:1,nome:ficha.paciente.nome,nascimento:'1980-03-12'}];}
-  else if(p==='/api/posto/pacientes/1')json={...ficha,podeAtender:!enfermagem,podePrescrever:!enfermagem,podeExecutar:enfermagem};
+  else if(p==='/api/posto/pacientes/1')json={...ficha,podeAtender:!enfermagem,podePrescrever:!enfermagem,podeExecutar:enfermagem,podeEditarFicha:!enfermagem,podeRegistrarEnfermagem:enfermagem};
+  else if(p==='/api/posto/pacientes/1/modelos-documento'){gravacoes.push(body);assert.equal(body.tipo,0);assert.equal(body.nome,'Modelo de teste');json={id:99};}
+  else if(p==='/api/posto/pacientes/1/exames'){gravacoes.push(body);ficha.exames=[{id:21,...body}];json={id:21};}
+  else if(p==='/api/posto/pacientes/1/enfermagem'){gravacoes.push(body);assert.equal(body.hora,'10:20:00');ficha.enfermagem=[{id:22,...body,autorNome:'Enfermeira fictícia',autorConselho:'COREN fictício',diagnosticos:[],cuidados:[]}];json={id:22};}
   else if(p==='/api/posto/pacientes/1/documentos'){
     emissoes.push(body);if(perder){perder=false;await route.abort();return;}
     ficha.documentos=[{id:8,numero:'FICTICIO/8',tipo:'Receita',corpo:body.texto,data:'2026-09-16',proprio:true,itens:[]}];json={id:8,tipo:'documento'};
   }
+  else if(p==='/api/posto/pendencias')json={desde:'2026-06-18',ate:'2026-09-16',pagina:0,mais:false,sessoes:[],documentos:ficha.documentos.map(d=>({...d,pacienteId:1,paciente:ficha.paciente.nome})),infusoes:[],podeExecutar:enfermagem};
+  else if(p==='/api/posto/pacientes/1/anamnese'){gravacoes.push(body);ficha.anamnese=body;ficha.versaoAnamnese='revisada';}
+  else if(p==='/api/posto/pacientes/1/medidas'){gravacoes.push(body);assert.equal(body.valorSecundario,80);ficha.medidas=[{id:11,data:body.data,tipoNome:'Pressão arterial',valor:body.valor,valorSecundario:body.valorSecundario,unidade:'mmHg',versao:'medida'}];}
+  else if(p==='/api/posto/pacientes/1/problemas'){gravacoes.push(body);ficha.problemas=[{id:12,tipo:'Alergia',descricao:body.descricao,situacao:'Ativo',versao:'alergia'}];}
+  else if(p==='/api/posto/pacientes/1/anexos'&&req.method()==='POST'){gravacoes.push(body);assert.ok(Buffer.from(body.conteudo,'base64').subarray(0,5).equals(Buffer.from('%PDF-')));ficha.anexos=[{id:13,titulo:body.titulo,nomeArquivo:body.nomeArquivo,tipoConteudo:body.tipoConteudo,disponivel:true,data:body.data}];}
+  else if(p==='/api/posto/pacientes/1/rascunhos/documento/8'&&req.method()==='GET')json={...ficha.documentos[0],tipo:'documento',versao:'doc-original',tipoDocumento:'Receita'};
+  else if(p==='/api/posto/pacientes/1/rascunhos/documento/8'){gravacoes.push(body);assert.equal(body.versao,'doc-original');ficha.documentos=[{...ficha.documentos[0],id:18,numero:'FICTICIO/18',corpo:body.corpo}];}
   else if(p==='/api/posto/infusoes')json={pagina:0,mais:false,itens:[{...infusao,pendentes:1}]};
   else if(p==='/api/posto/infusoes/7')json=infusao;
   else if(p==='/api/posto/infusoes/7/checar'){
@@ -54,9 +67,17 @@ try{
   await page.getByRole('button',{name:'Abrir ficha'}).click();await page.getByRole('heading',{name:ficha.paciente.nome,exact:true}).waitFor();await validar();
   assert.equal(await page.locator('#conteudo script').count(),0);
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('#texto-documento').fill('Receituário fictício\nTexto livre completo');
+  await page.locator('#guardar-modelo-documento summary').click();await page.getByLabel('Nome do novo modelo',{exact:true}).fill('Modelo de teste');await page.getByRole('button',{name:'Salvar texto como modelo',exact:true}).click();await page.getByText('Modelo salvo para uso da equipe.',{exact:false}).waitFor();
   await page.locator('#dialogo').getByRole('button',{name:'Emitir documento',exact:true}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();
   await page.locator('#dialogo').getByRole('button',{name:'Emitir documento',exact:true}).click();await page.getByRole('button',{name:'Abrir PDF'}).waitFor();
   assert.equal(emissoes[0].idempotencia,emissoes[1].idempotencia);assert.equal(emissoes[1].texto,'Receituário fictício\nTexto livre completo');await validar();
+  await page.getByRole('button',{name:'Corrigir rascunho',exact:true}).click();await page.getByLabel('Texto do documento',{exact:true}).fill('Texto fictício corrigido');await page.getByLabel('Motivo da correção',{exact:true}).fill('Erro de digitação');await validar();await page.getByRole('button',{name:'Salvar correção',exact:true}).click();await page.getByText('Texto fictício corrigido',{exact:true}).waitFor();
+  await page.getByRole('tab',{name:'Dados e alertas',exact:true}).click();await page.getByRole('button',{name:'Colher / revisar anamnese',exact:true}).click();await page.getByLabel('Antecedentes pessoais',{exact:true}).fill('Informação fictícia <script>teste</script>');await validar();await page.getByRole('button',{name:'Salvar no prontuário',exact:true}).click();await page.getByText('Informação fictícia <script>teste</script>',{exact:true}).waitFor();assert.equal(await page.locator('#conteudo script').count(),0);
+  await page.getByRole('button',{name:'Registrar medida',exact:true}).click();await page.getByLabel('Valor',{exact:true}).fill('120');await page.getByLabel('Segundo valor',{exact:true}).fill('80');await validar();await page.getByRole('button',{name:'Salvar no prontuário',exact:true}).click();await page.getByText('Pressão arterial: 120/80 mmHg',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Registrar problema ou alergia',exact:true}).click();await page.getByLabel('Natureza',{exact:true}).selectOption('1');await page.getByLabel('Descrição',{exact:true}).fill('Alergia fictícia');await page.getByRole('button',{name:'Salvar no prontuário',exact:true}).click();await page.getByText('Alergia fictícia',{exact:true}).waitFor();
+  await page.getByRole('tab',{name:'Exames e avaliações',exact:true}).click();await page.getByRole('button',{name:'Registrar resultado de exame',exact:true}).click();await page.getByLabel('Nome do exame',{exact:true}).fill('Exame fictício');await page.getByLabel('Resultado conforme o laudo',{exact:true}).fill('Resultado de teste');await validar();await page.getByRole('button',{name:'Salvar no prontuário',exact:true}).click();await page.getByText('Exame fictício',{exact:true}).waitFor();
+  await page.getByRole('tab',{name:'Anexos',exact:true}).click();await page.getByRole('button',{name:'Enviar anexo',exact:true}).click();await page.getByLabel('Arquivo',{exact:true}).setInputFiles({name:'teste.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\n% ficticio')});await page.getByLabel('Título',{exact:true}).fill('Laudo fictício');await validar();await page.locator('#dialogo').getByRole('button',{name:'Enviar anexo',exact:true}).click();await page.getByRole('button',{name:'Abrir anexo PDF',exact:true}).waitFor();
+  await page.locator('#nav-pendencias').click();await page.getByRole('heading',{name:'Minhas pendências',exact:true}).waitFor();await validar();
   await page.locator('#sair').click();await page.locator('#login').waitFor();enfermagem=true;await entrar();
   await page.getByRole('heading',{name:'Infusões pendentes',exact:true}).waitFor();await validar();await page.getByRole('button',{name:'Abrir infusão'}).click();
   await page.getByRole('button',{name:'Registrar execução',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Encerrar execução',exact:true}).isDisabled(),true);await validar();
@@ -68,6 +89,10 @@ try{
   await page.getByRole('button',{name:'Retificar registro'}).waitFor();assert.equal(checagens[0].hora,'10:15:00');assert.equal(checagens[0].confirmouAlergia,true);
   await page.getByRole('button',{name:'Encerrar execução',exact:true}).click();await page.locator('#dialogo').getByRole('button',{name:'Encerrar execução',exact:true}).click();
   await page.getByRole('button',{name:'Assinar execução com SafeID'}).waitFor();assert.equal(await page.getByRole('button',{name:'Assinar execução com SafeID'}).isDisabled(),true);
+  infusao.assinaturas=[{papel:'Prescritor',nomeAssinante:'Médico fictício',registroConselho:'CRM fictício',assinadoEm:'2026-09-16T09:00:00',prescricaoArquivada:true},{papel:'Executante',nomeAssinante:'Enfermeira fictícia',registroConselho:'COREN fictício',assinadoEm:'2026-09-16T10:30:00',prescricaoArquivada:true,registroArquivado:false}];infusao.execucaoAssinadaEletronicamente=true;
+  await page.locator('#nav-infusoes').click();await page.getByRole('button',{name:'Abrir infusão'}).click();await page.getByRole('button',{name:'Prescrição com as duas assinaturas',exact:true}).waitFor();await page.getByText('A folha de checagens não tem assinatura eletrônica arquivada.',{exact:false}).waitFor();assert.equal(await page.getByRole('button',{name:'Assinar execução com SafeID'}).count(),0);await validar();
   await page.getByRole('button',{name:'Ficha completa'}).click();await page.getByRole('heading',{name:ficha.paciente.nome,exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Atender agora',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Emitir documento',exact:true}).count(),0);
+  await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();await page.getByLabel('Hora da observação',{exact:true}).fill('10:20');await page.getByLabel('Evolução de enfermagem',{exact:true}).fill('Observação fictícia para teste');await validar();await page.getByRole('button',{name:'Salvar no prontuário',exact:true}).click();await page.getByText('Observação fictícia para teste',{exact:true}).waitFor();await validar();
+  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/continuidade-enfermagem.png',fullPage:true});
   assert.deepEqual(erros,[]);console.log('Posto: ficha, receita avulsa, envio repetido, enfermagem, responsividade e acessibilidade aprovados.');
 }catch(e){console.error({erros,tela:await page.locator('#dialogo').innerText()});throw e;}finally{await browser.close();server.close();}
