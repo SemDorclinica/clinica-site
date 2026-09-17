@@ -93,8 +93,15 @@ try{
   assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);
-  await page.getByRole('button',{name:'Concluir atendimento',exact:true}).click();await page.getByRole('button',{name:'Salvar e concluir',exact:true}).click();
-  await page.getByText('Sessão concluída e vinculada ao atendimento.',{exact:true}).waitFor();assert.equal(salvos.at(-1).finalizar,true);
+  await page.getByRole('button',{name:'Salvar e finalizar',exact:true}).click();
+  assert.equal(await page.locator('[name="houve-enfermagem"]:checked').count(),0);
+  const antesDeConfirmar=salvos.length;
+  await page.getByRole('button',{name:'Salvar e finalizar',exact:true}).last().click();
+  assert.equal(salvos.length,antesDeConfirmar,'Não conclui sem resposta explícita');
+  await page.getByRole('radio',{name:'Não houve atendimento de enfermagem'}).check();
+  await responsivo();await acessivel();
+  await page.getByRole('button',{name:'Salvar e finalizar',exact:true}).last().click();
+  await page.getByText('Sessão concluída e vinculada ao atendimento.',{exact:true}).waitFor();assert.equal(salvos.at(-1).finalizar,true);assert.equal(salvos.at(-1).houveEnfermagem,false);
   await page.getByRole('tab',{name:'Prescrições e documentos'}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').click();
   await page.getByText('Página 1 de 1',{exact:true}).waitFor();assert.equal(await page.locator('canvas.pdf-pagina').count(),1);assert.equal(await page.locator('iframe').count(),0);
   modo='paciente';await alternar();await page.getByRole('button',{name:'Entrar no consultório'}).waitFor();

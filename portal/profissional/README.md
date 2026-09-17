@@ -9,6 +9,21 @@ infusões e mapa corporal. Copiar traz conteúdo para revisão; salvar mantém o
 registro anterior. Concluir chama o fechamento clínico transacional da API.
 Modelos de pontos cadastrados aqui ficam vinculados ao paciente.
 
+## Enfermagem e conclusão da sessão
+
+“Salvar e finalizar” pede uma resposta explícita sobre atendimento de enfermagem.
+Quando houve, a API exige evolução vigente vinculada à sessão. “Salvar sessão” na
+enfermagem salva somente a evolução, preservando a conclusão médica e as guias.
+Registros avulsos podem ser vinculados depois à sessão original, mesmo concluída,
+com justificativa e auditoria. A seleção da sessão é explícita.
+
+Infusão realizada com orientação médica externa é registrada pela enfermagem e
+assinada na área de execução. O responsável recebe a pendência para validar e
+assinar o mesmo PDF, preservando a assinatura anterior. Não há conclusão de
+atendimento nessa operação. Implantar junto da API com a migration
+`20260917185911_EnfermagemVinculadaEValidacaoInfusao`; a interface antiga não
+envia a confirmação obrigatória de enfermagem.
+
 Design: tokens de `Clinica/tokens`, logo original do site, superfícies planas,
 azul-royal, controles para toque e navegação por teclado. Ao atualizar os tokens,
 copiar os três arquivos de origem e verificar o espelho no repositório Clinica.
