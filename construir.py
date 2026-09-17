@@ -437,7 +437,7 @@ def jsonld_clinica() -> dict:
         "@id": f"{c.BASE}/#clinica",
         "name": c.NOME,
         "legalName": c.RAZAO_SOCIAL,
-        "alternateName": "Clínica SemDor Macaé",
+        "alternateName": c.NOMES_ALTERNATIVOS,
         "taxID": c.CNPJ,
         "url": c.BASE + "/",
         "logo": c.BASE + "/estatico/img/logo.png",
@@ -738,7 +738,7 @@ def construir(limpar: bool = False) -> int:
         migalhas = jsonld_migalhas(p, rotulo, paginas)
         jsonld = [] if p.slug == "404" else [jsonld_clinica(), migalhas, jsonld_pagina(p, titulo, descricao)]
         if p.slug == "inicio":
-            jsonld.append({"@context": "https://schema.org", "@type": "WebSite", "@id": c.BASE + "/#website", "url": c.BASE + "/", "name": c.NOME, "alternateName": "Clínica SemDor Macaé", "inLanguage": "pt-BR", "publisher": {"@id": c.BASE + "/#clinica"}})
+            jsonld.append({"@context": "https://schema.org", "@type": "WebSite", "@id": c.BASE + "/#website", "url": c.BASE + "/", "name": c.NOME, "alternateName": c.NOMES_ALTERNATIVOS, "inLanguage": "pt-BR", "publisher": {"@id": c.BASE + "/#clinica"}})
         jsonld.append(jsonld_faq(corpo))
         if p.slug == "dr-gustavo-lacerda":
             jsonld.append(jsonld_medico())
