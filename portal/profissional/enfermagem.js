@@ -1,0 +1,34 @@
+// Registros de enfermagem preservam a sessão médica; conclusão e guias ficam com o médico.
+export function criarFluxoEnfermagem({estado,api,esc,dia,executar,recibo,formulario,campo,area,val,salvar,infusao,limparRecibo}){
+  const hoje=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+  const select=(id,titulo,opcoes)=>`<label class="campo"><span>${titulo}</span><select id="${id}" aria-label="${titulo}" required>${opcoes}</select></label>`;
+  const sessao=()=>select('en-sessao','Sessão do atendimento','<option value="">Carregando sessões…</option>');
+  async function carregarSessoes(paciente,dataId,comMedicos=false){
+    const data=document.getElementById(dataId),lista=document.getElementById('en-sessao');let geracao=0;
+    async function atualizar(){
+      const atual=++geracao;lista.disabled=true;lista.innerHTML='<option value="">Carregando sessões…</option>';
+      const r=await api(`/posto/pacientes/${paciente}/enfermagem/contexto?data=${encodeURIComponent(data.value)}`);
+      if(atual!==geracao||!lista.isConnected)return;
+      lista.innerHTML='<option value="">Escolha a sessão ou registro avulso</option><option value="avulso">Registro avulso — sem vínculo com sessão</option>'+r.sessoes.map(a=>`<option value="${a.id}" data-medico="${a.profissionalId||''}">Sessão #${a.id} · ${esc(a.dataHora.slice(11,16))} · ${esc(a.profissional||'Responsável não informado')}${a.fimAtendimentoEm?' · concluída':''}</option>`).join('');
+      lista.disabled=false;
+      if(comMedicos){document.querySelector('#in-medico').innerHTML='<option value="">Escolha o médico responsável</option>'+r.medicos.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('');}
+    }
+    data.onchange=()=>executar(atualizar);await atualizar();
+    if(comMedicos)lista.onchange=()=>{const id=lista.selectedOptions[0]?.dataset.medico;if(id)document.querySelector('#in-medico').value=id;};
+  }
+  function vinculo(){const v=val('en-sessao');if(!v||document.querySelector('#en-sessao').disabled)throw new Error('Escolha a sessão ou informe que o registro é avulso.');return v==='avulso'?null:Number(v);}
+  async function vincular(id){
+    const f=estado().ficha,n=f.enfermagem.find(e=>e.id===id),p=f.paciente.id;
+    formulario('Vincular evolução à sessão',`<p>Observação de ${dia(n.data)}. O vínculo preserva a data original, a conclusão do médico e as guias existentes.</p>${campo('en-data','Data da sessão',n.data,'date','required')}${sessao()}${area('en-motivo','Motivo do vínculo','',500)}`,()=>{const agendamentoId=vinculo();if(!agendamentoId)throw new Error('Escolha a sessão à qual pertence a evolução.');return salvar(`/posto/pacientes/${p}/enfermagem/${id}/vincular`,'vinculo-enfermagem-'+id,{agendamentoId,motivo:val('en-motivo')},p,'enfermagem');},'Vincular à sessão original');
+    await carregarSessoes(p,'en-data');
+  }
+  async function registrarInfusao(){
+    const f=estado().ficha,p=f.paciente.id;
+    formulario('Infusão com orientação médica externa',`<p>Registre o que já foi realizado e a orientação recebida fora do sistema. Sua assinatura ficará na execução; o médico responsável assinará a validação depois.</p>${campo('in-data','Data da execução',hoje(),'date','required')}${campo('in-hora','Hora da execução','','time','required')}${sessao()}${select('in-medico','Médico responsável','<option value="">Carregando…</option>')}${area('in-orientacao','Orientação médica recebida fora do sistema','',2000)}${area('in-texto','Infusão realizada — descrição completa','',20000)}<div class="grade">${campo('in-diluente','Diluente','SF 0,9%','text','maxlength="120"')}${campo('in-volume','Volume','','text','maxlength="60"')}${campo('in-tempo','Tempo de infusão','1h','text','maxlength="60"')}</div><p class="alergias">Alergias: ${f.problemas.filter(a=>a.tipo==='Alergia'&&a.situacao!=='Descartado').map(a=>esc(a.descricao)).join('; ')||'nenhuma cadastrada; confira com o paciente.'}</p><label class="check"><input type="checkbox" id="in-conferiu" required>Conferi paciente, orientação médica, alergias e o procedimento realizado.</label>`,async()=>{
+      const dados={pacienteId:p,medicoId:Number(val('in-medico')),agendamentoId:vinculo(),data:val('in-data'),hora:val('in-hora')+':00',texto:val('in-texto'),orientacao:val('in-orientacao'),diluente:val('in-diluente'),volume:val('in-volume'),tempo:val('in-tempo'),via:0,confirmouAlergia:document.querySelector('#in-conferiu').checked};
+      const chave='infusao-externa-'+p,r=await api(`/posto/pacientes/${p}/infusoes-externas`,recibo(chave,{dados}));limparRecibo(chave);document.querySelector('#dialogo').close();await infusao(r.id);
+    },'Salvar registro e revisar assinatura');
+    await carregarSessoes(p,'in-data',true);
+  }
+  return {sessao,carregarSessoes,vinculo,vincular,registrarInfusao};
+}
