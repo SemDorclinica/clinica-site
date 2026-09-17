@@ -1,1 +1,1 @@
-{"name":"clinica-site-verificacao","private":true,"type":"module","scripts":{"auditar":"node ferramentas/acessibilidade.mjs"},"devDependencies":{"playwright":"1.63.0","@axe-core/playwright":"4.13.0"}}
+{"name":"clinica-site-verificacao","private":true,"type":"module","scripts":{"auditar":"node ferramentas/acessibilidade.mjs"},"devDependencies":{"@axe-core/playwright":"4.13.0","pdfjs-dist":"6.3.289","playwright":"1.63.0"}}
