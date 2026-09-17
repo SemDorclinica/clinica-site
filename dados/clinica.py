@@ -49,6 +49,15 @@ def pendentes(*valores) -> list:
 
 NOME = "Clínica SemDor"
 NOME_COMPLETO = "Clínica SemDor — Macaé/RJ"
+# O solicitante confirmou em 17/09/2026 que são nomes da MESMA unidade,
+# na R. Dr. Luiz Bellegard, 407, sala 702. Não são filiais nem outra empresa.
+NOMES_ALTERNATIVOS = [
+    "Clínica SemDor Macaé",
+    "Clínica da Dor Macaé",
+    "Clínica da Dor Macaé - CDM",
+    "CDM Macaé",
+    "CDM",
+]
 # Imagem do cadastro PJ fornecida pelo solicitante em 14/09/2026.
 RAZAO_SOCIAL = "CLINICA DE DOR MACAE LTDA"
 # ✅ Confirmado pela cliente em 11/09/2026. Dígitos verificadores conferidos.
