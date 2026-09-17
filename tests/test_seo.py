@@ -96,6 +96,7 @@ class SeoTests(unittest.TestCase):
         medico = construir.jsonld_medico()
         clinica = construir.jsonld_clinica()
         self.assertEqual('ProfilePage', perfil['@type'])
+        self.assertNotIn('dateModified', perfil)  # A fonte informa dia, sem horário.
         self.assertEqual(medico['@id'], perfil['mainEntity']['@id'])
         self.assertEqual(clinica['@id'], medico['worksFor']['@id'])
         self.assertNotEqual(medico['@id'], clinica['@id'])

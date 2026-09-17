@@ -546,7 +546,9 @@ def jsonld_pagina(pagina, titulo, descricao):
             "publisher": {"@id": c.BASE + "/#clinica"}}
     if pagina.slug != "inicio":
         dado["breadcrumb"] = {"@id": pagina.url + "#migalhas"}
-    if pagina.atualizacao:
+    # ProfilePage exige DateTime no Google. Temos apenas o dia editorial:
+    # mantê-lo no sitemap e não inventar hora para um campo opcional.
+    if pagina.atualizacao and dado["@type"] != "ProfilePage":
         dado["dateModified"] = pagina.atualizacao
     if pagina.slug in ("inicio", "a-clinica", "contato", "dr-gustavo-lacerda"):
         dado["mainEntity"] = {"@id": c.BASE + ("/#medico" if pagina.slug == "dr-gustavo-lacerda" else "/#clinica")}
