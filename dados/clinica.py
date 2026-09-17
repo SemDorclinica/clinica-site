@@ -173,6 +173,12 @@ MEDICO = {
     #    qual o conselho procura. Dois nomes para um papel fariam o leitor
     #    procurar a diferença que não existe.
     "titulo": "Diretor técnico",
+    # Perfis públicos conferidos em 17/09/2026: bio do médico ligada à CDM;
+    # Maps com o mesmo nome, telefone e consultório na sala 702.
+    "perfis": {
+        "Instagram do Dr. Gustavo Lacerda": "https://www.instagram.com/drgustavolacerda/",
+        "Consultório do Dr. Gustavo no Google Maps": "https://www.google.com/maps/place/Dr.+Gustavo+Lacerda+%7C+CDM+-+Clinica+da+Dor+Maca%C3%A9/data=!4m2!3m1!1s0x0:0x2c8f51503eb360d9",
+    },
     # ✅ Confirmado pela cliente em 11/09/2026.
     #
     # ⚠️ PÓS-GRADUAÇÃO NÃO É ESPECIALIDADE, e a distinção não é de estilo — é o

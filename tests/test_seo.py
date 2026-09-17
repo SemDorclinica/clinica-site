@@ -90,5 +90,18 @@ class SeoTests(unittest.TestCase):
         with patch.dict(construir.c.REDES, {'instagram': construir.c.Pendente('Instagram'), 'facebook': 'javascript:alert(1)'}, clear=True):
             self.assertNotIn('sameAs', construir.jsonld_clinica())
 
+    def test_perfil_do_medico_preserva_identidade_distinta_da_clinica(self):
+        pagina = next(p for p in construir.ler_paginas() if p.slug == 'dr-gustavo-lacerda')
+        perfil = construir.jsonld_pagina(pagina, 'Médico', 'Identificação profissional')
+        medico = construir.jsonld_medico()
+        clinica = construir.jsonld_clinica()
+        self.assertEqual('ProfilePage', perfil['@type'])
+        self.assertEqual(medico['@id'], perfil['mainEntity']['@id'])
+        self.assertEqual(clinica['@id'], medico['worksFor']['@id'])
+        self.assertNotEqual(medico['@id'], clinica['@id'])
+        self.assertTrue(set(medico['sameAs']).isdisjoint(clinica['sameAs']))
+        with patch.dict(construir.c.MEDICO, perfis={'Instagram': construir.c.Pendente('Perfil'), 'Inválido': 'javascript:alert(1)'}):
+            self.assertNotIn('sameAs', construir.jsonld_medico())
+
 
 if __name__=='__main__': unittest.main()

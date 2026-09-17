@@ -491,7 +491,7 @@ def jsonld_clinica() -> dict:
 
 def jsonld_medico() -> dict:
     m = c.MEDICO
-    return {
+    dado = {
         "@context": "https://schema.org",
         "@type": "Person",
         "@id": f"{c.BASE}/#medico",
@@ -509,6 +509,11 @@ def jsonld_medico() -> dict:
         "image": f"{c.BASE}/estatico/img/medico-ficha.webp",
         "identifier": {"@type": "PropertyValue", "name": "CRM", "value": str(m["crm"])},
     }
+    perfis = [url for url in m.get("perfis", {}).values()
+              if isinstance(url, str) and url.startswith("https://")]
+    if perfis:
+        dado["sameAs"] = perfis
+    return dado
 
 
 def jsonld_migalhas(pagina: Pagina, titulo: str, paginas=None) -> dict | None:
@@ -531,7 +536,7 @@ def jsonld_migalhas(pagina: Pagina, titulo: str, paginas=None) -> dict | None:
 def jsonld_pagina(pagina, titulo, descricao):
     tipos = {"a-clinica": "AboutPage", "contato": "ContactPage",
              "especialidades": "CollectionPage", "para-pacientes": "CollectionPage",
-             "mapa-do-site": "CollectionPage"}
+             "mapa-do-site": "CollectionPage", "dr-gustavo-lacerda": "ProfilePage"}
     dado = {"@context": "https://schema.org",
             "@type": tipos.get(pagina.slug, "MedicalWebPage" if pagina.clinica else "WebPage"),
             "@id": pagina.url + "#pagina", "url": pagina.url,
@@ -545,6 +550,8 @@ def jsonld_pagina(pagina, titulo, descricao):
         dado["dateModified"] = pagina.atualizacao
     if pagina.slug in ("inicio", "a-clinica", "contato", "dr-gustavo-lacerda"):
         dado["mainEntity"] = {"@id": c.BASE + ("/#medico" if pagina.slug == "dr-gustavo-lacerda" else "/#clinica")}
+    if pagina.slug == "dr-gustavo-lacerda":
+        dado["about"] = {"@id": c.BASE + "/#medico"}
     return dado
 
 
@@ -702,6 +709,11 @@ def construir(limpar: bool = False) -> int:
         "medico_nome_registro": T(nome_registro_medico()),
         "razao_social": T(c.RAZAO_SOCIAL),
         "medico_titulo": T(c.MEDICO["titulo"]),
+        "medico_perfis": ''.join(
+            f'<li><a href="{T(url)}" rel="me noopener">{T(nome)}</a></li>'
+            for nome, url in c.MEDICO.get("perfis", {}).items()
+            if isinstance(url, str) and url.startswith("https://")
+        ),
         "medico_crm": T(c.MEDICO["crm"]),
         # ⚠️ `medico_rqe` NÃO é exposto de propósito. Era com ele que as oito
         #    páginas remontavam "CRM x · RQE y" à mão; sem a metade, quem
