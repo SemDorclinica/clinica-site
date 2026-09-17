@@ -124,7 +124,8 @@ HORARIO_SEMANA = {
 HORARIO_RESSALVA = "sábados sob agendamento"
 
 REDES = {
-    "instagram": Pendente("perfil do Instagram"),
+    # Conferido no Perfil da Empresa administrado pela clínica em 17/09/2026.
+    "instagram": "https://www.instagram.com/clinicadadormacae/",
     "facebook": Pendente("página do Facebook"),
 }
 

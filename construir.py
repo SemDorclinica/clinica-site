@@ -49,6 +49,12 @@ class Pagina:
         self.pai = meta.get("pai", "")
         self.ordem = int(meta.get("ordem", "999"))
         self.prioridade = meta.get("prioridade", "0.7")
+        # Data editorial explícita: nunca usar a data do build como atualização.
+        self.atualizacao = meta.get("atualizacao", "")
+        if self.atualizacao:
+            quando = date.fromisoformat(self.atualizacao)
+            if quando.isoformat() != self.atualizacao or quando > date.today():
+                raise ValueError(f"{arquivo.name}: atualização editorial inválida")
 
     @property
     def caminho(self) -> str:
@@ -477,6 +483,9 @@ def jsonld_clinica() -> dict:
             "latitude": e["latitude"],
             "longitude": e["longitude"],
         }
+    redes = [url for url in c.REDES.values() if isinstance(url, str) and url.startswith('https://')]
+    if redes:
+        dado["sameAs"] = redes
     return dado
 
 
@@ -532,6 +541,8 @@ def jsonld_pagina(pagina, titulo, descricao):
             "publisher": {"@id": c.BASE + "/#clinica"}}
     if pagina.slug != "inicio":
         dado["breadcrumb"] = {"@id": pagina.url + "#migalhas"}
+    if pagina.atualizacao:
+        dado["dateModified"] = pagina.atualizacao
     if pagina.slug in ("inicio", "a-clinica", "contato", "dr-gustavo-lacerda"):
         dado["mainEntity"] = {"@id": c.BASE + ("/#medico" if pagina.slug == "dr-gustavo-lacerda" else "/#clinica")}
     return dado
@@ -674,6 +685,11 @@ def construir(limpar: bool = False) -> int:
         "whatsapp": T(c.WHATSAPP["exibicao"]),
         "whatsapp_link": T(link_whatsapp()),
         "email": T(c.EMAIL),
+        "redes_links": ''.join(
+            f'<li><a href="{T(url)}" rel="me noopener">{T(nome.capitalize())} da clínica</a></li>'
+            for nome, url in c.REDES.items()
+            if isinstance(url, str) and url.startswith('https://')
+        ),
         "encarregado": T(c.ENCARREGADO["nome"]),
         "email_privacidade": T(c.ENCARREGADO["email"]),
         "maps": T(c.MAPS),
@@ -775,10 +791,10 @@ def escrever_sitemap(paginas: list[Pagina]) -> None:
               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for p in sorted((p for p in paginas if p.no_sitemap), key=lambda p: p.ordem):
         linhas += ["  <url>",
-                   f"    <loc>{p.url}</loc>",
-
-
-                   "  </url>"]
+                   f"    <loc>{p.url}</loc>"]
+        if p.atualizacao:
+            linhas.append(f"    <lastmod>{p.atualizacao}</lastmod>")
+        linhas.append("  </url>")
     linhas.append("</urlset>")
     (SAIDA / "sitemap.xml").write_text("\n".join(linhas) + "\n", encoding="utf-8")
 

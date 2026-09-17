@@ -4,6 +4,9 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from datetime import date, timedelta
+from unittest.mock import patch
+import xml.etree.ElementTree as ET
 import construir
 import seo
 
@@ -64,6 +67,28 @@ class SeoTests(unittest.TestCase):
         p=next(p for p in paginas if p.slug=='primeira-consulta')
         dados=construir.jsonld_migalhas(p,p.rotulo,paginas)['itemListElement']
         self.assertEqual(['Início','Para pacientes','Primeira consulta'],[x['name'] for x in dados])
+
+    def test_data_editorial_estavel_sem_inventar_data_para_outras_paginas(self):
+        atualizada = construir.Pagina(Path('pagina.html'), {'slug': 'pagina', 'atualizacao': '2026-09-17'}, '')
+        sem_data = construir.Pagina(Path('outra.html'), {'slug': 'outra'}, '')
+        erro = construir.Pagina(Path('404.html'), {'slug': '404', 'atualizacao': '2026-09-17'}, '')
+        with patch.object(construir, 'SAIDA', self.root):
+            construir.escrever_sitemap([atualizada, sem_data, erro])
+        urls = ET.parse(self.root/'sitemap.xml').findall('{http://www.sitemaps.org/schemas/sitemap/0.9}url')
+        self.assertEqual(2, len(urls))
+        self.assertEqual('2026-09-17', urls[0].find('{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod').text)
+        self.assertIsNone(urls[1].find('{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod'))
+        self.assertEqual('2026-09-17', construir.jsonld_pagina(atualizada, 'Título', 'Descrição')['dateModified'])
+        self.assertNotIn('dateModified', construir.jsonld_pagina(sem_data, 'Título', 'Descrição'))
+
+    def test_data_futura_ou_malformada_impede_build(self):
+        for valor in ((date.today()+timedelta(days=1)).isoformat(), 'ontem', '2026-02-30'):
+            with self.subTest(valor=valor), self.assertRaises(ValueError):
+                construir.Pagina(Path('pagina.html'), {'atualizacao': valor}, '')
+
+    def test_perfil_pendente_nao_vira_identidade_estruturada(self):
+        with patch.dict(construir.c.REDES, {'instagram': construir.c.Pendente('Instagram'), 'facebook': 'javascript:alert(1)'}, clear=True):
+            self.assertNotIn('sameAs', construir.jsonld_clinica())
 
 
 if __name__=='__main__': unittest.main()
