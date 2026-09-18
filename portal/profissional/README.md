@@ -6,13 +6,14 @@ esta pasta junto do site institucional: ela faz parte do pacote `portal-release`
 
 O profissional vê sua agenda, evolução, histórico, prescrições em texto livre,
 infusões e mapa corporal. Copiar traz conteúdo para revisão; salvar mantém o
-registro anterior. Concluir chama o fechamento clínico transacional da API.
+registro anterior. Salvar sessão mantém o atendimento aberto até a conclusão por prazo.
 Modelos de pontos cadastrados aqui ficam vinculados ao paciente.
 
 ## Enfermagem e conclusão da sessão
 
-“Salvar e finalizar” pede uma resposta explícita sobre atendimento de enfermagem.
-Quando houve, a API exige evolução vigente vinculada à sessão. “Salvar sessão” na
+O médico usa somente “Salvar sessão”. O gerente configura o prazo para conclusão
+automática e geração de guias. Nas modalidades BSV configuradas, a ausência de
+evolução de enfermagem vinculada mantém a sessão pendente com aviso. “Salvar sessão” na
 enfermagem salva somente a evolução, preservando a conclusão médica e as guias.
 Registros avulsos podem ser vinculados depois à sessão original, mesmo concluída,
 com justificativa e auditoria. A seleção da sessão é explícita.
@@ -21,8 +22,7 @@ Infusão realizada com orientação médica externa é registrada pela enfermage
 assinada na área de execução. O responsável recebe a pendência para validar e
 assinar o mesmo PDF, preservando a assinatura anterior. Não há conclusão de
 atendimento nessa operação. Implantar junto da API com a migration
-`20260917185911_EnfermagemVinculadaEValidacaoInfusao`; a interface antiga não
-envia a confirmação obrigatória de enfermagem.
+`20260917185911_EnfermagemVinculadaEValidacaoInfusao` e o serviço de conclusão por prazo.
 
 Design: tokens de `Clinica/tokens`, logo original do site, superfícies planas,
 azul-royal, controles para toque e navegação por teclado. Ao atualizar os tokens,
