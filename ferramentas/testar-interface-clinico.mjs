@@ -104,6 +104,16 @@ try{
   await page.getByText('Sessão concluída e vinculada ao atendimento.',{exact:true}).waitFor();assert.equal(salvos.at(-1).finalizar,true);assert.equal(salvos.at(-1).houveEnfermagem,false);
   await page.getByRole('tab',{name:'Prescrições e documentos'}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').click();
   await page.getByText('Página 1 de 1',{exact:true}).waitFor();assert.equal(await page.locator('canvas.pdf-pagina').count(),1);assert.equal(await page.locator('iframe').count(),0);
+  // A regra vem da API: outras modalidades concluem sem declarar enfermagem.
+  registro.agendamento.finalizado=false;registro.exigeConferenciaEnfermagem=false;
+  registro.pendenciaConclusao='Prazo vencido: falta evolução de enfermagem vinculada. <script>erro</script>';
+  await page.reload();await page.getByRole('button',{name:'Atender'}).click();
+  await page.getByText(registro.pendenciaConclusao,{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Salvar e finalizar',exact:true}).click();
+  assert.equal(await page.locator('[name="houve-enfermagem"]').count(),0);
+  await page.getByRole('button',{name:'Salvar e finalizar',exact:true}).last().click();
+  await page.getByText('Sessão concluída e vinculada ao atendimento.',{exact:true}).waitFor();
+  assert.equal(salvos.at(-1).finalizar,true);assert.equal(salvos.at(-1).houveEnfermagem,null);
   modo='paciente';await alternar();await page.getByRole('button',{name:'Entrar no consultório'}).waitFor();
   assert.equal(await page.getByText(registro.paciente.nome,{exact:true}).count(),0);assert.equal(await page.locator('textarea').count(),0);assert.equal(await page.locator('canvas').count(),0);
   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(erros,[]);
