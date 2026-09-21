@@ -20,3 +20,6 @@
 .confirmacao{margin-bottom:24px}.confirmacao p{margin:12px 0}.confirmacao summary{cursor:pointer;font-weight:600;padding:12px 0}.assinaturas{margin:20px 0;padding:16px;border:1px solid var(--borda);border-radius:12px}.assinaturas h2{font-size:1.125rem;margin:0 0 12px}.assinaturas p{margin:8px 0}.assinaturas-par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.assinaturas-par>div{min-width:0}fieldset.historico-item{min-width:0;border:1px solid var(--borda);padding:16px}#editar-ficha .campo{margin-bottom:16px}#editar-ficha input[type=file]{max-width:100%}@media(max-width:600px){.assinaturas-par{grid-template-columns:1fr}.assinaturas{padding:12px}}
 
 .documento-linha{flex-wrap:wrap}.documento-linha>div{min-width:0;max-width:100%}.documento-linha .acoes{flex-shrink:1}
+
+/* O botão de saída não deve quebrar dentro da barra com a nova aba. */
+.topbar #sair{flex-shrink:0;white-space:nowrap}

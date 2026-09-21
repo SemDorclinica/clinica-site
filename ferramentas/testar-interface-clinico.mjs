@@ -26,9 +26,9 @@ await page.route('**/api/**',async route=>{
   else if(url.pathname==='/api/clinico/dia')json={data:'2026-09-16',profissional:registro.profissional,horarios:[{id:registro.agendamento.id,nome:registro.paciente.nome,dataHora:registro.agendamento.dataHora,nascimento:registro.paciente.nascimento,modalidade:'AcupunturaSimples',finalizado:registro.agendamento.finalizado}]};
   else if(url.pathname.endsWith('/pdf')){await route.fulfill({contentType:'application/pdf',body:await readFile('ferramentas/fixtures/infusao-ficticia.pdf')});return;}
   else if(url.pathname.endsWith('/salvar')){
-    salvos.push(body);registro.evolucao={...body.evolucao,id:8,versao:'salva'};registro.agendamento.finalizado=body.finalizar;
+    salvos.push(body);registro.evolucao={...body.evolucao,id:8,versao:'salva'};registro.agendamento.finalizado=body.concluirAoSalvar;
     if(perderResposta){perderResposta=false;await route.abort();return;}
-    json={evolucaoId:8,versao:'salva',finalizado:body.finalizar,guias:1,avisos:[]};
+    json={evolucaoId:8,versao:'salva',finalizado:body.concluirAoSalvar,guias:1,avisos:[]};
   }
   else if(url.pathname.endsWith('/modelos-mapa')){registro.protocolos.push({id:5,nome:body.nome,descricao:body.mapa.observacoes,pontos:body.mapa.pontos});json={id:5};}
   else if(url.pathname.endsWith('/documentos')){
@@ -70,9 +70,6 @@ try{
   assert.equal(await page.locator('circle.ponto').count(),1);await responsivo();await acessivel();
   await page.getByRole('button',{name:'Guardar pontos como modelo'}).click();await page.getByLabel('Nome do modelo').fill('Modelo fictício');await page.getByRole('button',{name:'Guardar modelo',exact:true}).click();
   await page.getByText('Modelo de pontos guardado para este paciente.').waitFor();
-  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();
-  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();await page.getByText('Sessão salva. A conclusão e as guias seguirão o prazo configurado, respeitando as pendências.',{exact:true}).waitFor();
-  assert.equal(salvos[0].idempotencia,salvos[1].idempotencia);assert.equal(salvos[1].evolucao.mapa.pontos.length,1);assert.equal(salvos[1].evolucao.evaAntes,6);
   await page.getByRole('tab',{name:'Prescrições e documentos'}).click();
   await page.locator('[data-acao=copiar-documento][data-id="41"]').click();
   assert.equal(await page.locator('#tipo-documento').inputValue(),'receita');
@@ -93,22 +90,24 @@ try{
   assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);
+  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();
+  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();await page.getByText('Sessão salva e concluída. 1 guia(s) aplicável(is).',{exact:true}).waitFor();
+  assert.equal(salvos[0].idempotencia,salvos[1].idempotencia);assert.equal(salvos[1].evolucao.mapa.pontos.length,1);assert.equal(salvos[1].evolucao.evaAntes,6);
   assert.equal(await page.locator('[data-acao=finalizar]').count(),0);
-  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();
-  await page.getByText('Sessão salva. A conclusão e as guias seguirão o prazo configurado, respeitando as pendências.',{exact:true}).waitFor();
-  assert.equal(salvos.at(-1).finalizar,false);
-  assert.equal(registro.agendamento.finalizado,false);
+  assert.equal(await page.getByRole('button',{name:'Salvar sessão',exact:true}).count(),0);
+  assert.equal(salvos.at(-1).concluirAoSalvar,true);
+  assert.equal(registro.agendamento.finalizado,true);
   await page.getByRole('tab',{name:'Prescrições e documentos'}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').click();
   await page.getByText('Página 1 de 1',{exact:true}).waitFor();assert.equal(await page.locator('canvas.pdf-pagina').count(),1);assert.equal(await page.locator('iframe').count(),0);
-  // Sem finalização manual em qualquer modalidade; pendências continuam visíveis.
-  registro.pendenciaConclusao='Prazo vencido: falta evolução de enfermagem vinculada.';
+  // A guia não espera a enfermagem; a pendência continua visível após concluir.
+  registro.agendamento.finalizado=false;registro.pendenciaConclusao='Evolução de enfermagem pendente na sessão original.';
   await page.reload();await page.getByRole('button',{name:'Atender'}).click();
   await page.getByText(registro.pendenciaConclusao,{exact:true}).waitFor();
   assert.equal(await page.locator('[data-acao=finalizar]').count(),0);
   await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();
-  await page.getByText('Sessão salva. A conclusão e as guias seguirão o prazo configurado, respeitando as pendências.',{exact:true}).waitFor();
+  await page.getByText('Sessão salva e concluída. 1 guia(s) aplicável(is).',{exact:true}).waitFor();
   assert.equal(salvos.at(-1).finalizar,false);
-  assert.equal(salvos.at(-1).houveEnfermagem,null);
+  assert.equal(salvos.at(-1).houveEnfermagem,null);assert.equal(salvos.at(-1).concluirAoSalvar,true);assert.equal(registro.agendamento.finalizado,true);await page.getByText(registro.pendenciaConclusao,{exact:true}).waitFor();
   modo='paciente';await alternar();await page.getByRole('button',{name:'Entrar no consultório'}).waitFor();
   assert.equal(await page.getByText(registro.paciente.nome,{exact:true}).count(),0);assert.equal(await page.locator('textarea').count(),0);assert.equal(await page.locator('canvas').count(),0);
   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(erros,[]);
