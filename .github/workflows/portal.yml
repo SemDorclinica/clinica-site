@@ -28,6 +28,7 @@ jobs:
       - run: node --check portal/profissional/confirmacoes.js
       - run: node --check portal/profissional/ficha-edicao.js
       - run: node --check portal/profissional/enfermagem.js
+      - run: node --check portal/profissional/observacoes-enfermagem.js
       - run: node ferramentas/testar-posto-clinico.mjs
       - run: python ferramentas/empacotar-portal.py
       - name: Registrar escopo verificado

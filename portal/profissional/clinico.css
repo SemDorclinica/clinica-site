@@ -23,3 +23,11 @@
 
 /* O botão de saída não deve quebrar dentro da barra com a nova aba. */
 .topbar #sair{flex-shrink:0;white-space:nowrap}
+
+.observacao-enfermagem{margin:20px 0;border-radius:12px}.observacao-enfermagem legend{font-weight:600;padding:0 8px}.observacao-enfermagem textarea{min-height:110px}.observacao-enfermagem [data-remover]{margin-top:8px}#en-adicionar{width:100%;white-space:normal}
+#en-observacoes>.observacao-enfermagem{border:1px solid var(--borda)}
+.alergia-observacao{display:flex;align-items:end;gap:12px;margin-top:16px}.alergia-observacao .campo{flex:1;min-width:0}.alergia-observacao button{margin-bottom:16px}.alergia-observacao button[aria-pressed=true]{background:var(--acento);color:white;border-color:var(--acento)}
+dialog[open]:has(#en-observacoes){display:flex;flex-direction:column;height:calc(100dvh - 40px);overflow:hidden}
+dialog:has(#en-observacoes) .dialogo-corpo{overflow-y:auto;min-height:0;flex:1}
+dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dialogo-acoes{flex-shrink:0;background:white}
+@media(max-width:600px){dialog[open]:has(#en-observacoes){height:calc(100dvh - 16px)}}

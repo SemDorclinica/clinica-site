@@ -6,15 +6,25 @@ esta pasta junto do site institucional: ela faz parte do pacote `portal-release`
 
 O profissional vê sua agenda, evolução, histórico, prescrições em texto livre,
 infusões e mapa corporal. Copiar traz conteúdo para revisão; salvar mantém o
-registro anterior. Salvar sessão mantém o atendimento aberto até a conclusão por prazo.
+registro anterior. Ao salvar a sessão médica, conclui o atendimento e gera as guias aplicáveis.
 Modelos de pontos cadastrados aqui ficam vinculados ao paciente.
 
 ## Enfermagem e conclusão da sessão
 
-O médico usa somente “Salvar sessão”. O gerente configura o prazo para conclusão
-automática e geração de guias. Nas modalidades BSV configuradas, a ausência de
-evolução de enfermagem vinculada mantém a sessão pendente com aviso. “Salvar sessão” na
-enfermagem salva somente a evolução, preservando a conclusão médica e as guias.
+O médico usa “Salvar sessão”, que conclui a parte médica e gera as guias aplicáveis.
+Em BSV e BSV + acupuntura, a evolução de enfermagem ausente continua pendente e pode
+ser registrada depois. “Salvar sessão” na enfermagem salva somente suas observações,
+preservando a conclusão médica e as guias. O formulário tem uma data e uma sessão,
+dois blocos iniciais de hora/evolução e permite adicionar ou remover blocos (até 20
+por envio). Cada bloco preenchido gera uma evolução própria com autoria, sinais e
+intercorrência próprios. Blocos vazios são ignorados; os preenchidos são gravados
+em uma transação, com recibo de repetição segura. Retificações continuam individuais.
+O campo de alergia fica visível ao lado do botão Nega, sem resposta pré-selecionada.
+Nega registra “Alergia: NEGA.” no texto daquela evolução, sem cadastrar uma alergia
+falsa nem remover alertas anteriores. O servidor recusa negativa e descrição de
+alergia simultâneas; a escolha não substitui o preenchimento da evolução.
+Publicar esta interface somente após a API oferecer POST
+`/api/posto/pacientes/{id}/enfermagem/observacoes`.
 Registros avulsos podem ser vinculados depois à sessão original, mesmo concluída,
 com justificativa e auditoria. A seleção da sessão é explícita.
 
