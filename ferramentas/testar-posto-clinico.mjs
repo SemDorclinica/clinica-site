@@ -67,6 +67,7 @@ async function validar(){
 async function entrar(){await page.getByLabel('Usuário',{exact:true}).fill('ficticio');await page.getByLabel('Senha',{exact:true}).fill('ficticio');await page.getByRole('button',{name:'Entrar no consultório'}).click();}
 try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);await entrar();
+  assert.equal(await page.locator('#nav-enfermagem').isVisible(),false);
   await page.locator('#nav-pacientes').click();await page.getByLabel('Nome ou documento do paciente').fill('Paciente');await page.getByRole('button',{name:'Buscar paciente'}).click();
   await page.getByRole('button',{name:'Abrir ficha'}).click();await page.getByRole('heading',{name:ficha.paciente.nome,exact:true}).waitFor();await validar();
   assert.equal(await page.locator('#conteudo script').count(),0);
@@ -87,7 +88,7 @@ try{
   await page.locator('#nav-enfermagem').click();await page.getByRole('heading',{name:'Sessões de enfermagem',exact:true}).waitFor();await validar();
   await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/sessoes-enfermagem-tablet.png',fullPage:true});
   await page.getByLabel('Paciente',{exact:true}).fill('Paciente');await page.getByLabel('Situação',{exact:true}).selectOption('Pendentes');await page.getByRole('button',{name:'Filtrar / atualizar'}).click();
-  await page.getByRole('button',{name:'Registrar evolução',exact:true}).click();await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
+  await page.getByRole('button',{name:'Registrar evolução',exact:true}).click();await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#en-data').inputValue(),'2026-09-16');assert.equal(await page.locator('#en-sessao').inputValue(),'101');await validar();
   await page.locator('#dialogo [data-fechar]').first().click();await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:'Infusões pendentes',exact:true}).waitFor();await page.getByRole('button',{name:'Abrir infusão'}).click();
   await page.getByRole('button',{name:'Registrar execução',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Encerrar execução',exact:true}).isDisabled(),true);await validar();
