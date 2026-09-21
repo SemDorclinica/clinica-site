@@ -11,8 +11,9 @@ export async function abrirObservacoesEnfermagem({paciente,sessaoEscolhida,hoje,
       for(const bloco of document.querySelectorAll('[data-observacao]')){
         const prefixo=bloco.dataset.observacao;
         const item={hora:val(prefixo+'hora'),texto:val(prefixo+'texto').trim(),intercorrencia:bloco.querySelector('[type=checkbox]').checked,
-          sinais:Object.fromEntries(sinais.map(([k])=>[k,val(prefixo+k)===''?null:Number(val(prefixo+k))])),alergiaObservada:val(prefixo+'alergia').trim()||null};
-        if(!item.hora&&!item.texto&&!item.intercorrencia&&!item.alergiaObservada&&Object.values(item.sinais).every(v=>v===null))continue;
+          sinais:Object.fromEntries(sinais.map(([k])=>[k,val(prefixo+k)===''?null:Number(val(prefixo+k))])),alergiaObservada:val(prefixo+'alergia').trim()||null,
+          negaAlergia:bloco.querySelector('[data-nega]').getAttribute('aria-pressed')==='true'};
+        if(!item.hora&&!item.texto&&!item.intercorrencia&&!item.alergiaObservada&&!item.negaAlergia&&Object.values(item.sinais).every(v=>v===null))continue;
         if(!item.hora||!item.texto)throw new Error(`Preencha a hora e a evolução da ${bloco.querySelector('legend').textContent.toLowerCase()}.`);
         item.hora+=':00';observacoes.push(item);
       }
@@ -38,11 +39,20 @@ export async function abrirObservacoesEnfermagem({paciente,sessaoEscolhida,hoje,
     b.className='historico-item observacao-enfermagem';b.dataset.observacao=prefixo;
     b.innerHTML=`<legend></legend>${campo(prefixo+'hora','Hora da observação','','time')}${area(prefixo+'texto','Evolução de enfermagem','',4000)}
       <label class="check"><input type="checkbox" id="${prefixo}intercorrencia">Houve intercorrência</label>
-      <details class="detalhes"><summary>Sinais vitais e alergia (opcionais)</summary><div class="grade">${sinais.map(([k,t])=>campo(prefixo+k,t,'','number',`step="${k==='temperatura'?'0.1':'1'}"`)).join('')}</div>${campo(prefixo+'alergia','Alergia observada (opcional)','','text','maxlength="300"')}</details>
+      <div class="alergia-observacao">${campo(prefixo+'alergia','Alergia observada (opcional)','','text','maxlength="300"')}<button type="button" class="secundario" data-nega aria-pressed="false" aria-label="Nega alergia">Nega</button></div>
+      <p class="suave" data-nega-aviso hidden>Nega alergia nesta observação. Alergias já cadastradas permanecem no prontuário.</p>
+      <details class="detalhes"><summary>Sinais vitais (opcionais)</summary><div class="grade">${sinais.map(([k,t])=>campo(prefixo+k,t,'','number',`step="${k==='temperatura'?'0.1':'1'}"`)).join('')}</div></details>
       <button type="button" class="discreto" data-remover>Remover horário</button>`;
     lista.append(b);
+    const nega=b.querySelector('[data-nega]'),alergia=b.querySelector('#'+prefixo+'alergia');let alergiaDigitada='';
+    nega.onclick=()=>{
+      const marcado=nega.getAttribute('aria-pressed')!=='true';nega.setAttribute('aria-pressed',String(marcado));
+      if(marcado){alergiaDigitada=alergia.value;alergia.value='';}else{alergia.value=alergiaDigitada;}
+      alergia.disabled=marcado;b.querySelector('[data-nega-aviso]').hidden=!marcado;
+      document.querySelector('#erro-dialogo').textContent='';
+    };
     b.querySelector('[data-remover]').onclick=()=>{
-      if([...b.querySelectorAll('input,textarea')].some(el=>el.type==='checkbox'?el.checked:el.value.trim())&&!window.confirm('Remover esta observação ainda não salva?'))return;
+      if((nega.getAttribute('aria-pressed')==='true'||[...b.querySelectorAll('input,textarea')].some(el=>el.type==='checkbox'?el.checked:el.value.trim()))&&!window.confirm('Remover esta observação ainda não salva?'))return;
       b.remove();atualizar();adicionar.focus();
     };
     atualizar();if(focar)b.querySelector('input').focus();

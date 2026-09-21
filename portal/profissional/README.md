@@ -19,6 +19,10 @@ dois blocos iniciais de hora/evolução e permite adicionar ou remover blocos (a
 por envio). Cada bloco preenchido gera uma evolução própria com autoria, sinais e
 intercorrência próprios. Blocos vazios são ignorados; os preenchidos são gravados
 em uma transação, com recibo de repetição segura. Retificações continuam individuais.
+O campo de alergia fica visível ao lado do botão Nega, sem resposta pré-selecionada.
+Nega registra “Alergia: NEGA.” no texto daquela evolução, sem cadastrar uma alergia
+falsa nem remover alertas anteriores. O servidor recusa negativa e descrição de
+alergia simultâneas; a escolha não substitui o preenchimento da evolução.
 Publicar esta interface somente após a API oferecer POST
 `/api/posto/pacientes/{id}/enfermagem/observacoes`.
 Registros avulsos podem ser vinculados depois à sessão original, mesmo concluída,

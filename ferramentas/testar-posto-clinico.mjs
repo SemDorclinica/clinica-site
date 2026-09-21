@@ -40,6 +40,9 @@ await page.route('**/api/**',async route=>{
     enviosEnfermagem.push(body);assert.equal(body.agendamentoId,101);assert.equal(body.observacoes.length,3);
     assert.deepEqual(body.observacoes.map(o=>o.hora),['10:20:00','10:40:00','10:55:00']);
     assert.equal(body.observacoes[2].intercorrencia,true);
+    assert.equal(body.observacoes[0].negaAlergia,true);assert.equal(body.observacoes[0].alergiaObservada,null);
+    assert.equal(body.observacoes[1].negaAlergia,false);assert.equal(body.observacoes[1].alergiaObservada,'Alergia fictícia');
+    assert.equal(body.observacoes[2].negaAlergia,false);assert.equal(body.observacoes[2].alergiaObservada,null);
     ficha.enfermagem=body.observacoes.map((o,i)=>({id:22+i,...o,data:body.data,agendamentoId:body.agendamentoId,podeVincular:true,autorNome:'Enfermeira fictícia',autorConselho:'COREN fictício',diagnosticos:[],cuidados:[]}));
     if(enviosEnfermagem.length===1){await route.abort();return;}
     assert.deepEqual(body,enviosEnfermagem[0]);json={ids:[22,23,24]};
@@ -114,6 +117,14 @@ try{
   await page.getByRole('button',{name:'Ficha completa'}).click();await page.getByRole('heading',{name:ficha.paciente.nome,exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Atender agora',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Emitir documento',exact:true}).count(),0);
   await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
   assert.equal(await page.locator('[data-observacao]').count(),2);
+  assert.equal(await page.getByRole('button',{name:'Nega alergia',exact:true}).nth(0).getAttribute('aria-pressed'),'false');
+  await page.getByLabel('Alergia observada (opcional)',{exact:true}).nth(0).fill('Texto ainda não salvo');
+  await page.getByRole('button',{name:'Nega alergia',exact:true}).nth(0).click();
+  assert.equal(await page.getByLabel('Alergia observada (opcional)',{exact:true}).nth(0).isDisabled(),true);
+  await page.getByRole('button',{name:'Nega alergia',exact:true}).nth(0).click();
+  assert.equal(await page.getByLabel('Alergia observada (opcional)',{exact:true}).nth(0).inputValue(),'Texto ainda não salvo');
+  await page.getByRole('button',{name:'Nega alergia',exact:true}).nth(0).click();
+  await page.getByLabel('Alergia observada (opcional)',{exact:true}).nth(1).fill('Alergia fictícia');
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
   await page.getByLabel('Hora da observação',{exact:true}).nth(0).fill('10:20');await page.getByLabel('Evolução de enfermagem',{exact:true}).nth(0).fill('Observação fictícia para teste');
   await page.getByLabel('Hora da observação',{exact:true}).nth(1).fill('10:40');
