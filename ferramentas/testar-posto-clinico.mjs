@@ -22,7 +22,8 @@ await page.route('**/api/**',async route=>{
   if(p==='/api/sessao')json={csrf:'teste',modo,contexto:'ficticio',demo:true,atendimento:modo==='equipe',coleta:false};
   else if(p==='/api/entrar')modo='equipe';
   else if(p==='/api/sair')modo='entrada';
-  else if(p==='/api/clinico/acesso')json={nome:'Profissional fictício',atender:!enfermagem,prescrever:!enfermagem,enfermagem,modalidades:[{codigo:0,nome:'Acupuntura'}]};
+  else if(p==='/api/clinico/acesso')json={nome:'Profissional fictício',atender:!enfermagem,prescrever:!enfermagem,enfermagem,sessoesEnfermagem:enfermagem,modalidades:[{codigo:0,nome:'Acupuntura'}]};
+  else if(p==='/api/posto/enfermagem/sessoes/buscar'){assert.equal(u.search,'');if(body.paciente){assert.equal(body.paciente,'Paciente');assert.equal(body.situacao,'Pendentes');}json={itens:[{id:101,pacienteId:1,paciente:ficha.paciente.nome,dataHora:'2026-09-16T10:00:00',medico:'Médico fictício',modalidadeTexto:'BSV + acupuntura',situacao:'Evolução pendente',atendimento:'Concluído — permite registro tardio',registrada:false,concluida:true}],mais:false};}
   else if(p==='/api/clinico/safeid')json={habilitado:false};
   else if(p==='/api/posto/modelos-documento')json=[{id:1,nome:'Modelo fictício',tipo:'Receita',corpo:'Texto de modelo fictício',itens:[]}];
   else if(p==='/api/clinico/dia')json={profissional:'Profissional fictício',horarios:[]};
@@ -82,7 +83,13 @@ try{
   await page.getByRole('tab',{name:'Anexos',exact:true}).click();await page.getByRole('button',{name:'Enviar anexo',exact:true}).click();await page.getByLabel('Arquivo',{exact:true}).setInputFiles({name:'teste.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\n% ficticio')});await page.getByLabel('Título',{exact:true}).fill('Laudo fictício');await validar();await page.locator('#dialogo').getByRole('button',{name:'Enviar anexo',exact:true}).click();await page.getByRole('button',{name:'Abrir anexo PDF',exact:true}).waitFor();
   await page.locator('#nav-pendencias').click();await page.getByRole('heading',{name:'Minhas pendências',exact:true}).waitFor();await validar();
   await page.locator('#sair').click();await page.locator('#login').waitFor();enfermagem=true;await entrar();
-  await page.getByRole('heading',{name:'Infusões pendentes',exact:true}).waitFor();await validar();await page.getByRole('button',{name:'Abrir infusão'}).click();
+  await page.getByRole('heading',{name:'Infusões pendentes',exact:true}).waitFor();
+  await page.locator('#nav-enfermagem').click();await page.getByRole('heading',{name:'Sessões de enfermagem',exact:true}).waitFor();await validar();
+  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/sessoes-enfermagem-tablet.png',fullPage:true});
+  await page.getByLabel('Paciente',{exact:true}).fill('Paciente');await page.getByLabel('Situação',{exact:true}).selectOption('Pendentes');await page.getByRole('button',{name:'Filtrar / atualizar'}).click();
+  await page.getByRole('button',{name:'Registrar evolução',exact:true}).click();await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
+  assert.equal(await page.locator('#en-data').inputValue(),'2026-09-16');assert.equal(await page.locator('#en-sessao').inputValue(),'101');await validar();
+  await page.locator('#dialogo [data-fechar]').first().click();await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:'Infusões pendentes',exact:true}).waitFor();await page.getByRole('button',{name:'Abrir infusão'}).click();
   await page.getByRole('button',{name:'Registrar execução',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Encerrar execução',exact:true}).isDisabled(),true);await validar();
   await page.getByRole('button',{name:'Registrar execução',exact:true}).click();
   assert.equal(await page.getByLabel('Situação',{exact:true}).inputValue(),'');assert.equal(await page.getByLabel('Horário em que ocorreu').inputValue(),'');
