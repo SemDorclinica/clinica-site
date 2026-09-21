@@ -11,3 +11,9 @@ preview-*.png
 artifacts/
 portal/marca/
 portal/profissional/pdfjs/
+
+# Credenciais locais nunca fazem parte do site nem dos commits.
+.env
+.env.*
+*.env
+segredos/

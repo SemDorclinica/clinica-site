@@ -251,24 +251,24 @@ ESPECIALIDADES = [
     },
     {
         "nome": "Psiquiatria",
-        "pagina": "",
+        "pagina": "/psiquiatria/",
         "resumo": "Avaliação e acompanhamento em saúde mental, considerando sintomas, "
                   "história e necessidades de cada pessoa.",
     },
     {
         "nome": "Geriatria",
-        "pagina": "",
+        "pagina": "/geriatria/",
         "resumo": "Atenção à pessoa idosa, com foco em autonomia, revisão de medicamentos "
                   "e prevenção de quedas.",
     },
     {
         "nome": "Endocrinologia",
-        "pagina": "",
+        "pagina": "/endocrinologia/",
         "resumo": "Diagnóstico e acompanhamento de condições hormonais e metabólicas.",
     },
     {
         "nome": "Ginecologia",
-        "pagina": "",
+        "pagina": "/ginecologia/",
         "resumo": "Acompanhamento da saúde da mulher.",
     },
 ]
