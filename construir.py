@@ -582,7 +582,7 @@ def indice_conteudo(corpo):
 
 GRUPOS = {
     "A clínica": ["inicio", "a-clinica", "dr-gustavo-lacerda"],
-    "Especialidades e serviços": ["especialidades", "clinica-da-dor", "acupuntura-medica", "psiquiatria", "geriatria", "endocrinologia", "ginecologia", "bloqueio-simpatico-venoso"],
+    "Especialidades e serviços": ["especialidades", "clinica-da-dor", "fibromialgia", "acupuntura-medica", "psiquiatria", "geriatria", "endocrinologia", "ginecologia", "bloqueio-simpatico-venoso"],
     "Para pacientes": ["para-pacientes", "atendimento", "primeira-consulta", "convenios", "contato"],
     "Informações do site": ["acessibilidade", "politica-de-privacidade", "mapa-do-site"],
 }
@@ -602,6 +602,8 @@ def caminhos_relacionados(pagina, paginas):
         return ''
     if pagina.slug in ("a-clinica", "dr-gustavo-lacerda"):
         slugs = ["a-clinica", "dr-gustavo-lacerda", "especialidades", "contato"]
+    elif pagina.slug == "fibromialgia":
+        slugs = ["clinica-da-dor", "especialidades", "primeira-consulta", "contato"]
     elif pagina.slug in GRUPOS["Especialidades e serviços"]:
         slugs = ["especialidades", "convenios", "primeira-consulta", "contato"]
     else:

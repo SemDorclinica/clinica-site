@@ -19,7 +19,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://api.typesafe.ai/v1/systemone'
 MODELO = 'jev-1.13.0'
 PAGINAS = ('inicio', 'especialidades', 'clinica-da-dor', 'acupuntura-medica',
-           'psiquiatria', 'geriatria', 'endocrinologia', 'ginecologia', 'contato')
+           'psiquiatria', 'geriatria', 'endocrinologia', 'ginecologia', 'contato', 'fibromialgia')
 CONSULTAS = (
     ('acupuntura em Macaé', 'acupuntura-medica'),
     ('acunputura macae', 'acupuntura-medica'),
@@ -32,6 +32,7 @@ CONSULTAS = (
     ('endocrinologia em Macaé', 'endocrinologia'),
     ('ginecologia em Macaé', 'ginecologia'),
     ('clínica da dor perto de mim', 'clinica-da-dor'),
+    ('fibromialgia em Macaé', 'fibromialgia'),
 )
 
 
@@ -56,7 +57,7 @@ class TextoPublico(HTMLParser):
             self.partes.append(data.strip())
 
 
-def preparar(raiz=RAIZ):
+def preparar(raiz=RAIZ, limite_texto=4500):
     paginas = {}
     for slug in PAGINAS:
         relativo = 'index.html' if slug == 'inicio' else slug + '/index.html'
@@ -66,7 +67,7 @@ def preparar(raiz=RAIZ):
             raise ValueError('Página fora do diretório público.')
         texto = ' '.join(TextoPublico(arquivo.read_text(encoding='utf-8')).partes)
         paginas[slug] = {'url': 'https://clinicasemdormacae.com.br/' + ('' if slug == 'inicio' else slug + '/'),
-                         'texto': texto[:4500], 'trecho_truncado': len(texto) > 4500}
+                         'texto': texto[:limite_texto], 'trecho_truncado': limite_texto is not None and len(texto) > limite_texto}
     if not paginas: raise ValueError('Gere primeiro o site com python construir.py.')
     estado = {'unidade': 'Clínica SemDor / CDM, Imbetiba, Macaé-RJ; uma única unidade.',
               'regiao_divulgacao': 'Macaé e cidades próximas; não presumir filiais.',

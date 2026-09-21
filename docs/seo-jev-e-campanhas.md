@@ -8,7 +8,7 @@ A clínica oferece psiquiatria, geriatria, endocrinologia e ginecologia, além d
 
 O Jev classifica qual página corresponde a uma busca e avalia se o texto aborda a intenção da busca. Não gera os textos, não mede posições no Google e não prevê tráfego ou vendas. As probabilidades servem para revisão editorial, não representam uma nota de SEO. A existência de páginas é conferida pelo código.
 
-A ferramenta envia somente trechos das páginas institucionais permitidas explicitamente no código e buscas públicas predefinidas. Não lê prontuários, portal autenticado, listas de pacientes ou arquivos arbitrários. Não altera páginas ou campanhas automaticamente.
+A ferramenta envia somente trechos das páginas institucionais permitidas explicitamente no código e buscas públicas predefinidas. O modo profundo usa o texto principal completo dessas páginas e seus metadados. Não lê prontuários, portal autenticado, listas de pacientes ou arquivos arbitrários. Não altera páginas ou campanhas automaticamente.
 
 Chave local no Windows: `%LOCALAPPDATA%\Clinica\segredos\typesafe.env`, com `TYPESAFE_API_KEY=` preenchida pelo responsável. O arquivo deve permanecer fora dos repositórios, com acesso restrito ao usuário e SYSTEM. A variável de ambiente homônima também é aceita. Nunca incluir a chave no frontend, Git, capturas de tela ou relatórios.
 
@@ -20,6 +20,9 @@ python -X utf8 construir.py
 python -X utf8 ferramentas/seo_jev.py
 # Uma chamada real, cobrável; sem repetição automática.
 python -X utf8 ferramentas/seo_jev.py --executar
+# Diagnóstico profundo: escopo, identidade, localização, descrições, decisões,
+# intenção de busca e sobreposição editorial. Sem a flag, só prepara o pedido.
+python -X utf8 ferramentas/seo_jev_profundo.py --executar
 ```
 
 Modelo fixado: `jev-1.13.0`. Endpoint oficial: `https://api.typesafe.ai/v1/systemone`. Antes de atualizar o contrato/modelo, consultar a documentação atual da TypeSafe. Os relatórios ficam em `artifacts/seo-jev/`, ignorados pelo Git; contêm somente campos permitidos e validados. O site funciona sem a API, sem chave e sem JavaScript para exibir esse conteúdo.
@@ -47,6 +50,7 @@ As quatro novas páginas foram selecionadas com confiança declarada de 1,0 pelo
 | --- | --- |
 | Acupuntura em Macaé | https://clinicasemdormacae.com.br/acupuntura-medica/ |
 | Clínica da dor / tratamento de dor crônica | https://clinicasemdormacae.com.br/clinica-da-dor/ |
+| Fibromialgia | https://clinicasemdormacae.com.br/fibromialgia/ |
 | Psiquiatria | https://clinicasemdormacae.com.br/psiquiatria/ |
 | Geriatria | https://clinicasemdormacae.com.br/geriatria/ |
 | Endocrinologia | https://clinicasemdormacae.com.br/endocrinologia/ |
@@ -54,6 +58,45 @@ As quatro novas páginas foram selecionadas com confiança declarada de 1,0 pelo
 | Marca Clínica SemDor / CDM Macaé | https://clinicasemdormacae.com.br/ |
 
 As novas URLs só podem ser usadas em anúncios após publicação e verificação HTTP. Evitar páginas repetidas por cidade e grafias incorretas inseridas artificialmente no texto. O teste com erros de digitação verifica a compreensão da busca, não recomenda reproduzi-los na página.
+
+## Aprofundamento com Jev em 21/09/2026
+
+Foram feitas mais duas chamadas reais, com 54 e 61 julgamentos independentes. Usos: 23.219/2.856 e 27.055/3.203 tokens de entrada/saída. A segunda chamada inclui a nova página de fibromialgia; as perguntas sobre as páginas anteriores mantêm o mesmo significado. O estado completo mudou, portanto diferenças de probabilidade não são um experimento causal nem prova de melhoria de ranking.
+
+Pergunta sobre escopo: “A página explica o que esta área avalia, com exemplos específicos que ajudam a decidir qual consulta procurar, além de só documentos e agendamento?”
+
+| Página | Probabilidade de “sim”, antes | Depois |
+| --- | --- | --- |
+| Clínica da dor | 0,96 | 0,96 |
+| Acupuntura | 0,22 | 0,79 |
+| Psiquiatria | 0,33 | 0,91 |
+| Geriatria | 0,69 | 0,84 |
+| Endocrinologia | 0,19 | 0,93 |
+| Ginecologia | 0,10 | 0,82 |
+| Fibromialgia | Página ainda inexistente | 0,82 |
+
+São probabilidades de uma resposta editorial específica, não “notas SEO”. O diagnóstico indicou lacunas de explicação e dados de equipe. Acrescentamos conteúdo educativo com fontes oficiais, referências visíveis, dúvidas práticas e links pertinentes. O solicitante confirmou que os dados públicos dos profissionais das quatro novas especialidades ainda não estão disponíveis; nenhum nome, CRM, RQE ou autoria foi inventado. O registro histórico de aprovações médicas não foi alterado.
+
+O Jev selecionou `/fibromialgia/` para “tratamento fibromialgia Macaé” na segunda chamada; antes escolhia `/clinica-da-dor/`. A probabilidade de sobreposição editorial redundante entre essas duas páginas foi 0,15. Isso é somente leitura do conteúdo: não mede canibalização real no buscador. A pergunta de prioridade editorial apresentou baixa confiança em algumas páginas; não foi usada como ordem automática de publicação.
+
+Melhorias verificáveis em código: links diretos da página inicial às quatro especialidades e fibromialgia (um clique), breadcrumb de fibromialgia sob clínica da dor, mapa HTML/XML atualizado, descrições alinhadas ao escopo e autorização apenas de links bibliográficos, sem carregar recursos desses domínios. Fibromialgia é uma condição abordada pela clínica, não foi adicionada como especialidade médica.
+
+### Auditoria do site publicado
+
+Em 21/09/2026, as 15 URLs do sitemap publicado responderam HTTP 200, com canonical correspondente e sem bloqueio `noindex`. A página inicial, robots.txt e sitemap.xml também retornaram 200. HTTP e o host `www` redirecionam por 301 para HTTPS no domínio principal; são redirecionamentos intencionais.
+
+As páginas novas ainda não estavam publicadas: `/psiquiatria/` respondeu 404. A versão local ampliada contém 20 URLs indexáveis e a página 404. O sitemap público não será considerado atualizado até uma publicação efetiva. Não havia sessão autenticada do Search Console no navegador conectado; este diagnóstico não contém dados novos de impressões, cliques, posições, indexação por URL ou Core Web Vitals de campo.
+
+### Fontes do conteúdo acrescentado
+
+- [NCCIH: acupuntura, eficácia e segurança](https://www.nccih.nih.gov/health/acupuncture-effectiveness-and-safety).
+- [NIAMS: fibromialgia](https://www.niams.nih.gov/health-topics/fibromyalgia) e [diagnóstico e tratamento](https://www.niams.nih.gov/health-topics/fibromyalgia/diagnosis-treatment-and-steps-to-take).
+- [NIMH: saúde mental e procura de ajuda](https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health).
+- [SBEM: o endocrinologista](https://www.endocrino.org.br/2021/08/11/10-coisas-que-voce-precisa-saber-sobre-o-endocrinologista-2/).
+- [Ministério da Saúde: saúde da mulher](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-da-mulher).
+- [SBGG: guia sobre envelhecimento, definição de geriatria](https://sbgg.org.br/wp-content/uploads/2023/11/1700223168_Guia_para_jornalistas_na_cobertura_do_envelhecimento.pdf).
+
+Próximas ações externas: publicar e verificar as novas URLs; inspecioná-las no Search Console; completar os dados públicos dos profissionais quando disponíveis; conferir o Perfil da Empresa e o link do Instagram com o responsável. Não tratar essas etapas como concluídas pelos testes locais.
 
 ## Após publicação
 

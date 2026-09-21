@@ -191,7 +191,16 @@ def ler(arquivo: Path) -> tuple[Leitor, str]:
 
 # Domínios que a página PODE citar num href de texto (não carregam recurso).
 # wa.me e tel: são o caminho de agendamento; o resto é link de saída legítimo.
-DESTINOS_PERMITIDOS = (c.PORTAL_PACIENTE, "https://www.nccih.nih.gov/health/acupuncture-effectiveness-and-safety", "https://wa.me/", "https://www.google.com/maps",
+# Referências conferidas: somente links de texto; não autoriza scripts/iframes.
+REFERENCIAS_MEDICAS = (
+    "https://www.nccih.nih.gov/health/acupuncture-effectiveness-and-safety",
+    "https://www.niams.nih.gov/health-topics/fibromyalgia",
+    "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+    "https://www.endocrino.org.br/2021/08/11/10-coisas-que-voce-precisa-saber-sobre-o-endocrinologista-2/",
+    "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-da-mulher",
+    "https://sbgg.org.br/wp-content/uploads/2023/11/1700223168_Guia_para_jornalistas_na_cobertura_do_envelhecimento.pdf",
+)
+DESTINOS_PERMITIDOS = REFERENCIAS_MEDICAS + (c.PORTAL_PACIENTE, "https://wa.me/", "https://www.google.com/maps",
                        "https://maps.google.com", "https://share.google/", "https://waze.com",
                        "https://www.instagram.com/", "https://www.facebook.com/")
 
