@@ -83,10 +83,10 @@ try{
   assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'');
   assert.equal(await page.getByText(/Os itens suspensos na prescrição anterior não foram copiados/).isVisible(),true);
   assert.equal((await page.locator('#texto-documento').inputValue()).includes('Item suspenso fictício'),false);
-  for(const texto of ['Indicação original','Dose original','10:30:00','Se necessário','Cuidado original'])assert.ok((await page.locator('#texto-documento').inputValue()).includes(texto));
+  assert.equal(await page.locator('#dose-modelo').inputValue(),'Dose original');assert.equal(await page.locator('#hora-modelo').inputValue(),'10:30');assert.equal(await page.locator('#sn-modelo').isChecked(),true);assert.equal(await page.locator('.indicacao').inputValue(),'Indicação original');assert.equal(await page.locator('#cuidados-modelo').inputValue(),'Cuidado original');
   await page.getByRole('button',{name:'Voltar',exact:true}).click();
   await page.getByRole('button',{name:'Nova prescrição'}).click();
-  await page.locator('#tipo-documento').selectOption('infusao');await page.locator('#texto-documento').fill('Texto fictício\nSegunda linha');
+  await page.locator('#tipo-documento').selectOption('infusao');await page.locator('#texto-documento-editor').fill('Texto fictício\nSegunda linha');
   assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);

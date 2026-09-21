@@ -1,0 +1,20 @@
+/* Cores e medidas do design system compartilhado com o sistema Windows. */
+.editor-clinico{border:1px solid var(--borda-hover);border-radius:var(--radius-control);background:var(--superficie);overflow:hidden;width:100%}
+.editor-barra{display:flex;gap:6px;padding:8px;background:var(--fundo);border-bottom:1px solid var(--borda);flex-wrap:wrap}
+.editor-barra button{min-height:40px;padding:6px 14px}.editor-barra button[aria-pressed="true"]{background:var(--acento);color:var(--superficie)}
+.editor-conteudo{min-height:180px;padding:var(--space-4);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;outline-offset:-3px;max-height:55vh;overflow:auto}
+.modelo-busca{border:1px solid var(--borda);background:var(--fundo);border-radius:var(--radius-card);padding:16px;margin:16px 0}
+.modelo-busca h3{margin:0 0 6px}.modelo-opcoes{list-style:none;padding:0;margin:4px 0;max-height:240px;overflow:auto;background:var(--superficie);border:1px solid var(--borda-hover);border-radius:var(--radius-control)}
+.modelo-opcoes li{padding:12px;cursor:pointer;min-height:44px;border-bottom:1px solid var(--borda)}.modelo-opcoes li[aria-selected="true"],.modelo-opcoes li:hover{background:var(--acento-suave);color:var(--acento)}
+.modelo-previa{white-space:pre-wrap;max-height:180px;overflow:auto;line-height:1.5;margin:12px 0;padding:12px;background:var(--superficie);border-radius:var(--radius-control)}
+.modelo-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.modelo-acoes button{min-height:44px}
+.modelo-confirmar{border-left:4px solid var(--aviso);padding:12px;background:var(--aviso-suave);margin:12px 0}
+.infusao-bloco{margin:12px 0;padding:12px;border:1px solid var(--borda);border-radius:var(--radius-control);min-width:0}.infusao-bloco .editor-conteudo{min-height:100px}
+
+.modelo-busca .campo{margin-bottom:var(--space-2)}
+#guardar-modelo-documento{margin:var(--space-4) 0}
+#guardar-modelo-documento>button{margin:var(--space-2) var(--space-2) 0 0}
+dialog[open]:has(#texto-documento){display:flex;flex-direction:column}
+dialog:has(#texto-documento) .dialogo-corpo{overflow:auto;min-height:0}
+dialog:has(#texto-documento) .dialogo-cabecalho,dialog:has(#texto-documento) .dialogo-acoes{flex-shrink:0}
+@media(max-width:600px){.modelo-acoes button{flex:1}}
