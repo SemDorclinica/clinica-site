@@ -42,7 +42,7 @@ Duas chamadas reais foram concluídas em 21/09/2026, com 11 buscas em cada. A pr
 | Ginecologia | Especialidades | Ginecologia |
 | Clínica da dor perto de mim | Contato; escolha incerta | Clínica da dor; escolha ainda incerta |
 
-As quatro novas páginas foram selecionadas com confiança declarada de 1,0 pelo modelo nessa amostra. Isso não prova eficácia em buscas reais. Não foram coletados dados novos de posição, impressão, cliques, volume ou concorrentes. O conteúdo deve ser revisado por pessoas; nenhuma aprovação médica foi criada pelo modelo.
+As quatro novas páginas foram selecionadas com confiança declarada de 1,0 pelo modelo nessa amostra. Isso não prova eficácia em buscas reais. Nessas duas chamadas iniciais não havia dados novos do Search Console. A consulta posterior ao painel está descrita abaixo; nenhuma aprovação médica foi criada pelo modelo.
 
 ## Páginas de destino
 
@@ -97,6 +97,36 @@ As páginas novas ainda não estavam publicadas: `/psiquiatria/` respondeu 404. 
 - [SBGG: guia sobre envelhecimento, definição de geriatria](https://sbgg.org.br/wp-content/uploads/2023/11/1700223168_Guia_para_jornalistas_na_cobertura_do_envelhecimento.pdf).
 
 Próximas ações externas: publicar e verificar as novas URLs; inspecioná-las no Search Console; completar os dados públicos dos profissionais quando disponíveis; conferir o Perfil da Empresa e o link do Instagram com o responsável. Não tratar essas etapas como concluídas pelos testes locais.
+
+## Revisão editorial aprofundada antes da publicação
+
+Em 21/09/2026, uma rodada adicional comparou as sete páginas de atendimento individualmente: 14 propostas de conteúdo, 21 alternativas de títulos (incluindo os atuais), 14 descrições (incluindo as atuais), clareza do contato e lacunas de intenção. Foram **84 julgamentos em sete chamadas**, mais **dois julgamentos de apoio às fontes após a revisão humana dos textos escolhidos**. Total desta rodada: 31.478 tokens de entrada e 2.523 de saída, em oito chamadas sem repetição automática. Não são previsões de posição ou cliques.
+
+### O que foi aplicado e por quê
+
+| Área | Decisão editorial revisada |
+| --- | --- |
+| Sete páginas de atendimento | Contato pelo WhatsApp e endereço junto à apresentação, além do botão global do cabeçalho. Facilita o próximo passo para quem já decidiu consultar; não é tratado como fator comprovado de ranking. |
+| Psiquiatria | Substituir a explicação vaga de que psiquiatria e psicologia são diferentes por uma distinção concreta e breve, com referência à APA. A primeira avaliação do modelo sobre apoio factual foi incerta; a fonte foi conferida diretamente antes da redação final. |
+| Geriatria | Título explicita consulta; resposta sobre cuidado preventivo explica que não é preciso esperar adoecer. Conferência direta do guia da SBGG, verbete Geriatria, página impressa 15. |
+| Acupuntura | Descrição passa a mencionar eletroacupuntura, já explicada no conteúdo. Título preservado. Não duplicar explicações de dor lombar e técnica em novas seções. |
+| Endocrinologia | Descrição explicita diabetes e tireoide, já presentes no texto com fonte da SBEM. Sem campanha de emagrecimento ou promessa de tratamento específico. |
+| Ginecologia | Descrição distingue consulta e informa localização. Não anunciar coleta de preventivo: esse serviço não foi confirmado. |
+| Dor e fibromialgia | Manter páginas complementares e links existentes; descartar novas seções que repetiriam avaliação, sintomas e acompanhamento. |
+
+Foram aproveitados dois aprofundamentos das 14 propostas de conteúdo. Os demais não justificaram ampliar as páginas. As preferências de títulos e descrições tiveram confiança variável; a decisão final considerou fidelidade, clareza e utilidade, sem tentar maximizar uma pontuação do modelo. Dados dos profissionais das novas especialidades continuam pendentes; não atribuir atendimento, especialidade ou revisão clínica ao diretor técnico sem confirmação.
+
+A referência nova é [What is Psychiatry?, da American Psychiatric Association](https://www.psychiatry.org/patients-families/what-is-psychiatry). Utiliza-se apenas a distinção geral entre áreas, sem transportar regras de formação dos Estados Unidos para o Brasil. Títulos e descrições seguem as orientações do Google sobre [títulos descritivos](https://developers.google.com/search/docs/appearance/title-link) e [resumos específicos por página](https://developers.google.com/search/docs/appearance/snippet).
+
+### Search Console e limites da evidência
+
+O painel autenticado foi consultado em 21/09/2026. As consultas observadas reforçam a pertinência de acupuntura e ginecologia, mas a amostra é pequena. Métricas e capturas permanecem em relatório local, fora do Git. O modelo recebeu somente textos institucionais e termos de busca agregados; não recebeu credenciais, identificação da conta nem dados de pacientes.
+
+A análise anterior das consultas pelo Jev também produziu associações equivocadas: associou “rede sem dor” à marca da clínica e indicou acupuntura para “safety”. Ambas foram rejeitadas na revisão humana e não orientaram alterações no site.
+
+O sitemap publicado respondeu HTTP 200 com 15 URLs. O painel ainda exibia falha HTTP 530 na leitura de 17/09; o reenvio de 21/09 foi recebido, mas uma nova leitura bem-sucedida ainda não estava confirmada. A versão desta PR contém 20 URLs indexáveis. Não confundir o sitemap gerado localmente com o que já está publicado. O `noindex` do portal e o redirecionamento HTTP para HTTPS são intencionais.
+
+Relatórios locais desta rodada: `artifacts/seo-jev-editorial/20260921-165340/`. Pedidos e respostas sanitizadas ficam separados, para revisão; não há aplicação automática das escolhas do modelo. O diagnóstico do Search Console fica em `artifacts/diagnostico-search-console-20260921.md`.
 
 ## Após publicação
 

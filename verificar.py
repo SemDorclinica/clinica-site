@@ -196,6 +196,7 @@ REFERENCIAS_MEDICAS = (
     "https://www.nccih.nih.gov/health/acupuncture-effectiveness-and-safety",
     "https://www.niams.nih.gov/health-topics/fibromyalgia",
     "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+    "https://www.psychiatry.org/patients-families/what-is-psychiatry",
     "https://www.endocrino.org.br/2021/08/11/10-coisas-que-voce-precisa-saber-sobre-o-endocrinologista-2/",
     "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-da-mulher",
     "https://sbgg.org.br/wp-content/uploads/2023/11/1700223168_Guia_para_jornalistas_na_cobertura_do_envelhecimento.pdf",
