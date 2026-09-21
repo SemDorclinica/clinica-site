@@ -26,7 +26,7 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/clinico/acesso')json={nome:'Profissional fictício',atender:!enfermagem,prescrever:!enfermagem,enfermagem,sessoesEnfermagem:enfermagem,modalidades:[{codigo:0,nome:'Acupuntura'}]};
   else if(p==='/api/posto/enfermagem/sessoes/buscar'){assert.equal(u.search,'');if(body.paciente){assert.equal(body.paciente,'Paciente');assert.equal(body.situacao,'Pendentes');}json={itens:[{id:101,pacienteId:1,paciente:ficha.paciente.nome,dataHora:'2026-09-16T10:00:00',medico:'Médico fictício',modalidadeTexto:'BSV + acupuntura',situacao:'Evolução pendente',atendimento:'Concluído — permite registro tardio',registrada:false,concluida:true}],mais:false};}
   else if(p==='/api/clinico/safeid')json={habilitado:false};
-  else if(p==='/api/posto/modelos-documento')json=[{id:1,nome:'Modelo fictício',tipo:'Receita',corpo:'Texto de modelo fictício',itens:[]}];
+  else if(p==='/api/posto/modelos-documento')json=[...(gravacoes.some(g=>g.nome==='Modelo de teste')?[{id:99,nome:'Modelo de teste',tipo:'Receita',corpo:'Receituário fictício\nTexto livre completo',itens:[]}]:[]),{id:1,nome:'Modelo fictício',tipo:'Receita',corpo:'Texto de modelo fictício',itens:[]}];
   else if(p==='/api/clinico/dia')json={profissional:'Profissional fictício',horarios:[]};
   else if(p==='/api/posto/pacientes/buscar'){assert.equal(u.search,'');assert.equal(body.busca,'Paciente');json=[{id:1,nome:ficha.paciente.nome,nascimento:'1980-03-12'}];}
   else if(p==='/api/posto/pacientes/1')json={...ficha,podeAtender:!enfermagem,podePrescrever:!enfermagem,podeExecutar:enfermagem,podeEditarFicha:!enfermagem,podeRegistrarEnfermagem:enfermagem};
@@ -83,8 +83,13 @@ try{
   await page.locator('#nav-pacientes').click();await page.getByLabel('Nome ou documento do paciente').fill('Paciente');await page.getByRole('button',{name:'Buscar paciente'}).click();
   await page.getByRole('button',{name:'Abrir ficha'}).click();await page.getByRole('heading',{name:ficha.paciente.nome,exact:true}).waitFor();await validar();
   assert.equal(await page.locator('#conteudo script').count(),0);
-  await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('#texto-documento').fill('Receituário fictício\nTexto livre completo');
-  await page.locator('#guardar-modelo-documento summary').click();await page.getByLabel('Nome do novo modelo',{exact:true}).fill('Modelo de teste');await page.getByRole('button',{name:'Salvar texto como modelo',exact:true}).click();await page.getByText('Modelo salvo para uso da equipe.',{exact:false}).waitFor();
+  await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('#texto-documento-editor').fill('Receituário fictício\nTexto livre completo');
+  await page.locator('#guardar-modelo-documento summary').click();await page.getByLabel('Nome do novo modelo',{exact:true}).fill('Modelo de teste');await page.getByRole('button',{name:'Salvar novo modelo',exact:true}).click();await page.getByText('Modelo salvo e disponível na busca.',{exact:false}).waitFor();
+  await page.locator('#guardar-modelo-documento summary').click();
+  await page.locator('.dialogo-corpo').evaluate(el=>el.scrollTop=0);
+  await mkdir('artifacts',{recursive:true});
+  assert.equal(await page.locator('#usar-modelo').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 58, 158)');
+  await page.screenshot({path:'artifacts/modelos-portal-integrado.png',fullPage:true});
   await page.locator('#dialogo').getByRole('button',{name:'Emitir documento',exact:true}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();
   await page.locator('#dialogo').getByRole('button',{name:'Emitir documento',exact:true}).click();await page.getByRole('button',{name:'Abrir PDF'}).waitFor();
   assert.equal(emissoes[0].idempotencia,emissoes[1].idempotencia);assert.equal(emissoes[1].texto,'Receituário fictício\nTexto livre completo');await validar();
