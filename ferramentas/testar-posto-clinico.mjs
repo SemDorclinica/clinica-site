@@ -190,6 +190,8 @@ try{
   await page.getByRole('button',{name:'Salvar chegada'}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();assert.equal(await page.getByLabel('Descrição',{exact:true}).nth(0).inputValue(),'Intercorrência fictícia para teste');
   await page.getByRole('button',{name:'Salvar chegada'}).click();await page.getByText('Observação fictícia para teste',{exact:true}).waitFor();await page.getByText('Intercorrência fictícia para teste',{exact:true}).waitFor();await validar();
   await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
+  await page.getByLabel('Data da observação',{exact:true}).fill('2026-09-16');
+  await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
   assert.equal(await page.locator('#en-fase-fim').getAttribute('aria-pressed'),'true');
   await page.getByLabel('PA (mmHg)').fill('118/78');await page.getByLabel('FC (bpm)').fill('70');await page.getByLabel('FR (irpm)').fill('17');await page.getByLabel('SpO₂ (%)').fill('99');
