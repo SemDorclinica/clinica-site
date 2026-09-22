@@ -1,0 +1,75 @@
+import {prepararModelos} from './modelos-documento.js';
+
+// A biblioteca é da equipe, não da ficha: nenhum pedido daqui recebe pacienteId.
+export function criarBibliotecaModelos({estado,api,esc,montar,executar,recibo,limparRecibo,toast,sairDaTela,confirmar,vias}){
+  const campos=[['queixaPrincipal','Queixa principal',2000],['historiaDoencaAtual','História da doença atual',4000],
+    ['exameFisico','Exame físico',4000],['hipoteseDiagnostica','Hipótese diagnóstica',1000],
+    ['cidSessao','CID',20],['textoEvolucao','Evolução',4000],['conduta','Conduta',2000],
+    ['orientacoes','Orientações',2000],['planoTerapeutico','Plano terapêutico',1000]];
+  const normal=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+  const habilitadas=()=>{const p=estado().permissoes||{};return [p.atender&&['evolucao','Evolução clínica'],p.sessoesEnfermagem&&['enfermagem','Evolução de enfermagem'],p.prescrever&&['documentos','Receitas, prescrições e documentos']].filter(Boolean);};
+  let categoria=null,modelos=[],selecionado=null;
+
+  async function abrir(nova){
+    const abas=habilitadas();if(!abas.length)return;
+    categoria=abas.some(([id])=>id===nova)?nova:abas[0][0];
+    estado().pagina='modelos';estado().registro=null;estado().ficha=null;estado().alterado=false;
+    modelos=await api(categoria==='evolucao'?'/posto/modelos-evolucao':categoria==='enfermagem'?'/posto/modelos-enfermagem':'/posto/modelos-documento');
+    selecionado=null;
+    montar(`<header class="abertura"><div><span class="selo">Biblioteca clínica</span><h1>Modelos</h1><p>Prepare textos reutilizáveis para a equipe. A aplicação e a revisão acontecem no atendimento.</p></div></header>
+      <section class="folha editor"><div class="abas" role="tablist" aria-label="Tipos de modelo">${abas.map(([id,nome])=>`<button type="button" class="aba" role="tab" aria-selected="${categoria===id}" data-modelos-aba="${id}">${esc(nome)}</button>`).join('')}</div>
+      <div class="painel" id="modelos-painel"></div><p id="erro" class="erro" role="alert"></p></section>`);
+    document.querySelectorAll('[data-modelos-aba]').forEach(b=>b.onclick=()=>{if(b.dataset.modelosAba!==categoria)sairDaTela(()=>abrir(b.dataset.modelosAba));});
+    if(categoria==='documentos')await documentos();else renderLista();
+  }
+  function erro(t){const el=document.querySelector('#erro');if(el)el.textContent=t||'';}
+  function renderLista(){
+    const e=estado(),enfermagem=categoria==='enfermagem';
+    document.querySelector('#modelos-painel').innerHTML=`<div class="linha modelos-cabecalho"><label class="campo"><span>Buscar por nome</span><input id="modelos-busca" type="search" autocomplete="off"></label><button type="button" id="modelo-novo">Novo modelo</button></div>
+      <div id="modelos-lista" class="en-lista-modelos" aria-live="polite"></div><div id="modelo-editor"></div>`;
+    const busca=document.querySelector('#modelos-busca'),lista=document.querySelector('#modelos-lista');
+    function filtrar(){lista.replaceChildren();for(const m of modelos.filter(m=>normal(m.nome).includes(normal(busca.value)))){
+      const linha=document.createElement('div'),titulo=document.createElement('strong'),botao=document.createElement('button');
+      linha.className='en-modelo-linha';titulo.textContent=m.nome+(m.compartilhado?' · compartilhado':'');
+      botao.type='button';botao.className='secundario';botao.textContent='Editar';botao.onclick=()=>trocar(m);linha.append(titulo,botao);lista.append(linha);
+    }if(!lista.children.length){const vazio=document.createElement('p');vazio.className='suave';vazio.textContent='Nenhum modelo encontrado.';lista.append(vazio);}}
+    busca.oninput=filtrar;document.querySelector('#modelo-novo').onclick=()=>trocar(null);filtrar();
+    function trocar(m){if(e.alterado){confirmar('Descartar edição?','Há alterações no modelo que ainda não foram salvas.',()=>{e.alterado=false;editar(m);},'Descartar edição');return;}editar(m);}
+    function editar(m){selecionado=m;e.alterado=false;const ed=document.querySelector('#modelo-editor');
+      ed.innerHTML=`<form id="modelo-form" class="modelo-form"><h2>${m?'Editar modelo':'Novo modelo'}</h2>
+        <label class="campo"><span>Nome</span><input name="nome" maxlength="${enfermagem?100:100}" required value="${esc(m?.nome)}"></label>
+        ${enfermagem?`<label class="campo"><span>Texto da evolução de enfermagem</span><textarea name="texto" maxlength="4000" required>${esc(m?.texto)}</textarea></label><p class="suave">Sinais vitais, alergias e horários são preenchidos em cada sessão.</p>`:
+        `<label class="check"><input name="compartilhado" type="checkbox" ${m?.compartilhado?'checked':''} ${m?'disabled':''}> Compartilhar com a equipe</label><p class="suave">Somente a gerência pode criar ou editar modelos compartilhados.</p>${campos.map(([id,nome,limite])=>`<label class="campo"><span>${nome}</span><textarea name="${id}" maxlength="${limite}">${esc(m?.[id])}</textarea></label>`).join('')}`}
+        <div class="acoes"><button type="button" class="secundario" id="modelo-cancelar">Cancelar</button><button type="submit">Salvar modelo</button>${!enfermagem&&m?'<button type="button" class="discreto perigo" id="modelo-arquivar">Arquivar</button>':''}</div></form>`;
+      const form=document.querySelector('#modelo-form');form.oninput=()=>e.alterado=true;
+      document.querySelector('#modelo-cancelar').onclick=()=>{if(e.alterado)confirmar('Descartar edição?','Há alterações no modelo que ainda não foram salvas.',()=>{e.alterado=false;ed.replaceChildren();},'Descartar edição');else ed.replaceChildren();};
+      form.onsubmit=event=>{event.preventDefault();executar(()=>salvar(form,m,true));};
+      document.querySelector('#modelo-arquivar')?.addEventListener('click',()=>confirmar('Arquivar modelo?','Ele sairá da busca, sem alterar evoluções já registradas.',()=>executar(()=>salvar(form,m,false)),'Arquivar'));
+    }
+  }
+  async function salvar(form,m,ativo){
+    const d=Object.fromEntries(new FormData(form));let corpo,rota,chave;
+    if(categoria==='enfermagem'){
+      corpo={id:m?.id||0,versao:m?.versao||null,nome:String(d.nome||'').trim(),texto:String(d.texto||'').trim()};
+      rota='/posto/modelos-enfermagem';chave='biblioteca-enfermagem-'+(m?.id||'novo');
+    }else{
+      corpo={id:m?.id||0,versao:m?.versao||null,nome:String(d.nome||'').trim(),compartilhado:m?.compartilhado??!!d.compartilhado,ativo};
+      for(const [id] of campos)corpo[id]=String(d[id]||'').trim();
+      rota='/posto/modelos-evolucao';chave='biblioteca-evolucao-'+(m?.id||'novo');
+    }
+    if(!corpo.nome)throw new Error('Informe o nome do modelo.');
+    await api(rota,recibo(chave,corpo));limparRecibo(chave);estado().alterado=false;toast(ativo?'Modelo salvo.':'Modelo arquivado.');await abrir(categoria);
+  }
+  async function documentos(){
+    const painel=document.querySelector('#modelos-painel');
+    painel.innerHTML=`<p class="suave">Escolha o tipo e busque um modelo para usar ou atualizar. O texto salvo aqui fica disponível na emissão de documentos.</p>
+      <label class="campo"><span>Tipo de documento</span><select id="tipo-documento">${[['receita','Receituário'],['infusao','Prescrição de infusão'],['atestado','Atestado'],['exame','Pedido de exame'],['comparecimento','Declaração de comparecimento'],['relatorio','Relatório clínico'],['anamnese','Anamnese']].map(([id,nome])=>`<option value="${id}">${nome}</option>`).join('')}</select></label>
+      <div id="modelos-documento"></div><details id="guardar-modelo-documento" class="detalhes" open><summary>Salvar novo modelo</summary><label class="campo"><span>Nome do modelo</span><input id="nome-modelo-documento" maxlength="100"></label><button type="button" id="salvar-modelo-documento">Salvar novo modelo</button></details>
+      <label class="campo"><span>Texto do documento</span><textarea id="texto-documento" maxlength="20000" class="evolucao"></textarea></label>
+      <div id="campos-infusao" hidden><div class="grade"><label class="campo"><span>Via</span><select id="via-documento">${vias.map(([id,nome],i)=>`<option value="${i}">${esc(nome)}</option>`).join('')}</select></label><label class="campo"><span>Diluente</span><input id="diluente" maxlength="120" value="SF 0,9%"></label><label class="campo"><span>Volume</span><input id="volume" maxlength="60"></label><label class="campo"><span>Tempo de infusão</span><input id="tempo-infusao" maxlength="60" value="1h"></label></div></div>`;
+    painel.querySelector('#tipo-documento').onchange=event=>{painel.querySelector('#campos-infusao').hidden=event.target.value!=='infusao';};
+    painel.oninput=event=>{if(event.target.id!=='busca-modelo'&&event.target.id!=='tipo-documento')estado().alterado=true;};
+    await prepararModelos({dialog:painel,api,executar,recibo,limparRecibo,paciente:null,toast,esc,vias,origem:null,onSalvo:()=>estado().alterado=false});
+  }
+  return {abrir};
+}

@@ -4,7 +4,7 @@ const codigos={receita:0,infusao:0,atestado:1,comparecimento:2,exame:3,relatorio
 const normal=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
 const conteudo=m=>juntar([{texto:m.corpo,formato:m.corpoFormatado},...(m.itens||[]).map(i=>juntar([{texto:i.descricao,formato:i.descricaoFormatada},{texto:i.quantidade&&'Quantidade: '+i.quantidade},{texto:i.detalhe,formato:i.detalheFormatado}])),{texto:m.observacoes,formato:m.observacoesFormatadas}]);
 
-export async function prepararModelos({dialog,api,executar,recibo,limparRecibo,paciente,toast,esc,vias,origem}){
+export async function prepararModelos({dialog,api,executar,recibo,limparRecibo,paciente,toast,esc,vias,origem,somenteAplicar=false,onSalvo}){
   const q=s=>dialog.querySelector(s),tipo=q('#tipo-documento'),area=q('#texto-documento');
   const texto=editorTexto(area),el=q('#modelos-documento');
   const copiado=origem?conteudo(origem):null;if(copiado&&!origem.situacao)texto.definir(copiado.texto,copiado.formato);
@@ -12,6 +12,7 @@ export async function prepararModelos({dialog,api,executar,recibo,limparRecibo,p
   const busca=q('#busca-modelo'),lista=q('#sugestoes-modelo'),situacao=q('#situacao-modelos'),previa=q('#previa-modelo'),confirmacao=q('#confirmar-modelo');
   const salvar=q('#salvar-modelo-documento');salvar.textContent='Salvar novo modelo';q('#nome-modelo-documento').maxLength=100;
   const atualizar=document.createElement('button');atualizar.type='button';atualizar.className='secundario';atualizar.textContent='Atualizar modelo selecionado';atualizar.disabled=true;salvar.after(atualizar);
+  if(somenteAplicar){q('#guardar-modelo-documento').hidden=true;atualizar.hidden=true;}
   let modelos=[],selecionado=null,opcoes=[],indice=-1;
   let extras=[],indicacao='',indicacaoFormato='',observacoes='',observacoesFormato='';
   const blocos=document.createElement('div');q('#campos-infusao').append(blocos);
@@ -61,7 +62,8 @@ export async function prepararModelos({dialog,api,executar,recibo,limparRecibo,p
     if(!d.texto.trim())throw new Error('Escreva o documento antes de salvar o modelo.');
     const nome=m?.nome||q('#nome-modelo-documento').value.trim();if(!nome)throw new Error('Informe o nome do novo modelo.');
     const body={nome,tipo:codigos[tipo.value],texto:d.texto,corpoFormatado:d.corpoFormatado,id:m?.id||0,versao:m?.versao,paraInfusao:tipo.value==='infusao',configuracaoInfusao:tipo.value==='infusao'?JSON.stringify({indicacao:d.indicacao,indicacaoFormatada:d.indicacaoFormatada,observacoes:d.observacoes,observacoesFormatadas:d.observacoesFormatadas,itens:d.itens}):null};
-    const chave='modelo-documento-'+paciente,r=await api(`/posto/pacientes/${paciente}/modelos-documento`,recibo(chave,body));limparRecibo(chave);await carregar(r.id);q('#nome-modelo-documento').value='';situacao.textContent='Modelo salvo e recarregado: '+nome;toast('Modelo salvo e disponível na busca.');
+    const chave='modelo-documento-'+(paciente||'global'),rota=paciente?`/posto/pacientes/${paciente}/modelos-documento`:'/posto/modelos-documento';
+    const r=await api(rota,recibo(chave,body));limparRecibo(chave);await carregar(r.id);q('#nome-modelo-documento').value='';onSalvo?.();situacao.textContent='Modelo salvo e recarregado: '+nome;toast('Modelo salvo e disponível na busca.');
   }
   salvar.onclick=()=>executar(()=>guardar(false));atualizar.onclick=()=>{if(selecionado)confirmar(`Atualizar ${selecionado.nome} com o conteúdo em edição? A mudança será usada por toda a clínica.`,()=>guardar(true));};
   dialog.querySelectorAll('[data-sugestao]').forEach(el=>el.onchange=()=>{if(el.checked){const atual=texto.ler(),novo=juntar([atual,{texto:el.dataset.sugestao}]);texto.definir(novo.texto,novo.formato);texto.foco();}});

@@ -1,17 +1,15 @@
 // Evolução e complementos são gravados juntos na sessão original.
 // Modelos guardam somente texto reutilizável, nunca dados do paciente.
 export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessaoEscolhida,hoje,campo,area,val,fluxo,api,esc,montar,executar,recibo,limparRecibo,toast,ficha,estado,sairDaTela,confirmar}){
-  let modelos=[],selecionado=null,editando=null,sequencia=0,careDirty=false,modelDirty=false,fase='Chegada',apiPronta=false,apiErro='';
+  let modelos=[],selecionado=null,sequencia=0,careDirty=false,fase='Chegada',apiPronta=false,apiErro='';
   const normalizar=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
   const agora=()=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
   const erro=t=>{document.querySelector('#erro').textContent=t||'';};
-  function sincronizar(){estado().alterado=careDirty||modelDirty;document.querySelector('#situacao-gravacao').textContent=careDirty?'Alterações ainda não salvas nesta sessão.':modelDirty?'Modelo com alterações ainda não salvas.':'Sem alterações salvas nesta sessão.';}
+  function sincronizar(){estado().alterado=careDirty;document.querySelector('#situacao-gravacao').textContent=careDirty?'Alterações ainda não salvas nesta sessão.':'Sem alterações salvas nesta sessão.';}
   montar(`<button type="button" class="discreto voltar" id="en-voltar">← Voltar à ficha</button>
     <header class="paciente-cabecalho"><span class="selo">Evolução de enfermagem</span><h1>${esc(nome)}</h1><p class="suave">Registre a chegada agora e o estado após a aplicação mais tarde, na mesma sessão.</p></header>
-    <section class="folha editor enfermagem-editor"><div class="abas" role="tablist" aria-label="Evolução e modelos de enfermagem">
-      <button type="button" class="aba" role="tab" id="en-aba-evolucao" aria-controls="en-painel-evolucao" aria-selected="true">Evolução</button>
-      <button type="button" class="aba" role="tab" id="en-aba-modelos" aria-controls="en-painel-modelos" aria-selected="false" tabindex="-1">Modelos de enfermagem</button></div>
-      <section class="painel" role="tabpanel" id="en-painel-evolucao" aria-labelledby="en-aba-evolucao">
+    <section class="folha editor enfermagem-editor">
+      <section class="painel" id="en-painel-evolucao">
         <p class="suave en-intro">Preencha somente o que foi observado. Os modelos preenchem apenas o texto da evolução.</p>
         <form id="en-form"><h2>Momento do atendimento</h2><div class="en-contexto">${campo('en-data','Data da observação',sessaoEscolhida?.dataHora.slice(0,10)||hoje(),'date','required')}${fluxo.sessao()}</div>
           <div class="en-fases" role="group" aria-label="Momento da evolução"><button type="button" class="secundario" id="en-fase-chegada" aria-pressed="true">1 · Chegada</button><button type="button" class="secundario" id="en-fase-fim" aria-pressed="false">2 · Após aplicação</button></div><p id="en-fase-status" class="suave" role="status">Registre os sinais vitais e a evolução na chegada.</p>
@@ -22,21 +20,9 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
             <fieldset class="en-alergias"><legend>Paciente relata alergias?</legend><label><input type="radio" name="en-alergia-resposta" value="sim"> Sim</label><label><input type="radio" name="en-alergia-resposta" value="nao"> Não</label></fieldset>
             ${campo('en-alergia','Se sim, descreva o agente observado','','text','maxlength="300" disabled placeholder="Ex.: dipirona"')}
             <button type="button" class="secundario" id="en-adicionar-observacao">Adicionar observação</button><p class="suave">Outra observação, com seu próprio horário, na mesma sessão.</p><div id="en-observacoes"></div></div>
-        </form></section>
-      <section class="painel" role="tabpanel" id="en-painel-modelos" aria-labelledby="en-aba-modelos" hidden>
-        <div class="linha en-modelos-titulo"><h2>Modelos salvos</h2><button type="button" id="en-novo-modelo">Novo modelo</button></div>
-        ${campo('en-filtrar-modelos','Buscar por nome','','search','placeholder="Digite parte do nome do modelo"')}
-        <div id="en-modelos-lista" class="en-lista-modelos" aria-live="polite"></div>
-        <form id="en-modelo-form" hidden><h2 id="en-modelo-titulo">Novo modelo</h2><p class="suave">A edição do modelo não altera evoluções já registradas.</p>
-          ${campo('en-modelo-nome','Nome do modelo','','text','maxlength="100" required')}${area('en-modelo-texto','Texto da evolução','',4000)}
-          <p class="suave">Sinais vitais, alergias e horários são preenchidos em cada atendimento.</p><div class="acoes en-modelo-acoes"><button type="button" class="secundario" id="en-cancelar-modelo">Cancelar</button><button type="submit" id="en-salvar-modelo">Salvar modelo</button></div></form>
-      </section><p id="erro" class="erro" role="alert"></p>
-      <footer class="rodape-editor"><small id="situacao-gravacao">Sem alterações salvas nesta sessão.</small><div class="acoes"><button type="submit" form="en-form" id="en-salvar">Salvar chegada</button></div></footer>
+        </form></section><p id="erro" class="erro" role="alert"></p>
+      <footer class="rodape-editor"><small id="situacao-gravacao">Sem alterações salvas nesta sessão.</small><div class="acoes"><button type="submit" form="en-form" id="en-salvar" disabled>Salvar chegada</button></div></footer>
     </section>`);
-  const evolucao=document.querySelector('#en-aba-evolucao'),modelosTab=document.querySelector('#en-aba-modelos');
-  function aba(m){evolucao.setAttribute('aria-selected',String(!m));modelosTab.setAttribute('aria-selected',String(m));evolucao.tabIndex=m?-1:0;modelosTab.tabIndex=m?0:-1;document.querySelector('#en-painel-evolucao').hidden=m;document.querySelector('#en-painel-modelos').hidden=!m;document.querySelector('#en-salvar').hidden=m;erro(apiErro);}
-  evolucao.onclick=()=>aba(false);modelosTab.onclick=()=>aba(true);
-  for(const tab of [evolucao,modelosTab])tab.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const alvo=tab===evolucao?modelosTab:evolucao;aba(alvo===modelosTab);alvo.focus();};
   document.querySelector('#en-voltar').onclick=()=>sairDaTela(()=>ficha(paciente,0,'enfermagem'));
   const salvo=etapa=>{
     const registro=registros.find(r=>r.agendamentoId===Number(val('en-sessao'))&&r.faseAtendimento===etapa&&!r.canceladaEm);
@@ -91,25 +77,6 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   document.querySelector('#en-busca').oninput=()=>{selecionado=null;document.querySelector('#en-aplicar').disabled=true;document.querySelector('#en-modelo-escolhido').textContent='';busca();};
   document.querySelector('#en-busca').onkeydown=e=>{if(e.key==='Escape'){document.querySelector('#en-sugestoes').hidden=true;document.querySelector('#en-busca').setAttribute('aria-expanded','false');}if(e.key==='ArrowDown'){e.preventDefault();document.querySelector('#en-sugestoes [role="option"]')?.focus();}};
   document.querySelector('#en-aplicar').onclick=()=>{if(!selecionado)return;const texto=document.querySelector('#en-texto');const aplicar=()=>{texto.value=selecionado.texto;careDirty=true;sincronizar();texto.focus();};if(texto.value.trim())confirmar('Aplicar modelo?','O texto atual da evolução será substituído pelo modelo. Confira antes de salvar.',aplicar,'Substituir texto');else aplicar();};
-  function renderModelos(){
-    const lista=document.querySelector('#en-modelos-lista');lista.replaceChildren();
-    for(const m of modelos.filter(x=>normalizar(x.nome).includes(normalizar(val('en-filtrar-modelos'))))){
-      const linha=document.createElement('div'),titulo=document.createElement('strong'),botao=document.createElement('button');
-      linha.className='en-modelo-linha';titulo.textContent=m.nome;botao.type='button';botao.className='secundario';botao.textContent='Editar';botao.onclick=()=>formModelo(m);linha.append(titulo,botao);lista.append(linha);
-    }
-    if(!lista.children.length){const p=document.createElement('p');p.className='suave';p.textContent='Nenhum modelo encontrado.';lista.append(p);}
-  }
-  function formModelo(m){if(modelDirty){confirmar('Trocar modelo?','A edição ainda não salva será descartada.',()=>{modelDirty=false;formModelo(m);},'Descartar edição');return;}editando=m||null;document.querySelector('#en-modelo-form').hidden=false;document.querySelector('#en-modelo-titulo').textContent=m?'Editar modelo':'Novo modelo';document.querySelector('#en-modelo-nome').value=m?.nome||'';document.querySelector('#en-modelo-texto').value=m?.texto||'';document.querySelector('#en-salvar-modelo').textContent=m?'Salvar alterações':'Salvar modelo';modelDirty=false;sincronizar();document.querySelector('#en-modelo-nome').focus();}
-  document.querySelector('#en-filtrar-modelos').oninput=renderModelos;
-  document.querySelector('#en-novo-modelo').onclick=()=>formModelo(null);
-  document.querySelector('#en-cancelar-modelo').onclick=()=>{const cancelar=()=>{document.querySelector('#en-modelo-form').hidden=true;modelDirty=false;sincronizar();};if(modelDirty)confirmar('Descartar edição?','As alterações neste modelo ainda não foram salvas.',cancelar,'Descartar edição');else cancelar();};
-  document.querySelector('#en-modelo-form').oninput=()=>{modelDirty=true;sincronizar();erro(apiErro);};
-  document.querySelector('#en-modelo-form').onsubmit=e=>{e.preventDefault();executar(async()=>{
-    const nome=val('en-modelo-nome').trim(),texto=val('en-modelo-texto').trim();if(!nome||!texto)throw new Error('Informe o nome e o texto do modelo.');
-    const body={id:editando?.id||0,versao:editando?.versao||null,nome,texto},chave='modelo-enfermagem-'+(editando?.id||'novo');
-    await api('/posto/modelos-enfermagem',recibo(chave,body));limparRecibo(chave);modelos=await api('/posto/modelos-enfermagem');
-    document.querySelector('#en-modelo-form').hidden=true;modelDirty=false;sincronizar();renderModelos();toast('Modelo de enfermagem salvo.');
-  });};
   document.querySelector('#en-form').onsubmit=e=>{e.preventDefault();executar(async()=>{
     if(!apiPronta)throw new Error('Aguarde a atualização da API do sistema antes de salvar.');
     const pa=val('en-pa').trim();if(pa&&!/^\d{2,3}\s*\/\s*\d{2,3}$/.test(pa))throw new Error('Informe a PA no formato 120/80.');
@@ -125,11 +92,11 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     const observacoes=[{hora:val('en-hora')+':00',texto:val('en-texto').trim(),intercorrencia:false,sinais,alergiaObservada:alergia==='sim'?val('en-alergia').trim():null,negaAlergia:alergia==='nao',faseAtendimento:fase}];
     for(const bloco of document.querySelectorAll('[data-en-complemento]')){const h=bloco.querySelector('[type="time"]').value,t=bloco.querySelector('textarea').value.trim();if(!h||!t)throw new Error('Preencha horário e descrição de cada complemento.');observacoes.push({hora:h+':00',texto:t,intercorrencia:bloco.dataset.enComplemento==='intercorrencia',sinais:null,alergiaObservada:null,negaAlergia:false});}
     const body={data:val('en-data'),agendamentoId:fluxo.vinculo(),observacoes},chave='observacoes-enfermagem-'+paciente+'-'+fase;
-    await api(`/posto/pacientes/${paciente}/enfermagem/observacoes`,recibo(chave,body));limparRecibo(chave);careDirty=false;modelDirty=false;sincronizar();
+    await api(`/posto/pacientes/${paciente}/enfermagem/observacoes`,recibo(chave,body));limparRecibo(chave);careDirty=false;sincronizar();
     await ficha(paciente,0,'enfermagem');toast('Evolução vinculada à sessão no prontuário do sistema Clínica.');
   });};
   await fluxo.carregarSessoes(paciente,'en-data');
   if(sessaoEscolhida)document.querySelector('#en-sessao').value=String(sessaoEscolhida.id);
   definirFase(salvo('Chegada')&&!salvo('AposAplicacao')?'AposAplicacao':'Chegada');
-  try{modelos=await api('/posto/modelos-enfermagem');apiPronta=true;renderModelos();definirFase(fase);}catch(e){apiErro='Não foi possível confirmar a API de enfermagem. A evolução não será enviada até restabelecer a conexão: '+e.message;erro(apiErro);}
+  try{modelos=await api('/posto/modelos-enfermagem');apiPronta=true;definirFase(fase);if(val('en-busca'))busca();}catch(e){apiErro='Não foi possível confirmar a API de enfermagem. A evolução não será enviada até restabelecer a conexão: '+e.message;erro(apiErro);}
 }
