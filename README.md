@@ -3,6 +3,9 @@
 Site estático em HTML/CSS, com Python da biblioteca padrão para gerar arquivos.
 O Nginx serve arquivos; não há aplicação, upload ou conexão ao banco no site.
 
+A relação com os cinco módulos administrativos, os pagamentos da recepção e o
+Gerente está em [Integração com a gestão](docs/integracao-gestao.md).
+
 O [portal presencial de assinaturas TCLE/BSV](docs/portal-assinaturas.md) tem
 interface em `portal/` e serviço próprio no repositório Clinica. Seu pacote e CI
 são separados do institucional; a integração está preparada para homologação.
