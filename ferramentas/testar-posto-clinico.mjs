@@ -93,6 +93,12 @@ async function validar(){
   await page.setViewportSize({width:820,height:1180});
   assert.deepEqual((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[]);
 }
+async function capturarEnfermagem(nome){
+  await page.evaluate(()=>{document.querySelector('.pular').style.visibility='hidden';scrollTo(0,document.documentElement.scrollHeight);});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+  await page.screenshot({path:'artifacts/'+nome,fullPage:true});
+  await page.evaluate(()=>{document.querySelector('.pular').style.visibility='';});
+}
 async function entrar(){await page.getByLabel('Usuário',{exact:true}).fill('ficticio');await page.getByLabel('Senha',{exact:true}).fill('ficticio');await page.getByRole('button',{name:'Entrar no consultório'}).click();}
 try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);await entrar();
@@ -146,15 +152,15 @@ try{
   assert.equal(await page.locator('.en-modelo-linha').count(),1);
   await page.getByRole('button',{name:'Editar',exact:true}).click();
   await page.locator('#en-modelo-texto').fill('Texto base revisado');
-  await page.locator('#conteudo').focus();await page.screenshot({path:'artifacts/enfermagem-editar-modelo-tablet.png',fullPage:true});
+  await capturarEnfermagem('enfermagem-editar-modelo-tablet.png');
   await page.getByRole('button',{name:'Salvar alterações'}).click();
   await page.getByRole('button',{name:'Novo modelo'}).click();
   await page.getByLabel('Nome do modelo').fill('Modelo adicional fictício');
   await page.locator('#en-modelo-texto').fill('Texto adicional');
   await page.getByRole('button',{name:'Salvar modelo'}).click();
   assert.equal(modelosEnfermagem.length,2);await validar();
-  await page.locator('#conteudo').focus();await page.locator('#mensagem').evaluate(el=>el.hidden=true);
-  await page.screenshot({path:'artifacts/enfermagem-modelos-tablet.png',fullPage:true});
+  await page.locator('#mensagem').evaluate(el=>el.hidden=true);
+  await capturarEnfermagem('enfermagem-modelos-tablet.png');
   await page.getByRole('tab',{name:'Evolução',exact:true}).click();
   await page.getByLabel('Buscar modelo',{exact:true}).fill('passa');
   await page.getByRole('option',{name:'Passagem fictícia'}).click();
@@ -185,8 +191,8 @@ try{
     assert.ok(botao.y>=0&&botao.y+botao.height<=900,'Salvar permanece visível em '+width);
   }
   await page.setViewportSize({width:820,height:1180});
-  await page.locator('#conteudo').focus();await page.locator('#mensagem').evaluate(el=>el.hidden=true);
-  await page.screenshot({path:'artifacts/enfermagem-observacoes-tablet.png',fullPage:true});
+  await page.locator('#mensagem').evaluate(el=>el.hidden=true);
+  await capturarEnfermagem('enfermagem-observacoes-tablet.png');
   await page.getByRole('button',{name:'Salvar chegada'}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();assert.equal(await page.getByLabel('Descrição',{exact:true}).nth(0).inputValue(),'Intercorrência fictícia para teste');
   await page.getByRole('button',{name:'Salvar chegada'}).click();await page.getByText('Observação fictícia para teste',{exact:true}).waitFor();await page.getByText('Intercorrência fictícia para teste',{exact:true}).waitFor();await validar();
   await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
@@ -198,8 +204,8 @@ try{
   await page.getByLabel('Hora do fato',{exact:true}).first().fill('11:30');
   await page.locator('#en-texto').fill('Paciente fictício após aplicação, em teste.');
   await page.getByLabel('Não',{exact:true}).check();await validar();
-  await page.locator('#conteudo').focus();await page.locator('#mensagem').evaluate(el=>el.hidden=true);
-  await page.screenshot({path:'artifacts/enfermagem-apos-aplicacao-tablet.png',fullPage:true});
+  await page.locator('#mensagem').evaluate(el=>el.hidden=true);
+  await capturarEnfermagem('enfermagem-apos-aplicacao-tablet.png');
   await page.getByRole('button',{name:'Salvar após aplicação'}).click();
   await page.getByText('Paciente fictício após aplicação, em teste.',{exact:true}).waitFor();
   assert.equal(ficha.enfermagem.filter(e=>e.agendamentoId===101&&e.faseAtendimento).length,2);
