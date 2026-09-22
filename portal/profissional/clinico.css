@@ -40,3 +40,44 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 .declaracao-consumo{display:flex;align-items:flex-start;gap:10px;margin-top:20px}
 .declaracao-consumo input{width:auto;flex:none;margin-top:5px}
 @media(max-width:480px){.campos-material{grid-template-columns:1fr}.material-consumo{padding:12px}}
+
+/* Evolução de enfermagem: usa os mesmos painéis, abas, controles e cores do consultório. */
+.enfermagem-editor .painel{max-width:100%;min-width:0}
+.enfermagem-editor .painel h2{margin:24px 0 16px}
+.en-intro{margin:0 0 24px}
+.en-contexto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;max-width:780px}
+.en-fases{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.en-fases button[aria-pressed=true]{background:var(--acento-suave);color:var(--acento);border-color:var(--acento)}
+#en-fase-status{margin:0 0 20px}
+.en-vitais{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px}
+.en-vitais .campo,.en-contexto .campo{min-width:0}
+.enfermagem-editor input,.enfermagem-editor select,.enfermagem-editor textarea{min-width:0}
+.en-secao{border-top:1px solid var(--borda);padding-top:20px;margin-top:16px}
+.en-secao>p.suave{margin:8px 0 20px}
+.en-secao textarea{min-height:180px}
+.en-busca-modelo{border:1px solid var(--borda);border-radius:12px;padding:16px;margin:0 0 20px;background:var(--fundo)}
+.en-busca-modelo label{display:block;margin-bottom:8px}
+.en-busca-modelo .linha{align-items:stretch}
+.en-busca-modelo input{flex:1;min-width:0}
+.en-busca-modelo [role="status"]{margin-top:8px}
+.en-lista-modelos{border:1px solid var(--borda);border-radius:8px;overflow:hidden;margin:8px 0 16px;background:white}
+.en-lista-modelos:empty{display:none}
+.en-lista-modelos [role="option"]{display:block;width:100%;min-height:46px;border:0;border-radius:0;background:white;color:var(--texto-primario);text-align:left;font-weight:400;justify-content:flex-start}
+.en-lista-modelos [role="option"]:hover,.en-lista-modelos [role="option"]:focus{background:var(--acento-suave)}
+.en-lista-modelos>p{padding:12px}
+.en-alergias{display:flex;gap:22px;align-items:center;flex-wrap:wrap;border:0;margin:20px 0 14px;padding:0}
+.en-alergias legend{font-weight:600;float:left;width:100%;margin-bottom:12px}
+.en-alergias label{display:flex;align-items:center;gap:8px;font-weight:400}
+.en-alergias input{width:20px;height:20px;min-height:20px;accent-color:var(--acento)}
+.en-complemento{border:1px solid var(--borda);border-radius:12px;padding:16px;margin:16px 0;min-width:0}
+.en-complemento legend{font-weight:600;padding:0 6px}
+.en-modelos-titulo{justify-content:space-between;margin-bottom:20px}
+.en-modelo-linha{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border-bottom:1px solid var(--borda)}
+.en-modelo-linha:last-child{border-bottom:0}
+.en-modelo-linha strong{min-width:0}
+#en-modelo-form{border-top:1px solid var(--borda);padding-top:12px;margin-top:28px}
+#en-modelo-form .suave{margin:10px 0 18px}
+.en-modelo-acoes{justify-content:space-between}
+.enfermagem-editor .rodape-editor{position:sticky;bottom:0}
+@media(max-width:900px){.en-vitais{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.en-contexto,.en-vitais{grid-template-columns:1fr}.en-busca-modelo .linha{flex-direction:column}.en-busca-modelo .linha button{width:100%}.enfermagem-editor .rodape-editor{position:sticky;bottom:0}.enfermagem-editor .rodape-editor .acoes{width:100%}.enfermagem-editor .rodape-editor button{width:100%}}
