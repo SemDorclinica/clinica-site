@@ -43,3 +43,14 @@ a produção durante a implementação. O PDF é gerado pelo backend atualizado.
 teclado, salvar/reabrir/atualizar, negrito/itálico e linhas em branco. A imagem de
 referência visual é `artifacts/modelos-portal-integrado.png`, capturada no portal
 completo, com dados fictícios e o tema carregado.
+
+
+## Estoque clínico — PR de continuação (22/09/2026)
+
+Branch `codex/materiais-procedimentos`, vinculada à API da PR [Clinica #200](https://github.com/lucaszaous-creator/Clinica/pull/200). O usuário pediu salvar em PR ao chegar a 5% de uso disponível e continuar no dia seguinte; esta etapa não foi publicada na VPS.
+
+O botão Salvar sessão pergunta pelos materiais usados, permite quantidade fracionada e múltiplos lotes, preserva os valores ao filtrar e exige declaração explícita quando não há consumo. O reenvio de uma gravação com resposta perdida conserva o pedido e a chave de idempotência. Requer GET `/api/clinico/atendimentos/{id}/materiais` e o campo `consumo` no salvamento da API de #200.
+
+Validados: teste de valores/declaração/lotes; interface completa do consultório com reenvio, conclusão, 320–1180 px, fonte 200% e WCAG. `npm ci` e `python ferramentas/preparar-pdf-portal.py` preparam as dependências locais dos testes. O empacotamento inclui automaticamente `materiais.js`.
+
+Pendente: registro complementar e estorno de materiais da enfermagem posterior à conclusão, conferência de todos os caminhos automáticos/legados e homologação integrada contra uma API isolada com banco descartável. Não fazer merge/publicar este portal sem a API correspondente. A continuidade geral está em `docs/estoque-clinico-contas-em-andamento.md` no repositório Clinica.

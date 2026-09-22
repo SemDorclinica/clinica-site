@@ -1,7 +1,7 @@
 name: Portal de assinaturas
 on:
   push:
-    paths: ['portal/**', 'ferramentas/*portal*', 'ferramentas/*clinico*', 'ferramentas/fixtures/**', 'ferramentas/baixar-fontes.py', 'estatico/fontes/**', 'estatico/img/logo.png', '.github/workflows/portal.yml', 'package*.json']
+    paths: ['portal/**', 'ferramentas/*portal*', 'ferramentas/*clinico*', 'ferramentas/*materiais*', 'ferramentas/fixtures/**', 'ferramentas/baixar-fontes.py', 'estatico/fontes/**', 'estatico/img/logo.png', '.github/workflows/portal.yml', 'package*.json']
   workflow_dispatch:
 permissions: {contents: read}
 concurrency:
@@ -22,6 +22,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node --check portal/portal.js
       - run: node ferramentas/testar-interface-portal.mjs
+      - run: node --check portal/profissional/materiais.js
+      - run: node ferramentas/testar-materiais-procedimento.mjs
       - run: node --check portal/profissional/clinico.js
       - run: node ferramentas/testar-interface-clinico.mjs
       - run: node --check portal/profissional/posto.js

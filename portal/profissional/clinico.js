@@ -1,3 +1,4 @@
+import {perguntarMateriais} from './materiais.js';
 import {prepararModelos} from './modelos-documento.js';
 import {criarPosto} from './posto.js';
 import {resumoFaturamento,assinaturasInfusao,rotuloPrescricao} from './confirmacoes.js';
@@ -78,11 +79,24 @@ function confirmarCopia(fn,titulo){if(!estado.alterado&&!estado.rascunho.id){fn(
 function abrirDialogo(titulo,conteudo,acoes){limparPdf();dialog.innerHTML=`<header class="dialogo-cabecalho"><h2 id="titulo-dialogo">${titulo}</h2><button class="discreto" data-fechar aria-label="Fechar">✕</button></header><div class="dialogo-corpo">${estado.registro?`<p class="paciente-dialogo"><strong>${esc(estado.registro.paciente.nome)}</strong> · Nascimento: ${dia(estado.registro.paciente.nascimento)}</p>`:""}${conteudo}<p class="erro" role="alert" id="erro-dialogo"></p></div><footer class="dialogo-acoes">${acoes}</footer>`;dialog.querySelectorAll('[data-fechar]').forEach(b=>b.onclick=()=>dialog.close());if(!dialog.open)dialog.showModal();}
 function confirmar(titulo,texto,fn,acao='Continuar'){abrirDialogo(titulo,`<p>${esc(texto)}</p>`,'<button class="secundario" data-fechar>Voltar</button><button id="confirmar">'+esc(acao)+'</button>');document.querySelector('#confirmar').onclick=()=>executar(async()=>{await fn();dialog.close();});}
 async function salvar(){
-  const id=estado.registro.agendamento.id,pedido=recibo('salvar-'+id,{evolucao:structuredClone(estado.rascunho),finalizar:false,concluirAoSalvar:true,houveEnfermagem:null});
-  main.querySelectorAll('input,textarea,select,button').forEach(e=>e.disabled=true);
-  try{const result=await api(`/clinico/atendimentos/${id}/salvar`,pedido);envios.delete('salvar-'+id);estado.alterado=false;await abrir(id);toast(result.finalizado?`Sessão salva e concluída. ${result.guias} guia(s) aplicável(is).`:'Evolução salva; conclusão e guias ainda pendentes.');if(result.avisos.length)avisar(result.avisos.join('\n'));}
-  catch(e){if(estado.registro)renderAtendimento();throw e;}
+  const id=estado.registro.agendamento.id;
+  const enviar=async pedido=>{
+    if(estado.registro?.agendamento.id!==id)throw new Error('O atendimento mudou. Confira a sessão antes de salvar.');
+    main.querySelectorAll('input,textarea,select,button').forEach(e=>e.disabled=true);
+    const botao=dialog.querySelector('#confirmar-materiais');if(botao)botao.disabled=true;
+    try{const result=await api(`/clinico/atendimentos/${id}/salvar`,pedido);envios.delete('salvar-'+id);estado.alterado=false;if(dialog.open)dialog.close();await abrir(id);toast(result.finalizado?`Sessão salva e concluída. ${result.guias} guia(s) aplicável(is).`:'Evolução salva; conclusão e guias ainda pendentes.');if(result.avisos.length)avisar(result.avisos.join('\n'));}
+    catch(e){if(estado.registro)renderAtendimento();throw e;}
+    finally{if(botao)botao.disabled=false;}
+  };
+  const pendente=envios.get('salvar-'+id)?.pedido;
+  if(pendente&&JSON.stringify(pendente.evolucao)===JSON.stringify(estado.rascunho)){await enviar(pendente);return;}
+  const dados=await api(`/clinico/atendimentos/${id}/materiais`);
+  perguntarMateriais({dados,dialog,abrirDialogo,esc,confirmar:consumo=>executar(async()=>{
+    const pedido=recibo('salvar-'+id,{evolucao:structuredClone(estado.rascunho),finalizar:false,concluirAoSalvar:true,houveEnfermagem:null,consumo});
+    await enviar(pedido);
+  })});
 }
+
 const vias=[['Endovenosa','Endovenosa'],['Intramuscular','Intramuscular'],['Subcutanea','Subcutânea'],['Intradermica','Intradérmica'],['Oral','Oral'],['Inalatoria','Inalatória'],['Topica','Tópica'],['Outra','Outra / conforme texto']];
 function textoDocumento(d,copiar=false){
   if(!d)return '';

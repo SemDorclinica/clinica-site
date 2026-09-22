@@ -31,3 +31,12 @@ dialog[open]:has(#en-observacoes){display:flex;flex-direction:column;height:calc
 dialog:has(#en-observacoes) .dialogo-corpo{overflow-y:auto;min-height:0;flex:1}
 dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dialogo-acoes{flex-shrink:0;background:white}
 @media(max-width:600px){dialog[open]:has(#en-observacoes){height:calc(100dvh - 16px)}}
+
+/* Conferência de materiais preserva o formulário em telas estreitas. */
+.material-consumo{border:1px solid var(--borda,#dce2e8);border-radius:12px;padding:16px;margin:16px 0;min-width:0}
+.material-consumo legend{font-weight:600;padding:0 6px;overflow-wrap:anywhere}
+.campos-material{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.campos-material input{width:100%;min-width:0;box-sizing:border-box}
+.declaracao-consumo{display:flex;align-items:flex-start;gap:10px;margin-top:20px}
+.declaracao-consumo input{width:auto;flex:none;margin-top:5px}
+@media(max-width:480px){.campos-material{grid-template-columns:1fr}.material-consumo{padding:12px}}
