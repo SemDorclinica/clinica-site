@@ -48,7 +48,7 @@ As quatro novas páginas foram selecionadas com confiança declarada de 1,0 pelo
 
 | Intenção | URL canônica |
 | --- | --- |
-| Acupuntura em Macaé | https://clinicasemdormacae.com.br/acupuntura-medica/ |
+| Acupuntura em Macaé | https://clinicasemdormacae.com.br/acupuntura/ |
 | Clínica da dor / tratamento de dor crônica | https://clinicasemdormacae.com.br/clinica-da-dor/ |
 | Fibromialgia | https://clinicasemdormacae.com.br/fibromialgia/ |
 | Psiquiatria | https://clinicasemdormacae.com.br/psiquiatria/ |

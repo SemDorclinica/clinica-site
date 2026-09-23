@@ -1,0 +1,15 @@
+/* Aplicação web do Modelo A. Mantém intacto o espelho de tokens do desktop.
+   Alertas clínicos/erros preservam a sinalização funcional; conclusão usa azul. */
+:root{
+ --acento:var(--marca-azul);--acento-hover:var(--marca-azul-hover);
+ --acento-suave:var(--marca-suave);--acento-tint:var(--marca-realce);--foco:var(--marca-azul);
+ --fundo:var(--marca-fundo);--superficie:var(--marca-branco);--superficie-hover:var(--marca-suave);--linha-alt:var(--marca-fundo);
+ --borda:var(--marca-borda);--borda-hover:var(--marca-borda-controle);
+ --texto-primario:var(--marca-texto);--texto-secundario:var(--marca-texto-suave);
+ --sucesso:var(--marca-azul);--sucesso-forte:var(--marca-azul);--sucesso-suave:var(--marca-suave);
+ --info:var(--marca-azul);--info-texto:var(--marca-azul);--info-suave:var(--marca-suave);
+ --snackbar-sucesso:var(--marca-azul-claro);
+ --sidebar-bg:var(--marca-branco);--sidebar-item-ativo:var(--marca-suave);--sidebar-item-hover:var(--marca-fundo);
+ --sidebar-texto:var(--marca-texto-corpo);--sidebar-texto-ativo:var(--marca-azul);
+}
+.suave,small{color:var(--marca-texto-suave)}

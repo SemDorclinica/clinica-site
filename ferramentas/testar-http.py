@@ -41,6 +41,13 @@ for method in ['POST','PUT','DELETE','OPTIONS']:
 assert pedir('/contato',301).headers['Location']=='/contato/'
 assert pedir('/index.html',301).headers['Location']=='https://clinicasemdormacae.com.br/'
 assert pedir('/contato/index.html',301).headers['Location']=='https://clinicasemdormacae.com.br/contato/'
+for antigo in ['/acupuntura-medica', '/acupuntura-medica/', '/acupuntura-medica/index.html']:
+    for sufixo in ['', '?utm_source=google&gclid=teste']:
+        for metodo in ['GET', 'HEAD']:
+            resposta = pedir(antigo+sufixo, 301, method=metodo)
+            assert resposta.headers['Location'] == 'https://clinicasemdormacae.com.br/acupuntura/'+sufixo
+pedir('/acupuntura/'); pedir('/acupuntura/', method='HEAD')
+assert b'/acupuntura-medica/' not in pedir('/sitemap.xml').read()
 assert pedir('/favicon.ico',301).headers['Location']=='/estatico/img/icone-96.png'
 for host in ['www.clinicasemdormacae.com.br','clinicacdm.com.br','www.clinicacdm.com.br']:
     assert pedir('/contato/?origem=teste',301,host=host).headers['Location']=='https://clinicasemdormacae.com.br/contato/?origem=teste'

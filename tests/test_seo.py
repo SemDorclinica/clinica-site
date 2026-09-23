@@ -48,8 +48,8 @@ class SeoTests(unittest.TestCase):
         self.assertTrue(any('/acessibilidade/: falta link contextual' in e for e in self.erros()))
 
     def test_pagina_nova_fora_do_mapa_html_falha(self):
-        self.alterar('mapa-do-site/index.html','href="/acupuntura-medica/"','href="/clinica-da-dor/"')
-        self.assertTrue(any('/acupuntura-medica/: ausente do mapa' in e for e in self.erros()))
+        self.alterar('mapa-do-site/index.html','href="/acupuntura/"','href="/clinica-da-dor/"')
+        self.assertTrue(any('/acupuntura/: ausente do mapa' in e for e in self.erros()))
 
     def test_ids_duplicados_falham(self):
         self.alterar('index.html','<h1>','<h1 id="conteudo">')
