@@ -64,11 +64,34 @@ try{
   await page.getByRole('button',{name:'Autorizar no SafeID'}).click();
   await page.getByText('Confirme a revisão antes de continuar.',{exact:true}).waitFor();assert.equal(autorizacoes,0);
   await page.getByRole('button',{name:'Conferir PDF atualizado'}).click();
+  await page.getByRole('button',{name:'Imprimir PDF'}).waitFor();
+  await page.evaluate(()=>{window.print=()=>{window.impressao={paginas:document.querySelectorAll('#impressao-pdf canvas').length};};});
+  await page.getByRole('button',{name:'Imprimir PDF'}).click();
+  await page.waitForFunction(()=>window.impressao?.paginas===1);
+  await page.emulateMedia({media:'print'});
+  assert.equal(await page.locator('#impressao-pdf').isVisible(),true);
+  assert.equal(await page.locator('#dialogo').isVisible(),false);
+  assert.equal(await page.locator('.topbar').isVisible(),false);
+  await page.emulateMedia({media:'screen'});
+  await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+  assert.equal(await page.locator('#impressao-pdf').count(),0);
   await page.getByRole('button',{name:'Voltar à assinatura'}).click();
   await page.locator('#autorizar-safeid:not([disabled])').waitFor();
   assert.equal(await campo.count(),0);
   await page.locator('#confirmar-prescricao').check();await page.getByRole('button',{name:'Autorizar no SafeID'}).click();
   await page.getByText('Teste: pedido de autorização recebido, sem chamar o provedor.',{exact:true}).waitFor();
   assert.equal(autorizacoes,1);assert.deepEqual(erros,[]);
+  // Exercita todas as páginas e cancelamento sem precisar de certificado ou dados reais.
+  const multipagina=await page.evaluate(async()=>{
+    const {imprimirPdf,limparImpressaoPdf}=await import('/profissional/impressao-pdf.js');
+    const renderizadas=[];let vigente=true,impressoes=0;
+    const doc={numPages:3,getPage:async n=>({getViewport:()=>({width:200,height:300}),render:()=>({promise:Promise.resolve().then(()=>renderizadas.push(n))})})};
+    window.print=()=>{impressoes++;};
+    await imprimirPdf(doc,{vigente:()=>vigente,validar:async()=>{},progresso:()=>{}});
+    const paginas=document.querySelectorAll('#impressao-pdf canvas').length;limparImpressaoPdf();
+    await imprimirPdf(doc,{vigente:()=>vigente,validar:async()=>{},progresso:()=>{vigente=false;}});
+    return {renderizadas:renderizadas.slice(0,3),paginas,impressoes,restos:document.querySelectorAll('#impressao-pdf').length};
+  });
+  assert.deepEqual(multipagina,{renderizadas:[1,2,3],paginas:3,impressoes:1,restos:0});
   console.log('SafeID: endereço no fluxo, reenvio, revisão do PDF, nova confirmação, 320–820 px e acessibilidade passaram.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

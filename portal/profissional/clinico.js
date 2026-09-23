@@ -2,6 +2,7 @@ import {perguntarMateriais} from './materiais.js';
 import {prepararModelos} from './modelos-documento.js';
 import {criarBibliotecaModelos} from './modelos.js';
 import {criarPosto} from './posto.js';
+import {imprimirPdf,limparImpressaoPdf} from './impressao-pdf.js';
 import {resumoFaturamento,assinaturasInfusao,rotuloPrescricao} from './confirmacoes.js';
 const main=document.querySelector('#conteudo'), dialog=document.querySelector('#dialogo'), shield=document.querySelector('#protecao');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,7 +18,7 @@ const canal='BroadcastChannel'in window?new BroadcastChannel('clinica-tablet-blo
 const erroHTML='<p id="erro" class="erro" role="alert"></p>';
 function avisar(t){const e=dialog.open?dialog.querySelector('#erro-dialogo'):document.querySelector('#erro');if(e)e.textContent=t;}
 function toast(t){const e=document.querySelector('#mensagem');e.textContent=t;e.hidden=false;clearTimeout(ocultarTimer);ocultarTimer=setTimeout(()=>e.hidden=true,6500);}
-function limparPdf(){if(pdfAberto){const antigo=pdfAberto;pdfAberto=null;antigo.destroy().catch(()=>{});}dialog.querySelector('#pdf-paginas')?.replaceChildren();}
+function limparPdf(){limparImpressaoPdf();if(pdfAberto){const antigo=pdfAberto;pdfAberto=null;antigo.destroy().catch(()=>{});}dialog.querySelector('#pdf-paginas')?.replaceChildren();}
 dialog.addEventListener('close',limparPdf);
 function limpar(){geracao++;limparPdf();estado.registro=null;estado.rascunho=null;estado.ficha=null;estado.infusao=null;estado.alterado=false;envios.clear();if(dialog.open)dialog.close();dialog.replaceChildren();}
 function montar(html){main.innerHTML=html;if(!document.hidden)main.focus({preventScroll:true});}
@@ -166,7 +167,7 @@ async function abrirPdf(tipo,id,url=null){
   const pdfjs=await import('./pdfjs/pdf.min.mjs');
   if(g!==geracao)return;
   pdfjs.GlobalWorkerOptions.workerSrc='/profissional/pdfjs/pdf.worker.min.mjs';
-  abrirDialogo('Documento clínico','<p id="pdf-situacao" role="status">Preparando a visualização…</p><div id="pdf-paginas"></div><div class="acoes"><button class="secundario" id="pdf-anterior" disabled>Página anterior</button><button class="secundario" id="pdf-proxima" disabled>Próxima página</button></div><p class="rodape-nota">A visualização é temporária e acompanha o bloqueio deste atendimento.</p>','<button class="secundario" data-fechar>Fechar documento</button>');
+  abrirDialogo('Documento clínico','<p id="pdf-situacao" role="status">Preparando a visualização…</p><div id="pdf-paginas"></div><div class="acoes"><button class="secundario" id="pdf-anterior" disabled>Página anterior</button><button class="secundario" id="pdf-proxima" disabled>Próxima página</button></div><p class="rodape-nota">A visualização é temporária e acompanha o bloqueio deste atendimento.</p>','<button class="secundario" data-fechar>Fechar documento</button><button id="imprimir-pdf" disabled>Imprimir PDF</button>');
   const tarefa=pdfjs.getDocument({data:conteudo,disableFontFace:true,useWasm:false,enableXfa:false,cMapUrl:'/profissional/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/profissional/pdfjs/standard_fonts/'});pdfAberto=tarefa;
   try{
     const doc=await tarefa.promise;let numero=1;
@@ -184,6 +185,23 @@ async function abrirPdf(tipo,id,url=null){
       const detalhes=document.createElement('details'),titulo=document.createElement('summary'),paragrafo=document.createElement('p');detalhes.className='detalhes';titulo.textContent='Ler o texto desta página';paragrafo.className='texto';paragrafo.textContent=texto.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('');detalhes.append(titulo,paragrafo);container.append(detalhes);
       dialog.querySelector('#pdf-situacao').textContent=`Página ${numero} de ${doc.numPages}`;anterior.disabled=numero===1;proxima.disabled=numero===doc.numPages;
     }
+    const imprimir=dialog.querySelector('#imprimir-pdf');imprimir.disabled=false;
+    imprimir.onclick=()=>executar(async()=>{
+      imprimir.disabled=true;
+      try{
+        await imprimirPdf(doc,{
+          vigente:()=>pdfAberto===tarefa&&g===geracao&&dialog.open,
+          validar:async()=>{
+            const atual=await api('/sessao');
+            if(atual.contexto!==estado.sessao?.contexto||atual.modo!=='equipe'){limpar();entrada();throw new Error('O acesso mudou. Entre novamente.');}
+            await api('/clinico/acesso');
+          },
+          progresso:texto=>{const situacao=dialog.querySelector('#pdf-situacao');if(situacao)situacao.textContent=texto;}
+        });
+      }finally{
+        if(pdfAberto===tarefa&&imprimir.isConnected){imprimir.disabled=false;dialog.querySelector('#pdf-situacao').textContent=`Página ${numero} de ${doc.numPages}`;}
+      }
+    });
     dialog.querySelector('#pdf-anterior').onclick=()=>executar(async()=>{numero--;await mostrar();});dialog.querySelector('#pdf-proxima').onclick=()=>executar(async()=>{numero++;await mostrar();});await mostrar();
   }catch(e){if(pdfAberto===tarefa)throw new Error('Não foi possível visualizar esta via. Feche e tente novamente.');}
 }
