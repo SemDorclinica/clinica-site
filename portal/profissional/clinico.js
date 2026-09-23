@@ -2,6 +2,7 @@ import {perguntarMateriais} from './materiais.js';
 import {prepararModelos} from './modelos-documento.js';
 import {criarBibliotecaModelos} from './modelos.js';
 import {criarPosto} from './posto.js';
+import {imprimirPdf,limparImpressaoPdf} from './impressao-pdf.js';
 import {resumoFaturamento,assinaturasInfusao,rotuloPrescricao} from './confirmacoes.js';
 const main=document.querySelector('#conteudo'), dialog=document.querySelector('#dialogo'), shield=document.querySelector('#protecao');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,7 +18,7 @@ const canal='BroadcastChannel'in window?new BroadcastChannel('clinica-tablet-blo
 const erroHTML='<p id="erro" class="erro" role="alert"></p>';
 function avisar(t){const e=dialog.open?dialog.querySelector('#erro-dialogo'):document.querySelector('#erro');if(e)e.textContent=t;}
 function toast(t){const e=document.querySelector('#mensagem');e.textContent=t;e.hidden=false;clearTimeout(ocultarTimer);ocultarTimer=setTimeout(()=>e.hidden=true,6500);}
-function limparPdf(){if(pdfAberto){const antigo=pdfAberto;pdfAberto=null;antigo.destroy().catch(()=>{});}dialog.querySelector('#pdf-paginas')?.replaceChildren();}
+function limparPdf(){limparImpressaoPdf();if(pdfAberto){const antigo=pdfAberto;pdfAberto=null;antigo.destroy().catch(()=>{});}dialog.querySelector('#pdf-paginas')?.replaceChildren();}
 dialog.addEventListener('close',limparPdf);
 function limpar(){geracao++;limparPdf();estado.registro=null;estado.rascunho=null;estado.ficha=null;estado.infusao=null;estado.alterado=false;envios.clear();if(dialog.open)dialog.close();dialog.replaceChildren();}
 function montar(html){main.innerHTML=html;if(!document.hidden)main.focus({preventScroll:true});}
@@ -166,7 +167,7 @@ async function abrirPdf(tipo,id,url=null){
   const pdfjs=await import('./pdfjs/pdf.min.mjs');
   if(g!==geracao)return;
   pdfjs.GlobalWorkerOptions.workerSrc='/profissional/pdfjs/pdf.worker.min.mjs';
-  abrirDialogo('Documento clínico','<p id="pdf-situacao" role="status">Preparando a visualização…</p><div id="pdf-paginas"></div><div class="acoes"><button class="secundario" id="pdf-anterior" disabled>Página anterior</button><button class="secundario" id="pdf-proxima" disabled>Próxima página</button></div><p class="rodape-nota">A visualização é temporária e acompanha o bloqueio deste atendimento.</p>','<button class="secundario" data-fechar>Fechar documento</button>');
+  abrirDialogo('Documento clínico','<p id="pdf-situacao" role="status">Preparando a visualização…</p><div id="pdf-paginas"></div><div class="acoes"><button class="secundario" id="pdf-anterior" disabled>Página anterior</button><button class="secundario" id="pdf-proxima" disabled>Próxima página</button></div><p class="rodape-nota">A visualização é temporária e acompanha o bloqueio deste atendimento.</p>','<button class="secundario" data-fechar>Fechar documento</button><button id="imprimir-pdf" disabled>Imprimir PDF</button>');
   const tarefa=pdfjs.getDocument({data:conteudo,disableFontFace:true,useWasm:false,enableXfa:false,cMapUrl:'/profissional/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/profissional/pdfjs/standard_fonts/'});pdfAberto=tarefa;
   try{
     const doc=await tarefa.promise;let numero=1;
@@ -184,11 +185,54 @@ async function abrirPdf(tipo,id,url=null){
       const detalhes=document.createElement('details'),titulo=document.createElement('summary'),paragrafo=document.createElement('p');detalhes.className='detalhes';titulo.textContent='Ler o texto desta página';paragrafo.className='texto';paragrafo.textContent=texto.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('');detalhes.append(titulo,paragrafo);container.append(detalhes);
       dialog.querySelector('#pdf-situacao').textContent=`Página ${numero} de ${doc.numPages}`;anterior.disabled=numero===1;proxima.disabled=numero===doc.numPages;
     }
-    dialog.querySelector('#pdf-anterior').onclick=()=>executar(async()=>{numero--;await mostrar();});dialog.querySelector('#pdf-proxima').onclick=()=>executar(async()=>{numero++;await mostrar();});await mostrar();
+    const imprimir=dialog.querySelector('#imprimir-pdf');
+    imprimir.onclick=()=>executar(async()=>{
+      imprimir.disabled=true;
+      try{
+        await imprimirPdf(doc,{
+          vigente:()=>pdfAberto===tarefa&&g===geracao&&dialog.open,
+          validar:async()=>{
+            const atual=await api('/sessao');
+            if(atual.contexto!==estado.sessao?.contexto||atual.modo!=='equipe'){limpar();entrada();throw new Error('O acesso mudou. Entre novamente.');}
+            await api('/clinico/acesso');
+          },
+          progresso:texto=>{const situacao=dialog.querySelector('#pdf-situacao');if(situacao)situacao.textContent=texto;}
+        });
+      }finally{
+        if(pdfAberto===tarefa&&imprimir.isConnected){imprimir.disabled=false;dialog.querySelector('#pdf-situacao').textContent=`Página ${numero} de ${doc.numPages}`;}
+      }
+    });
+    dialog.querySelector('#pdf-anterior').onclick=()=>executar(async()=>{numero--;await mostrar();});dialog.querySelector('#pdf-proxima').onclick=()=>executar(async()=>{numero++;await mostrar();});await mostrar();if(pdfAberto===tarefa)imprimir.disabled=false;
   }catch(e){if(pdfAberto===tarefa)throw new Error('Não foi possível visualizar esta via. Feche e tente novamente.');}
 }
 function assinar(tipo,id){
-  abrirDialogo('Assinar com SafeID',`<p>Confira o PDF antes de autorizar. O SafeID solicitará a confirmação com o certificado do profissional conectado.</p><p class="alergias"><strong>Alergias no cadastro:</strong> ${estado.registro.alertas.alergias.length?estado.registro.alertas.alergias.map(esc).join(" · "):"Nenhuma cadastrada. Confira com o paciente."}</p><label class="check"><input id="confirmar-prescricao" type="checkbox">${tipo==='execucao'?'Revisei a execução registrada e confirmo minha assinatura.':'Revisei o conteúdo e as alergias registradas e confirmo esta prescrição.'}</label>`,'<button class="secundario" data-fechar>Voltar</button><button id="autorizar-safeid">Autorizar no SafeID</button>');
+  abrirDialogo('Assinar com SafeID',`<p>Confira o PDF antes de autorizar. O SafeID solicitará a confirmação com o certificado do profissional conectado.</p><p class="alergias"><strong>Alergias no cadastro:</strong> ${estado.registro.alertas.alergias.length?estado.registro.alertas.alergias.map(esc).join(" · "):"Nenhuma cadastrada. Confira com o paciente."}</p>${tipo==='documento'?'<div id="endereco-assinatura"><p>Conferindo os dados da receita…</p></div>':''}<label class="check"><input id="confirmar-prescricao" type="checkbox">${tipo==='execucao'?'Revisei a execução registrada e confirmo minha assinatura.':'Revisei o conteúdo e as alergias registradas e confirmo esta prescrição.'}</label>`,'<button class="secundario" data-fechar>Voltar</button><button id="autorizar-safeid">Autorizar no SafeID</button>');
+  const autorizar=document.querySelector('#autorizar-safeid');
+  if(tipo==='documento'){
+    const area=document.querySelector('#endereco-assinatura');
+    const caminho=`/clinico/atendimentos/${estado.registro.agendamento.id}/documento/${id}/safeid/endereco`;
+    autorizar.disabled=true;
+    api(caminho).then(r=>{
+      if(!area.isConnected)return;
+      if(!r.precisaEndereco){area.replaceChildren();autorizar.disabled=false;return;}
+      area.innerHTML='<p class="atencao" role="status">Falta o endereço residencial do paciente para assinar esta receita. Você pode completá-lo aqui.</p><label class="campo"><span>Endereço residencial do paciente</span><input id="endereco-prescricao" maxlength="300" autocomplete="off" aria-describedby="endereco-ajuda" placeholder="Rua, número, complemento, bairro, cidade e UF"></label><p id="endereco-ajuda" class="suave">Confirme o endereço com o paciente. Ele será salvo no cadastro e incluído na receita.</p><button id="salvar-endereco-prescricao" class="secundario">Salvar endereço no cadastro</button>';
+      document.querySelector('#salvar-endereco-prescricao').onclick=()=>executar(async()=>{
+        const endereco=area.querySelector('input').value.trim();
+        if(endereco.length<5)throw new Error('Informe o endereço residencial completo do paciente.');
+        await api(caminho,{endereco});
+        if(!area.isConnected)return;
+        area.innerHTML='<p role="status">Endereço salvo no cadastro. Confira o PDF atualizado antes de autorizar a assinatura.</p><button id="conferir-pdf-endereco" class="secundario">Conferir PDF atualizado</button>';
+        document.querySelector('#confirmar-prescricao').checked=false;
+        autorizar.disabled=false;
+        document.querySelector('#conferir-pdf-endereco').onclick=()=>executar(async()=>{
+          await abrirPdf(tipo,id);
+          if(!dialog.open||!dialog.querySelector('#pdf-paginas'))return;
+          const voltar=document.createElement('button');voltar.textContent='Voltar à assinatura';
+          voltar.onclick=()=>assinar(tipo,id);dialog.querySelector('.dialogo-acoes').append(voltar);
+        });
+      });
+    }).catch(e=>{if(area.isConnected)avisar(e.message);});
+  }
   document.querySelector('#autorizar-safeid').onclick=()=>executar(async()=>{if(!document.querySelector('#confirmar-prescricao').checked)throw new Error('Confirme a revisão antes de continuar.');if(estado.alterado)throw new Error('Salve a evolução antes de sair para o SafeID.');const r=await api(`/clinico/atendimentos/${estado.registro.agendamento.id}/${tipo}/${id}/safeid`,{confirmouAlergia:true});const url=new URL(r.url);if(url.protocol!=='https:'||!['pscsafeweb.safewebpss.com.br','pscsafeweb-homologacao.safewebpss.com.br'].includes(url.hostname))throw new Error('Endereço de autorização indisponível.');location.assign(url.href);});
 }
 async function retomarAssinatura(id){

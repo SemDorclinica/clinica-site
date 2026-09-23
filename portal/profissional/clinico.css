@@ -81,3 +81,16 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 .enfermagem-editor .rodape-editor{position:static}
 @media(max-width:900px){.en-vitais{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.en-contexto,.en-vitais{grid-template-columns:1fr}.en-busca-modelo .linha{flex-direction:column}.en-busca-modelo .linha button{width:100%}.enfermagem-editor .rodape-editor .acoes{width:100%}.enfermagem-editor .rodape-editor button{width:100%}}
+
+/* Somente o PDF explicitamente preparado pode sair na impressão. */
+#impressao-pdf{display:none}
+@media print{
+ @page{size:auto;margin:0}
+ body.imprimindo-pdf{display:block!important;margin:0;background:white}
+ body.imprimindo-pdf>*:not(#impressao-pdf){display:none!important}
+ body.imprimindo-pdf dialog{display:none!important}
+ body.imprimindo-pdf #impressao-pdf{display:block!important}
+ .pagina-impressao{break-after:page;page-break-after:always;margin:0;padding:0}
+ .pagina-impressao:last-child{break-after:auto;page-break-after:auto}
+ .pagina-impressao canvas{display:block;width:100%;height:auto;max-width:100%}
+}
