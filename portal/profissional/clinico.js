@@ -185,7 +185,7 @@ async function abrirPdf(tipo,id,url=null){
       const detalhes=document.createElement('details'),titulo=document.createElement('summary'),paragrafo=document.createElement('p');detalhes.className='detalhes';titulo.textContent='Ler o texto desta página';paragrafo.className='texto';paragrafo.textContent=texto.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('');detalhes.append(titulo,paragrafo);container.append(detalhes);
       dialog.querySelector('#pdf-situacao').textContent=`Página ${numero} de ${doc.numPages}`;anterior.disabled=numero===1;proxima.disabled=numero===doc.numPages;
     }
-    const imprimir=dialog.querySelector('#imprimir-pdf');imprimir.disabled=false;
+    const imprimir=dialog.querySelector('#imprimir-pdf');
     imprimir.onclick=()=>executar(async()=>{
       imprimir.disabled=true;
       try{
@@ -202,7 +202,7 @@ async function abrirPdf(tipo,id,url=null){
         if(pdfAberto===tarefa&&imprimir.isConnected){imprimir.disabled=false;dialog.querySelector('#pdf-situacao').textContent=`Página ${numero} de ${doc.numPages}`;}
       }
     });
-    dialog.querySelector('#pdf-anterior').onclick=()=>executar(async()=>{numero--;await mostrar();});dialog.querySelector('#pdf-proxima').onclick=()=>executar(async()=>{numero++;await mostrar();});await mostrar();
+    dialog.querySelector('#pdf-anterior').onclick=()=>executar(async()=>{numero--;await mostrar();});dialog.querySelector('#pdf-proxima').onclick=()=>executar(async()=>{numero++;await mostrar();});await mostrar();if(pdfAberto===tarefa)imprimir.disabled=false;
   }catch(e){if(pdfAberto===tarefa)throw new Error('Não foi possível visualizar esta via. Feche e tente novamente.');}
 }
 function assinar(tipo,id){

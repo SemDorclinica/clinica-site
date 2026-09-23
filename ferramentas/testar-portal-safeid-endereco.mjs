@@ -67,7 +67,8 @@ try{
   await page.getByRole('button',{name:'Imprimir PDF'}).waitFor();
   await page.evaluate(()=>{window.print=()=>{window.impressao={paginas:document.querySelectorAll('#impressao-pdf canvas').length};};});
   await page.getByRole('button',{name:'Imprimir PDF'}).click();
-  await page.waitForFunction(()=>window.impressao?.paginas===1);
+  await page.locator('body.imprimindo-pdf').waitFor();
+  assert.equal(await page.evaluate(()=>window.impressao?.paginas),1);
   await page.emulateMedia({media:'print'});
   assert.equal(await page.locator('#impressao-pdf').isVisible(),true);
   assert.equal(await page.locator('#dialogo').isVisible(),false);
