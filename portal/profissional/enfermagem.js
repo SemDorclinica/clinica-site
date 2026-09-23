@@ -10,7 +10,7 @@ export function criarFluxoEnfermagem({estado,api,esc,dia,executar,recibo,formula
       const r=await api(`/posto/pacientes/${paciente}/enfermagem/contexto?data=${encodeURIComponent(data.value)}`);
       if(atual!==geracao||!lista.isConnected)return;
       const sessoes=comMedicos?r.sessoes:r.sessoes.filter(a=>a.permiteEvolucaoEnfermagem===true);
-      lista.innerHTML=(comMedicos?'<option value="">Escolha a sessão ou registro avulso</option><option value="avulso">Registro avulso — sem vínculo com sessão</option>':`<option value="">${sessoes.length?'Escolha a sessão BSV':'Nenhuma sessão BSV nesta data'}</option>`)+sessoes.map(a=>`<option value="${a.id}" data-medico="${a.profissionalId||''}">Sessão #${a.id} · ${esc(a.dataHora.slice(11,16))} · ${esc(a.profissional||'Responsável não informado')}${a.fimAtendimentoEm?' · concluída':''}</option>`).join('');
+      lista.innerHTML=(comMedicos?'<option value="">Escolha a sessão ou registro avulso</option><option value="avulso">Registro avulso — sem vínculo com sessão</option>':`<option value="">${sessoes.length?'Escolha a sessão BSV':'Nenhuma sessão BSV nesta data'}</option>`)+sessoes.map(a=>`<option value="${a.id}" data-medico="${a.profissionalId||''}" data-en-chegada="${esc(a.chegadaHora||'')}" data-en-fim="${esc(a.aposAplicacaoHora||'')}">Sessão #${a.id} · ${esc(a.dataHora.slice(11,16))} · ${esc(a.profissional||'Responsável não informado')}${a.fimAtendimentoEm?' · concluída':''}</option>`).join('');
       lista.disabled=false;
       if(comMedicos){document.querySelector('#in-medico').innerHTML='<option value="">Escolha o médico responsável</option>'+r.medicos.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('');}
     }

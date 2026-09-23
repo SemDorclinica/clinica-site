@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {quantidadeMaterial,lerMateriais} from '../portal/profissional/materiais.js';
+assert.equal(quantidadeMaterial('1,125'),1.125);
+assert.equal(quantidadeMaterial(''),null);
+for(const valor of ['0','-1','1.2345','NaN','1e3','1.000,00'])assert.throws(()=>quantidadeMaterial(valor));
+assert.throws(()=>lerMateriais([],false));
+assert.deepEqual(lerMateriais([],true),{materiais:[],semConsumo:true});
+assert.throws(()=>lerMateriais([{itemId:1,quantidade:'2'}],true));
+assert.deepEqual(lerMateriais([{itemId:1,quantidade:'2',lote:' A '},{itemId:1,quantidade:'1,5',lote:'B'}],false),{materiais:[{itemId:1,quantidade:2,lote:'A'},{itemId:1,quantidade:1.5,lote:'B'}],semConsumo:false});
+console.log('Materiais: declaração explícita, precisão e múltiplos lotes conferidos.');

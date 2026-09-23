@@ -3,9 +3,11 @@ import {chromium} from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 const registro=JSON.parse(await readFile('ferramentas/fixtures/atendimento-clinico.json','utf8'));
+const ataque='<img src=x onerror="window.__injecaoClinica=1">';
+registro.paciente.nome+=' '+ataque;
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');let arquivo=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname;
   if(!/^\/(profissional\/|marca\/)[a-zA-Z0-9/._-]+$/.test(arquivo)){res.writeHead(404).end();return;}
@@ -15,7 +17,8 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch();const context=await browser.newContext({viewport:{width:820,height:1180},hasTouch:true});const page=await context.newPage();
 let modo='entrada',contexto='sessao-ficticia',perderResposta=true,sessaoConsultas=0,salvos=[],documentoEnviado;
-const erros=[];page.on('pageerror',e=>erros.push(e.message));
+let materiaisConsultas=0,materiaisEnviados=[],perderMateriais=true,registroMaterial=null;
+const erros=[],rastros=[];page.on('pageerror',e=>erros.push(e.message));page.on('console',m=>{if(m.text().includes(ataque))rastros.push(m.text());});
 await page.route('**/api/**',async route=>{
   const req=route.request(),url=new URL(req.url());let json={};const body=req.method()==='POST'?req.postDataJSON():null;
   if(url.pathname==='/api/sessao'){sessaoConsultas++;json={csrf:'ficticio',modo,contexto,demo:true,atendimento:modo==='equipe',coleta:true};}
@@ -25,6 +28,19 @@ await page.route('**/api/**',async route=>{
   else if(url.pathname==='/api/posto/modelos-documento')json=[{id:1,nome:'Modelo fictício',tipo:'Receita',corpo:'Texto de modelo fictício',itens:[]}];
   else if(url.pathname==='/api/clinico/dia')json={data:'2026-09-16',profissional:registro.profissional,horarios:[{id:registro.agendamento.id,nome:registro.paciente.nome,dataHora:registro.agendamento.dataHora,nascimento:registro.paciente.nascimento,modalidade:'AcupunturaSimples',finalizado:registro.agendamento.finalizado}]};
   else if(url.pathname.endsWith('/pdf')){await route.fulfill({contentType:'application/pdf',body:await readFile('ferramentas/fixtures/infusao-ficticia.pdf')});return;}
+  else if(url.pathname.endsWith('/materiais')){
+    if(body){
+      materiaisEnviados.push(body);
+      registroMaterial={...body.consumo,baixado:materiaisEnviados.length>2};
+      if(perderMateriais){perderMateriais=false;await route.abort();return;}
+      json={baixado:registroMaterial.baixado,mensagem:registroMaterial.baixado?'Materiais registrados e baixados do estoque.':'Consumo registrado; baixa pendente no estoque.'};
+    }else{
+      materiaisConsultas++;
+      json={conferido:registroMaterial?.baixado||false,registrado:Boolean(registroMaterial),semConsumo:false,
+        pendencia:registroMaterial&&!registroMaterial.baixado?'Saldo insuficiente. Confira o inventário.':null,
+        itens:[{itemId:12,nome:'Material fictício '+ataque,codigoInterno:'MAT-12',unidade:'un',saldo:0,exigirLote:true,quantidadeUtilizada:registroMaterial?.materiais[0]?.quantidade,lote:registroMaterial?.materiais[0]?.lote}]};
+    }
+  }
   else if(url.pathname.endsWith('/salvar')){
     salvos.push(body);registro.evolucao={...body.evolucao,id:8,versao:'salva'};registro.agendamento.finalizado=body.concluirAoSalvar;
     if(perderResposta){perderResposta=false;await route.abort();return;}
@@ -60,6 +76,7 @@ try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);await page.locator('#login').waitFor();await responsivo();await acessivel();
   await page.getByLabel('Usuário',{exact:true}).fill('profissional.ficticia');await page.getByLabel('Senha',{exact:true}).fill('senha-ficticia');await page.getByRole('button',{name:'Entrar no consultório'}).click();
   await page.getByRole('button',{name:'Atender'}).waitFor();await responsivo();await acessivel();
+  assert.equal(await page.locator('img[src="x"]').count(),0,'Nome do paciente não vira HTML');
   await page.getByRole('button',{name:'Atender'}).click();await page.getByRole('button',{name:'Copiar última evolução'}).waitFor();
   await page.getByRole('button',{name:'Copiar última evolução'}).click();
   assert.equal(await page.locator('textarea[data-campo=textoEvolucao]').inputValue(),registro.historico[0].textoEvolucao);
@@ -90,13 +107,45 @@ try{
   assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);
-  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();
-  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();await page.getByText('Sessão salva e concluída. 1 guia(s) aplicável(is).',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();
+  await page.getByText(/Não foi possível confirmar o envio/).waitFor();
+  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();
+  await page.getByText('Sessão salva e concluída. 1 guia(s) aplicável(is).',{exact:true}).waitFor();
   assert.equal(salvos[0].idempotencia,salvos[1].idempotencia);assert.equal(salvos[1].evolucao.mapa.pontos.length,1);assert.equal(salvos[1].evolucao.evaAntes,6);
-  assert.equal(await page.locator('[data-acao=finalizar]').count(),0);
+  assert.equal(salvos.at(-1).consumo,undefined);
+  assert.equal(materiaisConsultas,0,'Conclusão não consulta estoque');
+  assert.equal(await page.getByRole('button',{name:'Registrar materiais',exact:true}).count(),0,'Desativado por padrão');
   assert.equal(await page.getByRole('button',{name:'Salvar sessão',exact:true}).count(),0);
   assert.equal(salvos.at(-1).concluirAoSalvar,true);
   assert.equal(registro.agendamento.finalizado,true);
+  // Liberação explícita; somente uma ação separada abre os materiais da sessão concluída.
+  registro.materiaisHabilitados=true;
+  await page.reload();await page.getByRole('button',{name:'Ver atendimento'}).click();
+  await page.getByRole('button',{name:'Registrar materiais',exact:true}).click();
+  const modal=page.getByRole('dialog');
+  await modal.getByRole('button',{name:'Fechar',exact:true}).first().click();
+  assert.equal(materiaisEnviados.length,0,'Fechar não declara ausência de consumo');
+  await page.getByRole('button',{name:'Registrar materiais',exact:true}).click();
+  await modal.getByRole('button',{name:'Registrar materiais',exact:true}).click();
+  await page.getByText('Informe os materiais usados ou marque que não houve consumo.',{exact:true}).waitFor();
+  await page.locator('[data-quantidade]').fill('2,125');await page.locator('[data-lote]').fill('L-1');
+  await page.getByLabel('Buscar produto ou código').fill('sem resultado');
+  await modal.getByRole('button',{name:'Registrar materiais',exact:true}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();
+  await modal.getByRole('button',{name:'Registrar materiais',exact:true}).click();
+  await modal.getByRole('button',{name:'Tentar baixa novamente',exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.__injecaoClinica),undefined,'Nome de material não executa script');
+  assert.equal(await page.locator('img[src="x"]').count(),0,'Nome de material não vira HTML');
+  assert.equal(materiaisEnviados[0].idempotencia,materiaisEnviados[1].idempotencia);
+  assert.deepEqual(materiaisEnviados[1].consumo,{materiais:[{itemId:12,quantidade:2.125,lote:'L-1'}],semConsumo:false});
+  assert.equal(await page.locator('[data-quantidade]').inputValue(),'2.125');
+  assert.equal(await page.locator('[data-quantidade]').isDisabled(),true);
+  await responsivo();await acessivel();
+  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/materiais-baixa-pendente.png',fullPage:true});
+  await modal.getByRole('button',{name:'Tentar baixa novamente',exact:true}).click();
+  await page.getByText('Baixa registrada.',{exact:true}).waitFor();
+  assert.notEqual(materiaisEnviados[2].idempotencia,materiaisEnviados[1].idempotencia);
+  assert.equal(salvos.length,2,'Registro posterior não salva nem conclui o atendimento de novo');
+  await modal.getByRole('button',{name:'Fechar',exact:true}).first().click();
   await page.getByRole('tab',{name:'Prescrições e documentos'}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').click();
   await page.getByText('Página 1 de 1',{exact:true}).waitFor();assert.equal(await page.locator('canvas.pdf-pagina').count(),1);assert.equal(await page.locator('iframe').count(),0);
   // A guia não espera a enfermagem; a pendência continua visível após concluir.
@@ -110,6 +159,6 @@ try{
   assert.equal(salvos.at(-1).houveEnfermagem,null);assert.equal(salvos.at(-1).concluirAoSalvar,true);assert.equal(registro.agendamento.finalizado,true);await page.getByText(registro.pendenciaConclusao,{exact:true}).waitFor();
   modo='paciente';await alternar();await page.getByRole('button',{name:'Entrar no consultório'}).waitFor();
   assert.equal(await page.getByText(registro.paciente.nome,{exact:true}).count(),0);assert.equal(await page.locator('textarea').count(),0);assert.equal(await page.locator('canvas').count(),0);
-  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(erros,[]);
+  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(erros,[]);assert.deepEqual(rastros,[]);
   console.log('Consultório: cópia, mapa, modelo, emissão, reenvio, conclusão, privacidade, 320–1180 px, fonte 200% e WCAG passaram.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

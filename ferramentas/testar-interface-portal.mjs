@@ -13,9 +13,10 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch();const page=await browser.newPage({viewport:{width:820,height:1180},hasTouch:true});
 let modo='entrada',enviada=false,arquivada=false,submissao,contexto='sessao-1',semRede=false,sessoes=0;
-const paciente={id:1,nome:'Paciente de teste <texto>',nascimento:'1980-01-15',modelos:[{id:1,nome:'TCLE',diario:false,coberto:false}],documentos:[],termos:[{modeloId:1,nome:'TCLE',diario:false,estado:'pendente'}]};
-const documento={documentoId:1,nome:paciente.nome,nascimento:paciente.nascimento,numero:'TESTE/1',titulo:'TCLE fictício',corpo:'Texto fictício <script> não executável.',itens:[{ordem:1,descricao:'Você tem alguma alergia conhecida?',codigo:'ALERGIAS_TABLET',detalhe:'Responda Sim ou Não.'}]};
-const erros=[];page.on('pageerror',e=>erros.push(e.message));
+const ataque='<img src=x onerror="window.__injecaoPortal=1">';
+const paciente={id:1,nome:'Paciente de teste '+ataque,nascimento:'1980-01-15',modelos:[{id:1,nome:'TCLE '+ataque,diario:false,coberto:false}],documentos:[],termos:[{modeloId:1,nome:'TCLE '+ataque,diario:false,estado:'pendente'}]};
+const documento={documentoId:1,nome:paciente.nome,nascimento:paciente.nascimento,numero:'TESTE/1',titulo:'TCLE '+ataque,corpo:'Texto fictício '+ataque,itens:[{ordem:1,descricao:'Você tem alguma alergia conhecida? '+ataque,codigo:'ALERGIAS_TABLET',detalhe:'Responda Sim ou Não.'}]};
+const erros=[],rastros=[];page.on('pageerror',e=>erros.push(e.message));page.on('console',m=>{if(m.text().includes(ataque))rastros.push(m.text());});
 await page.route('**/api/**',async route=>{
   const url=new URL(route.request().url());let json={};
   if(url.pathname==='/api/sessao'){sessoes++;if(semRede){await route.abort();return;}json={csrf:'teste',modo,demo:true,contexto};}
@@ -43,6 +44,7 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}`);await page.locator('#login').waitFor();await largura();
   await page.getByLabel('Usuário',{exact:true}).fill('demo');await page.getByLabel('Senha',{exact:true}).fill('ficticia');await page.getByRole('button',{name:'Entrar com segurança'}).click();
   await page.locator('[data-paciente]').waitFor();await largura();
+  assert.equal(await page.locator('img[src="x"]').count(),0,'Nome e termo devem ser texto, sem elemento injetado');
   await page.getByLabel('Buscar paciente').fill('Paciente');await page.getByRole('button',{name:'Buscar',exact:true}).click();await page.getByRole('heading',{name:'Resultado da busca'}).waitFor();
   await alternar();assert.equal(await page.getByLabel('Buscar paciente').inputValue(),'Paciente');assert.equal(await page.locator('#recorte').innerText(),'Resultado da busca');
   await page.locator('[data-paciente]').click();await page.locator('#preparar').waitFor();await largura();
@@ -50,6 +52,8 @@ try {
   await alternar();assert.equal(await page.getByLabel('Documento conferido presencialmente').inputValue(),'Conferido');assert.equal(await page.locator('[name=modelos]').isChecked(),true);
   await page.getByRole('button',{name:'Entregar tablet ao paciente'}).click();
   await page.locator('#canvas').waitFor();await largura();
+  assert.equal(await page.evaluate(()=>window.__injecaoPortal),undefined,'Texto do documento não executa script');
+  assert.equal(await page.locator('img[src="x"]').count(),0,'Conteúdo clínico não vira HTML');
   assert.equal(await page.locator('#canvas').getAttribute('aria-disabled'),'true');
   await page.getByLabel('Não',{exact:true}).check();assert.equal(await page.locator('#canvas').getAttribute('aria-disabled'),'false');
   const canvas=page.locator('#canvas');await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox();
@@ -75,6 +79,6 @@ try {
   await page.locator('.paciente .selo.sucesso').waitFor();await page.locator('[data-paciente]').click();await page.getByRole('heading',{name:'Termos assinados',exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'Abrir via assinada'}).count(),1);await largura();
   contexto='outra-sessao';modo='entrada';await alternar();await page.locator('#login').waitFor();assert.equal(await page.locator('[name=nascimento]').count(),0,'Troca de acesso remove a ficha anterior');
-  assert.deepEqual(erros,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  assert.deepEqual(erros,[]);assert.deepEqual(rastros,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
   console.log('APROVADO: confirmação por termo, recebimento/arquivo, troca de aba preserva busca/campos/rubrica/rolagem, rede interrompida, troca de acesso, rotação e fonte 200%. Contrato simulado.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

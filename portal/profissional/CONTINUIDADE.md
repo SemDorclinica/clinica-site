@@ -43,3 +43,16 @@ a produção durante a implementação. O PDF é gerado pelo backend atualizado.
 teclado, salvar/reabrir/atualizar, negrito/itálico e linhas em branco. A imagem de
 referência visual é `artifacts/modelos-portal-integrado.png`, capturada no portal
 completo, com dados fictícios e o tema carregado.
+
+
+## Estoque clínico — adoção gradual (22/09/2026)
+
+PR [clinica-site #20](https://github.com/lucaszaous-creator/clinica-site/pull/20), branch `codex/materiais-procedimentos`, com API da [Clinica #200](https://github.com/lucaszaous-creator/Clinica/pull/200).
+
+**Salvar sessão** segue direto para `/salvar`, sem consultar estoque, perguntar por consumo ou declarar automaticamente ausência de materiais. O servidor expõe `materiaisHabilitados` somente para atendimento concluído abrangido pela ativação e quando a gerência libera o consultório. Sem essa capacidade, nenhum botão é exibido.
+
+O botão opcional **Registrar materiais** abre GET `/api/clinico/atendimentos/{id}/materiais`. O POST no mesmo caminho envia `{idempotencia, consumo}`. Saldo insuficiente pode resultar em relato registrado com baixa pendente: o diálogo recarrega as quantidades persistidas, mostra o motivo e permite **Tentar baixa novamente**. Uma tentativa nova após regularizar o saldo usa nova chave; reenvio após resposta perdida conserva chave e conteúdo. Quantidades e lotes permanecem ao filtrar. Fechar sem registrar não declara ausência de consumo.
+
+A validação de interface cobre conclusão com recurso desativado, liberação posterior, abandono, reenvio, recarga de pendência, baixa sem repetir conclusão, 320–1180 px, fonte 200% e WCAG. Captura do portal com tema real em `artifacts/materiais-baixa-pendente.png` (dados fictícios). `npm ci`, preparação de marca/PDF, testes de posto/modelos e empacotamento continuam aplicáveis.
+
+Pendente na PR completa: registro complementar pela enfermagem, correção/estorno auditado e homologação integrada contra API isolada. Publicar em conjunto com a API correspondente. Não houve merge nem publicação nesta revisão. Continuidade detalhada: `docs/estoque-clinico-contas-em-andamento.md` no repositório Clinica.
