@@ -188,7 +188,33 @@ async function abrirPdf(tipo,id,url=null){
   }catch(e){if(pdfAberto===tarefa)throw new Error('Não foi possível visualizar esta via. Feche e tente novamente.');}
 }
 function assinar(tipo,id){
-  abrirDialogo('Assinar com SafeID',`<p>Confira o PDF antes de autorizar. O SafeID solicitará a confirmação com o certificado do profissional conectado.</p><p class="alergias"><strong>Alergias no cadastro:</strong> ${estado.registro.alertas.alergias.length?estado.registro.alertas.alergias.map(esc).join(" · "):"Nenhuma cadastrada. Confira com o paciente."}</p><label class="check"><input id="confirmar-prescricao" type="checkbox">${tipo==='execucao'?'Revisei a execução registrada e confirmo minha assinatura.':'Revisei o conteúdo e as alergias registradas e confirmo esta prescrição.'}</label>`,'<button class="secundario" data-fechar>Voltar</button><button id="autorizar-safeid">Autorizar no SafeID</button>');
+  abrirDialogo('Assinar com SafeID',`<p>Confira o PDF antes de autorizar. O SafeID solicitará a confirmação com o certificado do profissional conectado.</p><p class="alergias"><strong>Alergias no cadastro:</strong> ${estado.registro.alertas.alergias.length?estado.registro.alertas.alergias.map(esc).join(" · "):"Nenhuma cadastrada. Confira com o paciente."}</p>${tipo==='documento'?'<div id="endereco-assinatura"><p>Conferindo os dados da receita…</p></div>':''}<label class="check"><input id="confirmar-prescricao" type="checkbox">${tipo==='execucao'?'Revisei a execução registrada e confirmo minha assinatura.':'Revisei o conteúdo e as alergias registradas e confirmo esta prescrição.'}</label>`,'<button class="secundario" data-fechar>Voltar</button><button id="autorizar-safeid">Autorizar no SafeID</button>');
+  const autorizar=document.querySelector('#autorizar-safeid');
+  if(tipo==='documento'){
+    const area=document.querySelector('#endereco-assinatura');
+    const caminho=`/clinico/atendimentos/${estado.registro.agendamento.id}/documento/${id}/safeid/endereco`;
+    autorizar.disabled=true;
+    api(caminho).then(r=>{
+      if(!area.isConnected)return;
+      if(!r.precisaEndereco){area.replaceChildren();autorizar.disabled=false;return;}
+      area.innerHTML='<p class="atencao" role="status">Falta o endereço residencial do paciente para assinar esta receita. Você pode completá-lo aqui.</p><label class="campo"><span>Endereço residencial do paciente</span><input id="endereco-prescricao" maxlength="300" autocomplete="off" aria-describedby="endereco-ajuda" placeholder="Rua, número, complemento, bairro, cidade e UF"></label><p id="endereco-ajuda" class="suave">Confirme o endereço com o paciente. Ele será salvo no cadastro e incluído na receita.</p><button id="salvar-endereco-prescricao" class="secundario">Salvar endereço no cadastro</button>';
+      document.querySelector('#salvar-endereco-prescricao').onclick=()=>executar(async()=>{
+        const endereco=area.querySelector('input').value.trim();
+        if(endereco.length<5)throw new Error('Informe o endereço residencial completo do paciente.');
+        await api(caminho,{endereco});
+        if(!area.isConnected)return;
+        area.innerHTML='<p role="status">Endereço salvo no cadastro. Confira o PDF atualizado antes de autorizar a assinatura.</p><button id="conferir-pdf-endereco" class="secundario">Conferir PDF atualizado</button>';
+        document.querySelector('#confirmar-prescricao').checked=false;
+        autorizar.disabled=false;
+        document.querySelector('#conferir-pdf-endereco').onclick=()=>executar(async()=>{
+          await abrirPdf(tipo,id);
+          if(!dialog.open||!dialog.querySelector('#pdf-paginas'))return;
+          const voltar=document.createElement('button');voltar.textContent='Voltar à assinatura';
+          voltar.onclick=()=>assinar(tipo,id);dialog.querySelector('.dialogo-acoes').append(voltar);
+        });
+      });
+    }).catch(e=>{if(area.isConnected)avisar(e.message);});
+  }
   document.querySelector('#autorizar-safeid').onclick=()=>executar(async()=>{if(!document.querySelector('#confirmar-prescricao').checked)throw new Error('Confirme a revisão antes de continuar.');if(estado.alterado)throw new Error('Salve a evolução antes de sair para o SafeID.');const r=await api(`/clinico/atendimentos/${estado.registro.agendamento.id}/${tipo}/${id}/safeid`,{confirmouAlergia:true});const url=new URL(r.url);if(url.protocol!=='https:'||!['pscsafeweb.safewebpss.com.br','pscsafeweb-homologacao.safewebpss.com.br'].includes(url.hostname))throw new Error('Endereço de autorização indisponível.');location.assign(url.href);});
 }
 async function retomarAssinatura(id){

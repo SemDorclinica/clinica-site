@@ -26,6 +26,7 @@ jobs:
       - run: node ferramentas/testar-materiais-procedimento.mjs
       - run: node --check portal/profissional/clinico.js
       - run: node ferramentas/testar-interface-clinico.mjs
+      - run: node ferramentas/testar-portal-safeid-endereco.mjs
       - run: node --check portal/profissional/posto.js
       - run: node --check portal/profissional/confirmacoes.js
       - run: node --check portal/profissional/ficha-edicao.js
