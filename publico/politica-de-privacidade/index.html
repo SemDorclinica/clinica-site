@@ -8,9 +8,39 @@
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
+  gtag('set', 'allow_ad_personalization_signals', false);
   gtag('js', new Date());
 
   gtag('config', 'G-J1MTJLNVRS');
+  gtag('config', 'AW-18453315168', {'send_page_view': false});
+
+  document.addEventListener('click', function(event) {
+    var link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 ||
+        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    var href = link.getAttribute('href');
+    var whatsapp = href.startsWith('https://wa.me/');
+    var telefone = href.startsWith('tel:');
+    if (!whatsapp && !telefone) return;
+
+    // Só o ID da ação é passado explicitamente; sem número ou texto da mensagem.
+    var destino = whatsapp ? 'AW-18453315168/I92jCKvcwIIdEOD8nN9E' : 'AW-18453315168/DjQDCMjkwIIdEOD8nN9E';
+    if (whatsapp && !link.target) {
+      event.preventDefault();
+      var abriu = false;
+      var continuar = function() {
+        if (abriu) return;
+        abriu = true;
+        window.location.href = link.href;
+      };
+      setTimeout(continuar, 800);
+      gtag('event', 'conversion', {'send_to': destino, 'event_callback': continuar,
+                                   'event_timeout': 800});
+    } else {
+      // O discador precisa continuar sob o gesto direto do usuário.
+      gtag('event', 'conversion', {'send_to': destino});
+    }
+  });
 </script>
 
 <title>Política de Privacidade | Clínica SemDor Macaé</title>
@@ -193,7 +223,7 @@
 <p class="chapeu">Transparência</p>
 <h1>Política de Privacidade</h1>
 <p class="lede">Você pode conversar com a clínica sobre o uso dos seus dados e pedir informações sobre o seu atendimento.</p>
-<p>Última atualização deste texto: 16 de setembro de 2026.</p>
+<p>Última atualização deste texto: 23 de setembro de 2026.</p>
 </div></section><div class="layout-leitura faixa"><aside class="lateral-leitura"><nav class="indice-pagina" aria-label="Nesta página"><p>Nesta página</p><ul><li><a href="#quem-responde-pelos-seus-dados">Quem responde pelos seus dados</a></li><li><a href="#ao-visitar-este-site">Ao visitar este site</a></li><li><a href="#ao-entrar-em-contato">Ao entrar em contato</a></li><li><a href="#dados-do-atendimento">Dados do atendimento</a></li><li><a href="#armazenamento-e-conservacao">Armazenamento e conservação</a></li><li><a href="#como-exercer-seus-direitos">Como exercer seus direitos</a></li><li><a href="#duvidas-e-atualizacoes">Dúvidas e atualizações</a></li></ul></nav><a class="botao botao-principal" href="/atendimento/">Agendar consulta</a></aside><div class="texto-pagina">
 <section class="calma"><div class="faixa">
 <h2 id="quem-responde-pelos-seus-dados">Quem responde pelos seus dados</h2>
@@ -201,8 +231,8 @@
 <p><strong>Responsável pelo contato de privacidade:</strong> Dr. Gustavo Lacerda.</p>
 <p>Escreva para <a href="mailto:contato@clinicasemdor.com.br">contato@clinicasemdor.com.br</a> ou procure a recepção em R. Dr. Luiz Bellegard, 407 · Sala 702 · Imbetiba · Macaé/RJ. No assunto do e-mail, informe “Privacidade”.</p>
 <h2 class="adiante" id="ao-visitar-este-site">Ao visitar este site</h2>
-<p>O site apresenta informações sobre a clínica e utiliza o Google Analytics para medir visitas e entender como suas páginas são utilizadas. A ferramenta pode utilizar cookies e processar informações de navegação e do dispositivo, conforme as configurações do navegador e do serviço. As fontes e imagens são servidas pelo próprio site.</p>
-<p>A medição está nas páginas institucionais. O portal de assinatura de termos tem funcionamento separado e não recebe essa tag de análise. O código de medição não inclui dados do prontuário ou dos termos assinados.</p>
+<p>O site apresenta informações sobre a clínica e utiliza o Google Analytics para medir visitas e entender como suas páginas são utilizadas. Também utiliza a tag do Google Ads para medir cliques nos links de WhatsApp e telefone e avaliar os anúncios. Essas ferramentas podem utilizar cookies e processar informações de navegação e do dispositivo, conforme as configurações do navegador e do serviço. Os cliques medidos não confirmam que uma mensagem foi enviada, que uma ligação foi atendida ou que uma consulta foi marcada. As fontes e imagens são servidas pelo próprio site.</p>
+<p>A medição está nas páginas institucionais. O portal de assinatura de termos tem funcionamento separado e não recebe essas tags. O código de medição não inclui dados do prontuário, dos termos assinados ou o conteúdo de mensagens à recepção. A personalização de anúncios pela tag está desativada.</p>
 <p>A entrega das páginas utiliza serviços de hospedagem e proteção de tráfego, incluindo a Cloudflare. Esses serviços podem processar informações técnicas da conexão, como endereço IP, para entregar o conteúdo e proteger a operação. A ausência de formulários não significa ausência de tratamento de dados técnicos.</p>
 <p>O servidor que entrega estas páginas não mantém um histórico individual de navegação. Registros de falhas podem ser usados para corrigir problemas e proteger o serviço. Os provedores de hospedagem e proteção também podem manter registros técnicos conforme suas políticas.</p>
 <h2 class="adiante" id="ao-entrar-em-contato">Ao entrar em contato</h2>
