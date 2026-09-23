@@ -16,12 +16,14 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch();const context=await browser.newContext({viewport:{width:820,height:1180},hasTouch:true});const page=await context.newPage();
+await page.clock.install();
 let modo='entrada',contexto='sessao-ficticia',perderResposta=true,sessaoConsultas=0,salvos=[],documentoEnviado;
+let bloquearRevalidacao=false,liberarRevalidacao;
 let materiaisConsultas=0,materiaisEnviados=[],perderMateriais=true,registroMaterial=null;
 const erros=[],rastros=[];page.on('pageerror',e=>erros.push(e.message));page.on('console',m=>{if(m.text().includes(ataque))rastros.push(m.text());});
 await page.route('**/api/**',async route=>{
   const req=route.request(),url=new URL(req.url());let json={};const body=req.method()==='POST'?req.postDataJSON():null;
-  if(url.pathname==='/api/sessao'){sessaoConsultas++;json={csrf:'ficticio',modo,contexto,demo:true,atendimento:modo==='equipe',coleta:true};}
+  if(url.pathname==='/api/sessao'){sessaoConsultas++;if(bloquearRevalidacao)await new Promise(resolve=>liberarRevalidacao=resolve);json={csrf:'ficticio',modo,contexto,demo:true,atendimento:modo==='equipe',coleta:true};}
   else if(url.pathname==='/api/entrar')modo='equipe';
   else if(url.pathname==='/api/clinico/acesso')json={nome:'Profissional fictícia'};
   else if(url.pathname==='/api/clinico/safeid')json={habilitado:false};
@@ -81,6 +83,16 @@ try{
   await page.getByRole('button',{name:'Copiar última evolução'}).click();
   assert.equal(await page.locator('textarea[data-campo=textoEvolucao]').inputValue(),registro.historico[0].textoEvolucao);
   await page.getByLabel('EVA antes, de zero a dez').fill('6');
+  await page.getByLabel('EVA antes, de zero a dez').press('ArrowRight');
+  assert.equal(await page.getByLabel('EVA antes, de zero a dez').evaluate(el=>document.activeElement===el),true);
+  bloquearRevalidacao=true;const consultasAntes=sessaoConsultas;
+  await page.clock.fastForward(60000);
+  for(let i=0;i<30&&sessaoConsultas===consultasAntes;i++)await new Promise(r=>setTimeout(r,100));
+  assert.ok(sessaoConsultas>consultasAntes,'Checagem periódica executada durante edição');
+  assert.equal(await page.locator('#protecao').isVisible(),false,'Checagem periódica não cobre o formulário em edição');
+  assert.equal(await page.getByLabel('EVA antes, de zero a dez').evaluate(el=>document.activeElement===el),true,'Checagem periódica mantém o foco no campo');
+  liberarRevalidacao();bloquearRevalidacao=false;
+  await page.waitForFunction(()=>!document.body.classList.contains('protegido'));
   await alternar();assert.equal(await page.getByLabel('EVA antes, de zero a dez').inputValue(),'6');
   await page.getByRole('tab',{name:'Mapa corporal',exact:true}).click();await page.getByText('Adicionar ponto pelo teclado',{exact:true}).click();
   await page.getByLabel('Ponto (opcional)',{exact:true}).fill('IG4');await page.getByRole('button',{name:'Adicionar ponto',exact:true}).click();
