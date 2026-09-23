@@ -26,7 +26,7 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/entrar')modo='equipe';
   else if(p==='/api/sair')modo='entrada';
   else if(p==='/api/clinico/acesso')json={nome:'Profissional fictício',atender:!enfermagem,prescrever:!enfermagem,enfermagem,sessoesEnfermagem:enfermagem,modalidades:[{codigo:0,nome:'Acupuntura'}]};
-  else if(p==='/api/posto/enfermagem/sessoes/buscar'){assert.equal(u.search,'');if(body.paciente){assert.equal(body.paciente,'Paciente');assert.equal(body.situacao,'Pendentes');}json={itens:[{id:101,pacienteId:1,paciente:ficha.paciente.nome,dataHora:'2026-09-16T10:00:00',medico:'Médico fictício',modalidadeTexto:'BSV + acupuntura',situacao:'Evolução pendente',atendimento:'Concluído — permite registro tardio',registrada:false,concluida:true}],mais:false};}
+  else if(p==='/api/posto/enfermagem/sessoes/buscar'){assert.equal(u.search,'');if(body.paciente){assert.equal(body.paciente,'Paciente');assert.equal(body.situacao,'Pendentes');}json={itens:[{id:101,pacienteId:1,paciente:ficha.paciente.nome,dataHora:'2026-09-16T10:00:00',medico:'Médico fictício',modalidadeTexto:'BSV + acupuntura',situacao:'Evolução pendente',atendimento:'Concluído — permite registro tardio',registrada:ficha.enfermagem.some(e=>e.faseAtendimento==='Chegada')&&ficha.enfermagem.some(e=>e.faseAtendimento==='AposAplicacao'),chegadaRegistrada:ficha.enfermagem.some(e=>e.faseAtendimento==='Chegada'),concluida:true}],mais:false};json.itens[0].situacao=json.itens[0].registrada?'Chegada e após aplicação registrados':json.itens[0].chegadaRegistrada?'Chegada registrada · após aplicação pendente':'Chegada e após aplicação pendentes';}
   else if(p==='/api/clinico/safeid')json={habilitado:false};
   else if(p==='/api/posto/modelos-documento'&&req.method()==='GET')json=[...(gravacoes.some(g=>g.nome==='Modelo de teste')?[{id:99,nome:'Modelo de teste',tipo:'Receita',corpo:'Receituário fictício\nTexto livre completo',itens:[],versao:'v1'}]:[]),{id:1,nome:'Modelo fictício',tipo:'Receita',corpo:'Texto de modelo fictício',itens:[]}];
   else if(p==='/api/posto/modelos-evolucao'&&req.method()==='GET')json=modelosEvolucao;
@@ -228,8 +228,11 @@ try{
   await page.locator('#mensagem').evaluate(el=>el.hidden=true);
   await capturarEnfermagem('enfermagem-observacoes-tablet.png');
   await page.getByRole('button',{name:'Salvar chegada'}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();assert.equal(await page.getByLabel('Descrição',{exact:true}).nth(0).inputValue(),'Intercorrência fictícia para teste');
-  await page.getByRole('button',{name:'Salvar chegada'}).click();await page.getByText('Observação fictícia para teste',{exact:true}).waitFor();await page.getByText('Intercorrência fictícia para teste',{exact:true}).waitFor();await validar();
-  await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
+  await page.getByRole('button',{name:'Salvar chegada'}).click();await page.getByRole('heading',{name:'Agenda da enfermagem',exact:true}).waitFor();
+  assert.equal(await page.getByLabel('Situação',{exact:true}).inputValue(),'Hoje');
+  await page.getByText('Chegada registrada · após aplicação pendente · Concluído — permite registro tardio',{exact:true}).waitFor();await validar();
+  assert.equal(ficha.enfermagem.filter(e=>e.agendamentoId===101).length,3);
+  await page.getByRole('button',{name:'Registrar após aplicação',exact:true}).click();
   await page.getByLabel('Data da observação',{exact:true}).fill('2026-09-16');
   await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
@@ -241,7 +244,9 @@ try{
   await page.locator('#mensagem').evaluate(el=>el.hidden=true);
   await capturarEnfermagem('enfermagem-apos-aplicacao-tablet.png');
   await page.getByRole('button',{name:'Salvar após aplicação'}).click();
-  await page.getByText('Paciente fictício após aplicação, em teste.',{exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Agenda da enfermagem',exact:true}).waitFor();
+  await page.getByText('Chegada e após aplicação registrados · Concluído — permite registro tardio',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Ver registros',exact:true}).click();await page.getByText('Paciente fictício após aplicação, em teste.',{exact:true}).waitFor();
   assert.equal(ficha.enfermagem.filter(e=>e.agendamentoId===101&&e.faseAtendimento).length,2);
   // Exercita o vínculo de um registro legado avulso.
   ficha.enfermagem[0].agendamentoId=null;

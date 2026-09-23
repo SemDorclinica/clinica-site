@@ -24,6 +24,6 @@ export function reservarTelaEnfermagem({paciente,api,form,onChange}){
   const timer=setInterval(()=>{if(form.isConnected)void renovar();else encerrar();},25000);
   const observer=new MutationObserver(()=>{if(!form.isConnected)encerrar();});
   observer.observe(form.parentElement.parentElement.parentElement,{childList:true,subtree:true});
-  function encerrar(){if(encerrada)return;encerrada=true;clearInterval(timer);observer.disconnect();void fila.finally(()=>liberar(agendamento));}
+  function encerrar(){if(encerrada)return fila;encerrada=true;clearInterval(timer);observer.disconnect();fila=fila.then(()=>liberar(agendamento),()=>liberar(agendamento));return fila;}
   return {editorId,renovar,encerrar,async conferir(){await renovar();if(!ativa)throw new Error(mensagem);}};
 }

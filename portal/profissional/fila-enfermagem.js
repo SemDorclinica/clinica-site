@@ -21,5 +21,6 @@ export function criarFilaEnfermagem({estado,api,esc,dia,hora,montar,executar,nav
     document.querySelector('#en-proxima').onclick=()=>executar(()=>abrir(pagina+1));
     document.querySelectorAll('[data-sessao-enfermagem]').forEach(b=>b.onclick=()=>executar(()=>abrirSessao(r.itens.find(s=>s.id===Number(b.dataset.sessaoEnfermagem)))));
   }
-  return {abrir};
+  // Após gravar, limpa filtros de paciente/médico para mostrar todos os pacientes do dia.
+  return {abrir,abrirHoje(){filtros={situacao:'Hoje'};return abrir(0);}};
 }

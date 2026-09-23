@@ -1,7 +1,7 @@
 // Evolução e complementos são gravados juntos na sessão original.
 // Modelos guardam somente texto reutilizável, nunca dados do paciente.
 import {reservarTelaEnfermagem} from './reserva-enfermagem.js';
-export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessaoEscolhida,hoje,campo,area,val,fluxo,api,esc,montar,executar,recibo,limparRecibo,toast,ficha,estado,sairDaTela,confirmar}){
+export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessaoEscolhida,hoje,campo,area,val,fluxo,api,esc,montar,executar,recibo,limparRecibo,toast,ficha,estado,sairDaTela,confirmar,voltarAgendaEnfermagem}){
   let modelos=[],selecionado=null,sequencia=0,careDirty=false,fase='Chegada',apiPronta=false,apiErro='',edicaoPronta=false,reserva;
   const normalizar=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
   const agora=()=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
@@ -99,7 +99,11 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     for(const bloco of document.querySelectorAll('[data-en-complemento]')){const h=bloco.querySelector('[type="time"]').value,t=bloco.querySelector('textarea').value.trim();if(!h||!t)throw new Error('Preencha horário e descrição de cada complemento.');observacoes.push({hora:h+':00',texto:t,intercorrencia:bloco.dataset.enComplemento==='intercorrencia',sinais:null,alergiaObservada:null,negaAlergia:false});}
     const body={data:val('en-data'),agendamentoId:fluxo.vinculo(),observacoes,editorId:reserva.editorId},chave='observacoes-enfermagem-'+paciente+'-'+fase;
     await api(`/posto/pacientes/${paciente}/enfermagem/observacoes`,recibo(chave,body));limparRecibo(chave);careDirty=false;sincronizar();
-    await ficha(paciente,0,'enfermagem');toast('Evolução vinculada à sessão no prontuário do sistema Clínica.');
+    await reserva.encerrar();
+    const mensagem=fase==='Chegada'?'Chegada salva. Confira na agenda a evolução de saída / após aplicação pendente.':'Evolução de saída / após aplicação salva. Confira a situação na agenda.';
+    // Um erro ao reler a agenda não deve parecer falha na gravação já confirmada.
+    document.querySelector('#en-salvar').disabled=true;
+    try{await voltarAgendaEnfermagem();toast(mensagem);}catch{erro(mensagem+' Não foi possível atualizar a agenda. Use Agenda da enfermagem para tentar novamente.');}
   });};
   await fluxo.carregarSessoes(paciente,'en-data');
   if(sessaoEscolhida)document.querySelector('#en-sessao').value=String(sessaoEscolhida.id);
