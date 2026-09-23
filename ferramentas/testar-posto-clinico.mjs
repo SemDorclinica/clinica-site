@@ -11,7 +11,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(),context=await browser.newContext({viewport:{width:820,height:1180},hasTouch:true}),page=await context.newPage();
-let enfermagem=false,modo='entrada',perder=true;const erros=[],emissoes=[],checagens=[];
+let enfermagem=false,modo='entrada',perder=true,bloquearEdicao=false;const erros=[],emissoes=[],checagens=[];
 const enviosEnfermagem=[];
 const modelosEnfermagem=[{id:5,nome:'Passagem fictícia',texto:'Texto base fictício',versao:'v1'}];
 const modelosEvolucao=[];
@@ -32,6 +32,10 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/posto/modelos-evolucao'&&req.method()==='GET')json=modelosEvolucao;
   else if(p==='/api/posto/modelos-evolucao'){assert.ok(body.idempotencia);assert.equal(body.textoEvolucao,'Evolução clínica fictícia');modelosEvolucao.push({...body,id:3,versao:'v1'});json=modelosEvolucao[0];}
   else if(p==='/api/posto/modelos-documento'){gravacoes.push(body);assert.equal(body.tipo,0);assert.equal(body.nome,'Modelo de teste');json={id:99};}
+  else if(p==='/api/posto/pacientes/1/enfermagem/edicao'){
+    if(bloquearEdicao&&!body.liberar){await route.fulfill({status:409,json:{erro:'Esta sessão está aberta para edição de enfermagem por Enfermeira B fictícia. Seu texto permanece nesta tela.'}});return;}
+    assert.ok(body.editorId);json={liberada:!!body.liberar,expiraEm:Date.now()+120000};
+  }
   else if(p==='/api/posto/modelos-enfermagem'&&req.method()==='GET')json=modelosEnfermagem;
   else if(p==='/api/posto/modelos-enfermagem'){
     assert.ok(body.idempotencia);assert.ok(body.nome);assert.ok(body.texto);
@@ -179,12 +183,20 @@ try{
   await page.locator('#nav-pacientes').click();await page.getByLabel('Nome ou documento do paciente').fill('Paciente');await page.getByRole('button',{name:'Buscar paciente'}).click();
   await page.getByRole('button',{name:'Abrir ficha'}).click();await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();
   await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
+  await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
   await page.waitForFunction(()=>!document.querySelector('#en-salvar')?.disabled);
   await page.getByLabel('Buscar modelo',{exact:true}).fill('passa');
   await page.getByRole('option',{name:'Passagem fictícia'}).click();
   await page.getByRole('button',{name:'Aplicar modelo'}).click();
   assert.equal(await page.locator('#en-texto').inputValue(),'Texto base revisado');
   await page.locator('#en-texto').fill('Observação fictícia para teste');
+  bloquearEdicao=true;
+  await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
+  await page.getByText(/Esta sessão está aberta para edição de enfermagem por Enfermeira B/).waitFor();
+  assert.equal(await page.locator('#en-texto').inputValue(),'Observação fictícia para teste');
+  assert.equal(await page.locator('#en-salvar').isDisabled(),true);
+  bloquearEdicao=false;await page.getByRole('button',{name:'Retomar edição',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('#en-salvar')?.disabled);
   await page.getByLabel('PA (mmHg)').fill('120/80');
   await page.getByLabel('FC (bpm)').fill('72');await page.getByLabel('FR (irpm)').fill('18');
   await page.getByLabel('SpO₂ (%)').fill('98');
