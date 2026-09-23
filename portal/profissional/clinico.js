@@ -12,7 +12,7 @@ const nomes={AcupunturaSimples:'Acupuntura',AcupunturaComEletro:'Acupuntura e el
 const campos=[['queixaPrincipal','Queixa principal'],['historiaDoencaAtual','História da doença atual'],['exameFisico','Exame físico'],['hipoteseDiagnostica','Hipótese diagnóstica'],['conduta','Conduta'],['orientacoes','Orientações'],['planoTerapeutico','Plano terapêutico']];
 const tecnicas=['Agulha','Eletroacupuntura','Moxa','Ventosa','Auriculoterapia','Laser','Outra'];
 let estado={sessao:null,csrf:null,data:hoje(),pagina:'entrada',registro:null,rascunho:null,aba:'evolucao',alterado:false,ocupado:false,safeid:false};
-let geracao=0,ocultarTimer,inatividade,ultimaInteracao=Date.now(),pdfAberto=null;const envios=new Map();
+let geracao=0,ocultarTimer,inatividade,ultimaInteracao=Date.now(),pdfAberto=null,revisaoAcesso=0;const envios=new Map();
 const canal='BroadcastChannel'in window?new BroadcastChannel('clinica-tablet-bloqueio'):null;
 const erroHTML='<p id="erro" class="erro" role="alert"></p>';
 function avisar(t){const e=dialog.open?dialog.querySelector('#erro-dialogo'):document.querySelector('#erro');if(e)e.textContent=t;}
@@ -228,14 +228,36 @@ document.querySelector('#nav-infusoes').onclick=()=>sairDaTela(()=>posto.fila())
 document.querySelector('#meu-dia').onclick=()=>sairDaTela(estado.permissoes?.sessoesEnfermagem?()=>posto.sessoesEnfermagem():agenda);
 document.querySelector('#sair').onclick=()=>sairDaTela(async()=>{await api('/sair',{});canal?.postMessage('revalidar');limpar();entrada();});
 document.querySelector('#portal-termos').onclick=e=>{if(estado.alterado){e.preventDefault();sairDaTela(async()=>location.assign('/'));}};
-async function revalidar(){if(estado.pagina==='entrada'){desproteger();return;}proteger();try{const s=await api('/sessao');if(s.contexto!==estado.sessao?.contexto||s.modo!=='equipe'||!s.atendimento){limpar();estado.sessao=s;estado.csrf=s.csrf;entrada();}else{estado.csrf=s.csrf;estado.permissoes=await api('/clinico/acesso');posto.nav();}desproteger();}catch(e){proteger(e.message);}}
+async function revalidar(exibirProtecao=true){
+  if(estado.pagina==='entrada'){desproteger();return;}
+  const revisao=++revisaoAcesso;
+  // A consulta periódica não deve cobrir um formulário que está sendo preenchido.
+  // Na volta de outra aba, a proteção continua até confirmar o acesso no servidor.
+  if(exibirProtecao)proteger();
+  try{
+    const s=await api('/sessao');
+    if(revisao!==revisaoAcesso||document.hidden)return;
+    if(s.contexto!==estado.sessao?.contexto||s.modo!=='equipe'||!s.atendimento){
+      limpar();estado.sessao=s;estado.csrf=s.csrf;entrada();
+    }else{
+      const permissoes=await api('/clinico/acesso');
+      if(revisao!==revisaoAcesso||document.hidden)return;
+      estado.csrf=s.csrf;estado.permissoes=permissoes;posto.nav();
+    }
+    desproteger();
+  }catch(e){
+    if(revisao!==revisaoAcesso||document.hidden)return;
+    if(estado.pagina==='entrada'){desproteger();avisar(e.message);}
+    else proteger(e.message);
+  }
+}
 function atividade(){ultimaInteracao=Date.now();clearTimeout(inatividade);if(estado.pagina!=='entrada')inatividade=setTimeout(()=>{limpar();entrada();proteger('Por segurança, entre novamente após o período sem atividade.');},900000);}
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,atividade,{passive:true}));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){proteger();}else revalidar();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){revisaoAcesso++;proteger();}else revalidar();});
 window.addEventListener('pageshow',e=>{if(e.persisted)revalidar();});
 canal?.addEventListener('message',()=>revalidar());
 document.querySelector('#retomar').onclick=()=>revalidar();
 window.addEventListener('beforeunload',e=>{if(estado.alterado){e.preventDefault();e.returnValue='';}});
 // Renova apenas enquanto o profissional está usando a tela visível.
-setInterval(()=>{if(!document.hidden&&estado.pagina!=='entrada'&&Date.now()-ultimaInteracao<65000)revalidar();},60000);
+setInterval(()=>{if(!document.hidden&&estado.pagina!=='entrada'&&Date.now()-ultimaInteracao<65000)revalidar(false);},60000);
 iniciar().catch(e=>{entrada();avisar(e.message);});

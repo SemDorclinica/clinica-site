@@ -156,6 +156,8 @@ try{
   await page.locator('#nav-infusoes').click();await page.getByRole('button',{name:'Abrir infusão'}).click();await page.getByRole('button',{name:'Prescrição com as duas assinaturas',exact:true}).waitFor();await page.getByText('A folha de checagens não tem assinatura eletrônica arquivada.',{exact:false}).waitFor();assert.equal(await page.getByRole('button',{name:'Assinar execução com SafeID'}).count(),0);await validar();
   await page.getByRole('button',{name:'Ficha completa'}).click();await page.getByRole('heading',{name:ficha.paciente.nome,exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Atender agora',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Emitir documento',exact:true}).count(),0);
   await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
+  await page.evaluate(()=>scrollTo(0,0));
+  assert.ok(await page.locator('.enfermagem-editor .rodape-editor').evaluate(el=>el.getBoundingClientRect().top>=innerHeight),'Salvar enfermagem fica após o formulário, sem cobrir campos no tablet');
   assert.equal(await page.locator('[data-en-complemento]').count(),0);
   assert.equal(await page.locator('#en-fase-chegada').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#en-temperatura').count(),0);assert.equal(await page.locator('#en-dor').count(),0);
@@ -203,8 +205,12 @@ try{
   for(const width of [320,820,1180]){
     await page.setViewportSize({width,height:900});
     await page.evaluate(()=>scrollTo(0,0));
-    const botao=await page.getByRole('button',{name:'Salvar chegada'}).boundingBox();
-    assert.ok(botao.y>=0&&botao.y+botao.height<=900,'Salvar permanece visível em '+width);
+    const salvar=page.getByRole('button',{name:'Salvar chegada'});
+    const antes=await salvar.boundingBox();
+    assert.ok(antes.y>=900,'Salvar não cobre os campos durante o preenchimento em '+width);
+    await salvar.scrollIntoViewIfNeeded();
+    const depois=await salvar.boundingBox();
+    assert.ok(depois.y>=0&&depois.y+depois.height<=900,'Salvar alcançável ao final do formulário em '+width);
   }
   await page.setViewportSize({width:820,height:1180});
   await page.locator('#mensagem').evaluate(el=>el.hidden=true);
