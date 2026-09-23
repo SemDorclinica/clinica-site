@@ -6,6 +6,8 @@ import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 const registro=JSON.parse(await readFile('ferramentas/fixtures/atendimento-clinico.json','utf8'));
+const ataque='<img src=x onerror="window.__injecaoClinica=1">';
+registro.paciente.nome+=' '+ataque;
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');let arquivo=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname;
   if(!/^\/(profissional\/|marca\/)[a-zA-Z0-9/._-]+$/.test(arquivo)){res.writeHead(404).end();return;}
@@ -16,7 +18,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch();const context=await browser.newContext({viewport:{width:820,height:1180},hasTouch:true});const page=await context.newPage();
 let modo='entrada',contexto='sessao-ficticia',perderResposta=true,sessaoConsultas=0,salvos=[],documentoEnviado;
 let materiaisConsultas=0,materiaisEnviados=[],perderMateriais=true,registroMaterial=null;
-const erros=[];page.on('pageerror',e=>erros.push(e.message));
+const erros=[],rastros=[];page.on('pageerror',e=>erros.push(e.message));page.on('console',m=>{if(m.text().includes(ataque))rastros.push(m.text());});
 await page.route('**/api/**',async route=>{
   const req=route.request(),url=new URL(req.url());let json={};const body=req.method()==='POST'?req.postDataJSON():null;
   if(url.pathname==='/api/sessao'){sessaoConsultas++;json={csrf:'ficticio',modo,contexto,demo:true,atendimento:modo==='equipe',coleta:true};}
@@ -36,7 +38,7 @@ await page.route('**/api/**',async route=>{
       materiaisConsultas++;
       json={conferido:registroMaterial?.baixado||false,registrado:Boolean(registroMaterial),semConsumo:false,
         pendencia:registroMaterial&&!registroMaterial.baixado?'Saldo insuficiente. Confira o inventário.':null,
-        itens:[{itemId:12,nome:'Material fictício',codigoInterno:'MAT-12',unidade:'un',saldo:0,exigirLote:true,quantidadeUtilizada:registroMaterial?.materiais[0]?.quantidade,lote:registroMaterial?.materiais[0]?.lote}]};
+        itens:[{itemId:12,nome:'Material fictício '+ataque,codigoInterno:'MAT-12',unidade:'un',saldo:0,exigirLote:true,quantidadeUtilizada:registroMaterial?.materiais[0]?.quantidade,lote:registroMaterial?.materiais[0]?.lote}]};
     }
   }
   else if(url.pathname.endsWith('/salvar')){
@@ -74,6 +76,7 @@ try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);await page.locator('#login').waitFor();await responsivo();await acessivel();
   await page.getByLabel('Usuário',{exact:true}).fill('profissional.ficticia');await page.getByLabel('Senha',{exact:true}).fill('senha-ficticia');await page.getByRole('button',{name:'Entrar no consultório'}).click();
   await page.getByRole('button',{name:'Atender'}).waitFor();await responsivo();await acessivel();
+  assert.equal(await page.locator('img[src="x"]').count(),0,'Nome do paciente não vira HTML');
   await page.getByRole('button',{name:'Atender'}).click();await page.getByRole('button',{name:'Copiar última evolução'}).waitFor();
   await page.getByRole('button',{name:'Copiar última evolução'}).click();
   assert.equal(await page.locator('textarea[data-campo=textoEvolucao]').inputValue(),registro.historico[0].textoEvolucao);
@@ -130,6 +133,8 @@ try{
   await modal.getByRole('button',{name:'Registrar materiais',exact:true}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();
   await modal.getByRole('button',{name:'Registrar materiais',exact:true}).click();
   await modal.getByRole('button',{name:'Tentar baixa novamente',exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.__injecaoClinica),undefined,'Nome de material não executa script');
+  assert.equal(await page.locator('img[src="x"]').count(),0,'Nome de material não vira HTML');
   assert.equal(materiaisEnviados[0].idempotencia,materiaisEnviados[1].idempotencia);
   assert.deepEqual(materiaisEnviados[1].consumo,{materiais:[{itemId:12,quantidade:2.125,lote:'L-1'}],semConsumo:false});
   assert.equal(await page.locator('[data-quantidade]').inputValue(),'2.125');
@@ -154,6 +159,6 @@ try{
   assert.equal(salvos.at(-1).houveEnfermagem,null);assert.equal(salvos.at(-1).concluirAoSalvar,true);assert.equal(registro.agendamento.finalizado,true);await page.getByText(registro.pendenciaConclusao,{exact:true}).waitFor();
   modo='paciente';await alternar();await page.getByRole('button',{name:'Entrar no consultório'}).waitFor();
   assert.equal(await page.getByText(registro.paciente.nome,{exact:true}).count(),0);assert.equal(await page.locator('textarea').count(),0);assert.equal(await page.locator('canvas').count(),0);
-  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(erros,[]);
+  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(erros,[]);assert.deepEqual(rastros,[]);
   console.log('Consultório: cópia, mapa, modelo, emissão, reenvio, conclusão, privacidade, 320–1180 px, fonte 200% e WCAG passaram.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

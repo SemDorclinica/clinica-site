@@ -34,5 +34,6 @@ jobs:
       - run: node ferramentas/testar-posto-clinico.mjs
       - run: node ferramentas/testar-modelos-formatados.mjs
       - run: python ferramentas/empacotar-portal.py
+      - run: python ferramentas/verificar_pacote_portal.py
       - name: Registrar escopo verificado
         run: echo 'Interface verificada com contrato simulado. O percurso contra a API real exige testar-portal.mjs com a demonstração do Clinica.' >> "$GITHUB_STEP_SUMMARY"
