@@ -18,11 +18,11 @@ import urllib.request
 RAIZ = Path(__file__).resolve().parents[1]
 ENDPOINT = 'https://api.typesafe.ai/v1/systemone'
 MODELO = 'jev-1.13.0'
-PAGINAS = ('inicio', 'especialidades', 'clinica-da-dor', 'acupuntura-medica',
+PAGINAS = ('inicio', 'especialidades', 'clinica-da-dor', 'acupuntura',
            'psiquiatria', 'geriatria', 'endocrinologia', 'ginecologia', 'contato', 'fibromialgia')
 CONSULTAS = (
-    ('acupuntura em Macaé', 'acupuntura-medica'),
-    ('acunputura macae', 'acupuntura-medica'),
+    ('acupuntura em Macaé', 'acupuntura'),
+    ('acunputura macae', 'acupuntura'),
     ('tratamento de dor crônica Macaé', 'clinica-da-dor'),
     ('clínica da dor Macaé', 'clinica-da-dor'),
     ('CDM Macaé', 'inicio'),

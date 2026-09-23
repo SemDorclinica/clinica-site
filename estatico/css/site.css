@@ -4,9 +4,9 @@
 @font-face{font-family:"Plex Serif";src:url("/estatico/fontes/plex-serif-600.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
 
 :root{
- --acao:#343B37;--acao-hover:#202622;--superficie-suave:#F2F1EB;--realce:#E2E4DC;
- --texto:#252824;--texto-2:#4A4D47;--texto-3:#62655F;
- --branco:#FFF;--fundo:#F6F5F1;--papel:#F8F7F3;--linha:#DEDED5;--linha-forte:#A5A99F;
+ --acao:var(--marca-azul);--acao-hover:var(--marca-azul-hover);--superficie-suave:var(--marca-suave);--realce:var(--marca-realce);
+ --texto:var(--marca-texto);--texto-2:var(--marca-texto-corpo);--texto-3:var(--marca-texto-suave);
+ --branco:#FFF;--fundo:var(--marca-fundo);--papel:var(--marca-fundo);--linha:var(--marca-borda);--linha-forte:var(--marca-borda-controle);
  --atencao:#9C3E14;--atencao-fundo:#FFF5EC;
  --serif:"Plex Serif",Georgia,"Times New Roman",serif;
  --sans:"Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
@@ -146,10 +146,10 @@ section{padding-block:var(--ritmo)}section+section{border-top:1px solid var(--li
 .navegacao a:hover,.navegacao a[aria-current],.navegacao a.secao-atual{border-bottom-color:transparent}
 .navegacao a:is(:hover,:focus-visible,[aria-current],.secao-atual)::after{transform:scaleX(1)}
 .indice-pagina a:focus-visible,.perguntas summary:focus-visible{background:var(--superficie-suave);color:var(--acao)}
-.botao:focus-visible{box-shadow:0 4px 14px #2528241a}
+.botao:focus-visible{box-shadow:0 4px 14px #1531941a}
 .atalhos>a:focus-visible,.diretorio-servicos article:focus-within,.guia-grade article:focus-within{background:var(--superficie-suave)}
 @media(hover:hover) and (pointer:fine){
- .botao:hover{box-shadow:0 5px 16px #25282426}
+ .botao:hover{box-shadow:0 5px 16px #15319426}
  .diretorio-servicos article:hover,.guia-grade article:hover{border-color:var(--acao);background:var(--superficie-suave)}
  .indice-pagina a:hover{background:var(--superficie-suave)}
 }
@@ -175,5 +175,9 @@ section{padding-block:var(--ritmo)}section+section{border-top:1px solid var(--li
 @keyframes entrada-retrato{from{transform:translateY(12px)}to{transform:translateY(0)}}
 @keyframes abrir-resposta{from{transform:translateY(-4px)}to{transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(prefers-contrast:more){:root{--texto-3:#393D36;--linha:#868B7E}}
+@media(prefers-contrast:more){:root{--texto-3:#30343B;--linha:#535C6B}}
 @media print{*,*::before,*::after{animation:none!important;transition:none!important}.topo,.pular,.acoes,.chamada,.lateral-leitura,.relacionados{display:none}body{font-size:11pt;color:#000}.layout-leitura{display:block}section,.texto-pagina section{padding-block:1rem;background:none}a{color:#000}.faixa{padding:0}.retrato{max-width:180px}.abertura .faixa{display:block}.rodape{background:none}.guia-grade,.mapa-site{display:block}}
+
+/* Identidade SemDor: elementos editoriais acompanham o azul da marca. */
+.chapeu{color:var(--marca-azul)}
+.painel-agenda{border-top-color:var(--marca-azul-medio)}

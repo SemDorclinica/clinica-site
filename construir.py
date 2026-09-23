@@ -582,7 +582,7 @@ def indice_conteudo(corpo):
 
 GRUPOS = {
     "A clínica": ["inicio", "a-clinica", "dr-gustavo-lacerda"],
-    "Especialidades e serviços": ["especialidades", "clinica-da-dor", "fibromialgia", "acupuntura-medica", "psiquiatria", "geriatria", "endocrinologia", "ginecologia", "bloqueio-simpatico-venoso"],
+    "Especialidades e serviços": ["especialidades", "clinica-da-dor", "fibromialgia", "acupuntura", "psiquiatria", "geriatria", "endocrinologia", "ginecologia", "bloqueio-simpatico-venoso"],
     "Para pacientes": ["para-pacientes", "atendimento", "primeira-consulta", "convenios", "contato"],
     "Informações do site": ["acessibilidade", "politica-de-privacidade", "mapa-do-site"],
 }
@@ -707,6 +707,7 @@ def construir(limpar: bool = False) -> int:
         "estacionamento": T(c.ESTACIONAMENTO),
         "acessibilidade": T(c.ACESSIBILIDADE),
         "css_versao": hashlib.sha256((ESTATICO / "css/site.css").read_bytes()).hexdigest()[:12],
+        "marca_versao": hashlib.sha256((ESTATICO / "css/marca.css").read_bytes()).hexdigest()[:12],
         "google_analytics": analytics.HTML,
         "horario": T(horario_texto()),
         "medico_nome": T(nome_medico()),

@@ -11,7 +11,7 @@ page.on('pageerror',e=>erros.push(e.message));
 try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);
   await page.evaluate(async()=>{
-    for(const href of ['/profissional/tokens/colors.css','/profissional/tokens/layout.css','/profissional/clinico.css','/profissional/modelos.css']){const link=document.createElement('link');link.rel='stylesheet';link.href=href;document.head.append(link);await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=reject;});}
+    for(const href of ['/marca/cores.css','/profissional/tokens/colors.css','/profissional/tokens/layout.css','/profissional/clinico.css','/profissional/modelos.css','/profissional/marca.css']){const link=document.createElement('link');link.rel='stylesheet';link.href=href;document.head.append(link);await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=reject;});}
     document.body.innerHTML=`<main><dialog id="dialogo" open><h1>Modelos de documentos</h1><select id="tipo-documento" aria-label="Tipo"><option value="receita">Receita</option><option value="infusao">Infusão</option></select><div id="modelos-documento"></div><div><span>Prescrição</span><textarea id="texto-documento" aria-label="Prescrição" maxlength="20000"></textarea></div><div id="campos-infusao" hidden><input id="diluente" value="SF 0,9%"><input id="tempo-infusao" value="1h"><input id="volume"><select id="via-documento"><option value="0">EV</option></select></div><label>Nome do novo modelo<input id="nome-modelo-documento"></label><button id="salvar-modelo-documento">Salvar</button><p id="erro" role="alert"></p><p id="toast" role="status"></p></dialog></main>`;
     const modelos=Array.from({length:205},(_,i)=>({id:i+1,nome:i===204?'Orientação coluna lombar':`Modelo ${i}`,tipo:'Receita',corpo:'Conteúdo fictício',itens:[],versao:'v1'}));
     const {prepararModelos}=await import('/profissional/modelos-documento.js');
@@ -33,7 +33,7 @@ try{
   assert.equal((await page.evaluate(()=>window.editor.dados())).texto,'Texto de teste\n\nB');
   await page.getByRole('button',{name:'Atualizar modelo selecionado'}).click();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await page.getByText('Modelo salvo e recarregado: Modelo formatado',{exact:true}).waitFor();
   assert.equal((await page.evaluate(()=>window.salvo)).id,salvo.id);
-  await mkdir('artifacts',{recursive:true});assert.equal(await page.locator('#usar-modelo').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 58, 158)');
+  await mkdir('artifacts',{recursive:true});assert.equal(await page.locator('#usar-modelo').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 49, 148)');
   const acessibilidade=await new AxeBuilder({page}).include('#modelos-documento').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();assert.deepEqual(acessibilidade.violations.map(v=>v.id),[]);assert.deepEqual(erros,[]);
   console.log('Modelos: busca sem acentos além de 200, teclado, salvar/recarregar, atualizar, negrito/itálico, linhas em branco e acessibilidade passaram.');
 }finally{await browser.close();server.close();}

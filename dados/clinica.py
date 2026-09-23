@@ -245,7 +245,7 @@ ESPECIALIDADES = [
     },
     {
         "nome": "Acupuntura",
-        "pagina": "/acupuntura-medica/",
+        "pagina": "/acupuntura/",
         "resumo": "Acupuntura e eletroacupuntura conforme avaliação médica. "
                   "A cobertura deve ser conferida com o seu plano.",
     },

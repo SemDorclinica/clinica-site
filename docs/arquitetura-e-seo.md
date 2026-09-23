@@ -11,7 +11,7 @@ Todos os caminhos mantêm a URL anterior quando já existia uma página equivale
 | `/dr-gustavo-lacerda/` | Identificar o médico responsável | Person com CRM, URL e fotografia real, ligada ao estabelecimento |
 | `/especialidades/` | Ver atendimentos disponíveis | Página de serviços com links para explicações específicas |
 | `/clinica-da-dor/` | Entender a avaliação da dor | Conteúdo próprio, índice e links para tratamentos e primeira consulta |
-| `/acupuntura-medica/` | Conhecer sessões e acompanhamento | Página específica com perguntas visíveis e relação com o cuidado da dor |
+| `/acupuntura/` | Conhecer sessões e acompanhamento | Página específica com perguntas visíveis e relação com o cuidado da dor |
 | `/bloqueio-simpatico-venoso/` | Entender indicação e preparo do BSV | Página de procedimento, informação educativa e orientação da equipe |
 | `/para-pacientes/` | Organizar uma visita | Central de navegação para preparo, agenda, acesso e cobertura |
 | `/atendimento/` | Agendar ou alterar um horário | Explica o fluxo real, os canais e a necessidade de confirmação |

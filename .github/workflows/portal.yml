@@ -1,7 +1,7 @@
 name: Portal de assinaturas
 on:
   push:
-    paths: ['portal/**', 'ferramentas/*portal*', 'ferramentas/*clinico*', 'ferramentas/*materiais*', 'ferramentas/fixtures/**', 'ferramentas/baixar-fontes.py', 'estatico/fontes/**', 'estatico/img/logo.png', '.github/workflows/portal.yml', 'package*.json']
+    paths: ['portal/**', 'ferramentas/*portal*', 'ferramentas/*clinico*', 'ferramentas/*materiais*', 'ferramentas/fixtures/**', 'ferramentas/baixar-fontes.py', 'estatico/fontes/**', 'estatico/img/logo.png', 'estatico/css/marca.css', '.github/workflows/portal.yml', 'package*.json']
   workflow_dispatch:
 permissions: {contents: read}
 concurrency:
