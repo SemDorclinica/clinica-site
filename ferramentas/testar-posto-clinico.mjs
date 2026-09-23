@@ -123,7 +123,7 @@ try{
   assert.equal(await page.locator('#guardar-modelo-documento').isVisible(),false);
   await page.locator('.dialogo-corpo').evaluate(el=>el.scrollTop=0);
   await mkdir('artifacts',{recursive:true});
-  assert.equal(await page.locator('#usar-modelo').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 58, 158)');
+  assert.equal(await page.locator('#usar-modelo').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 49, 148)');
   await page.screenshot({path:'artifacts/modelos-portal-integrado.png',fullPage:true});
   await page.locator('#dialogo').getByRole('button',{name:'Emitir documento',exact:true}).click();await page.getByText(/Não foi possível confirmar o envio/).waitFor();
   await page.locator('#dialogo').getByRole('button',{name:'Emitir documento',exact:true}).click();await page.getByRole('button',{name:'Abrir PDF'}).waitFor();
