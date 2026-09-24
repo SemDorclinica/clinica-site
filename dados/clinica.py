@@ -50,7 +50,8 @@ def pendentes(*valores) -> list:
 NOME = "Clínica SemDor"
 NOME_COMPLETO = "Clínica SemDor — Macaé/RJ"
 # O solicitante confirmou em 17/09/2026 que são nomes da MESMA unidade,
-# na R. Dr. Luiz Bellegard, 407, sala 702. Não são filiais nem outra empresa.
+# na R. Dr. Luiz Bellegard, 407. Não são filiais nem outra empresa.
+# Complemento corrigido pela cliente em 24/09/2026: sala 703.
 NOMES_ALTERNATIVOS = [
     "Clínica SemDor Macaé",
     "Clínica da Dor Macaé",
@@ -89,7 +90,8 @@ ENDERECO = {
     # ✅ Confirmado pela cliente em 11/09/2026 — e bate com o que as fontes
     #    externas (Unimed/agendaconvenio, Associação Médica de Macaé) indicavam.
     "logradouro": "R. Dr. Luiz Bellegard, 407",
-    "complemento": "Sala 702",
+    # Correção expressa da cliente em 24/09/2026.
+    "complemento": "Sala 703",
     "bairro": "Imbetiba",
     "cidade": "Macaé",
     "uf": "RJ",
@@ -174,7 +176,7 @@ MEDICO = {
     #    procurar a diferença que não existe.
     "titulo": "Diretor técnico",
     # Perfis públicos conferidos em 17/09/2026: bio do médico ligada à CDM;
-    # Maps com o mesmo nome, telefone e consultório na sala 702.
+    # Maps com o mesmo nome e telefone. O complemento atual está em ENDERECO.
     "perfis": {
         "Instagram do Dr. Gustavo Lacerda": "https://www.instagram.com/drgustavolacerda/",
         "Consultório do Dr. Gustavo no Google Maps": "https://www.google.com/maps/place/Dr.+Gustavo+Lacerda+%7C+CDM+-+Clinica+da+Dor+Maca%C3%A9/data=!4m2!3m1!1s0x0:0x2c8f51503eb360d9",
