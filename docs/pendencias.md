@@ -59,11 +59,10 @@ usado como prova do cadastro atual nem para alterar o endereço confirmado.
 
 ## Endereço de atendimento e endereço cadastral
 
-A imagem recente do cadastro PJ indica Sala 703. Questionado sobre a diferença,
-o solicitante confirmou expressamente **Sala 702** como endereço a divulgar aos
-pacientes. Site, contatos e dados estruturados mantêm Sala 702. A adequação do
-cadastro administrativo deve ser tratada pela clínica; não substituir o endereço
-de atendimento por inferência a partir do registro.
+**Atualização em 24/09/2026:** a cliente corrigiu expressamente o complemento
+para **Sala 703**, substituindo a orientação anterior. Site, contatos e dados
+estruturados devem usar Sala 703, em conformidade com a imagem do cadastro PJ.
+A correção se apoia nessa confirmação direta da cliente.
 
 ## Etapas externas
 
