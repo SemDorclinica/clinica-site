@@ -20,7 +20,7 @@ await page.clock.install();
 let modo='entrada',contexto='sessao-ficticia',perderResposta=true,sessaoConsultas=0,salvos=[],documentoEnviado;
 let bloquearRevalidacao=false,liberarRevalidacao;
 let materiaisConsultas=0,materiaisEnviados=[],perderMateriais=true,registroMaterial=null;
-const erros=[],rastros=[];page.on('pageerror',e=>erros.push(e.message));page.on('console',m=>{if(m.text().includes(ataque))rastros.push(m.text());});
+const erros=[],rastros=[];page.on('pageerror',e=>{erros.push(e.message);console.error('Erro de página:',e.message);});page.on('console',m=>{if(m.type()==='error')console.error('Console:',m.text());if(m.text().includes(ataque))rastros.push(m.text());});page.on('requestfailed',r=>console.error('Requisição falhou:',r.url(),r.failure()?.errorText));
 await page.route('**/api/**',async route=>{
   const req=route.request(),url=new URL(req.url());let json={};const body=req.method()==='POST'?req.postDataJSON():null;
   if(url.pathname==='/api/sessao'){sessaoConsultas++;if(bloquearRevalidacao)await new Promise(resolve=>liberarRevalidacao=resolve);json={csrf:'ficticio',modo,contexto,demo:true,atendimento:modo==='equipe',coleta:true};}
