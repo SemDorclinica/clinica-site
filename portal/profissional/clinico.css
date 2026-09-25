@@ -111,3 +111,28 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 .infusao-proxima-acao{font-weight:600;color:var(--primaria,#1769aa)}
 .aviso-infusao{padding:.75rem 1rem;border-left:4px solid var(--aviso,#ad6b00);background:var(--aviso-fundo,#fff8e8)}
 @media(max-width:640px){.infusao-fluxo{padding:.85rem}.agenda-vistas button{flex:1}}
+
+/* Shell do consultório: áreas estáveis e indicação da página atual. */
+.topbar{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"marca produto sair" "navegacao navegacao navegacao";gap:8px 20px;padding:12px 32px 0}
+.topbar>a{grid-area:marca}.topbar .produto{grid-area:produto;justify-self:start}.topbar #sair{grid-area:sair}
+.topbar nav{grid-area:navegacao;display:flex;flex-wrap:nowrap;align-items:stretch;gap:20px;margin:0;min-width:0;border-top:1px solid var(--borda);overflow-x:auto;scrollbar-width:thin}
+.nav-grupo{display:flex;align-items:center;gap:4px;flex:none;min-height:56px}
+.nav-grupo+.nav-grupo{border-left:1px solid var(--borda);padding-left:20px}
+.nav-grupo-titulo{color:var(--texto-secundario);font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;margin-right:4px}
+.nav-item{flex:none;border-radius:0;border-bottom:3px solid transparent;min-height:56px;padding:10px 12px;white-space:nowrap}
+.nav-item[aria-current="page"]{border-bottom-color:var(--acento);background:var(--acento-suave);color:var(--acento)}
+.fila-grupos{display:grid;gap:24px}.fila-grupo{min-width:0}.fila-grupo h2{margin:0 0 4px}.fila-grupo>p{margin:0 0 8px}
+.fila-grupo .posto-linha:first-of-type{border-top:1px solid var(--borda)}
+.fila-resumo{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:0 0 24px}
+.fila-resumo strong{font-size:1.5rem;line-height:1}.fila-resumo p{margin:0}
+.fila-indicador{display:grid;gap:2px;align-content:center;min-width:130px;flex:1 1 130px;border:1px solid var(--borda);border-radius:var(--radius-card);background:var(--superficie);padding:12px 16px}
+.fila-indicador span{color:var(--texto-secundario);font-size:.8125rem}
+.fila-status{display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:4px 10px;border-radius:var(--radius-pilula);font-size:.75rem;font-weight:600;background:var(--acento-suave);color:var(--acento)}
+.fila-status[data-tipo="enfermagem"],.fila-status[data-tipo="medico"]{background:var(--aviso-suave);color:var(--aviso-texto)}
+.fila-status[data-tipo="rascunho"]{background:var(--cinza-100);color:var(--cinza-700)}
+.fila-status[data-tipo="execucao"]{background:var(--info-suave);color:var(--info-texto)}
+.fila-status[data-tipo="concluida"]{background:var(--sucesso-suave);color:var(--sucesso-forte)}
+.fila-infusao-item .infusao-proxima-acao{margin:8px 0 0;color:var(--texto-primario)}
+.fila-infusao-item .selo{display:block;margin-bottom:4px}
+@media(max-width:900px){.topbar{padding:12px 24px 0}.topbar .produto{display:block;border-left:1px solid var(--borda)}.topbar nav{width:100%;padding:0}.nav-grupo+.nav-grupo{padding-left:12px}.nav-grupo-titulo{display:none}}
+@media(max-width:600px){.topbar{grid-template-columns:auto 1fr auto;gap:8px;padding:8px 16px 0}.topbar nav{order:initial;width:100%;margin:0;padding:0;flex-wrap:wrap;overflow:visible;gap:0}.nav-grupo{width:100%;min-height:48px;flex-wrap:wrap;gap:0}.nav-grupo+.nav-grupo{border-left:0;border-top:1px solid var(--borda);padding-left:0}.nav-item{min-height:48px;font-size:.8125rem;padding:8px 6px}.topbar .produto{display:none}}
