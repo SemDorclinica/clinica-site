@@ -9,6 +9,25 @@ infusões e mapa corporal. Copiar traz conteúdo para revisão; salvar mantém o
 registro anterior. Ao salvar a sessão médica, conclui o atendimento e gera as guias aplicáveis.
 Modelos de pontos cadastrados aqui ficam vinculados ao paciente.
 
+## Áreas de trabalho
+
+A navegação separa trabalho do dia (agenda, fila de infusões e pendências),
+prontuário (pacientes, documentos para assinar e modelos) e termos presenciais.
+A página atual é identificada também para leitores de tela. No celular, as áreas
+autorizadas se organizam em linhas visíveis, com alvos de toque preservados.
+
+“Documentos” usa os rascunhos próprios de `GET /api/posto/pendencias` e abre
+diretamente a aba de documentos da ficha. Documentos já emitidos são consultados
+pela ficha do paciente; a lista de pendências não se apresenta como catálogo de
+todos os documentos.
+
+A fila de infusões usa `GET /api/posto/infusoes`. O `resumo` traz as contagens
+globais por etapa autorizada e `acaoPendente` identifica a próxima ação de cada
+linha: execução, assinatura da enfermagem, assinatura médica, regularização do
+arquivamento ou revisão de rascunho. O portal mantém a leitura de `situacao`
+quando os campos aditivos ainda não estão disponíveis. Assinatura recebida com
+arquivamento pendente é apresentada como conferência, sem solicitar nova assinatura.
+
 ## Enfermagem e conclusão da sessão
 
 O médico usa “Salvar sessão”, que conclui a parte médica e gera as guias aplicáveis.

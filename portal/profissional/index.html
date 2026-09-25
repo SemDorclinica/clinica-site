@@ -18,7 +18,11 @@
   <header class="topbar">
     <a href="/profissional/" aria-label="Clínica SemDor — meu dia"><img src="/marca/logo.png" alt="Clínica SemDor" width="152" height="48"></a>
     <span class="produto">Consultório</span>
-    <nav aria-label="Principal"><button id="meu-dia" class="nav-item" >Meu dia</button><button id="nav-pendencias" class="nav-item" hidden>Pendências</button><button id="nav-enfermagem" class="nav-item" hidden>Agenda da enfermagem</button><button id="nav-pacientes" class="nav-item" hidden>Pacientes</button><button id="nav-modelos" class="nav-item" hidden>Modelos</button><button id="nav-infusoes" class="nav-item" hidden>Infusões</button><a href="/" id="portal-termos" class="nav-item">Termos do paciente</a></nav>
+    <nav aria-label="Áreas do consultório" hidden>
+      <div class="nav-grupo" role="group" aria-label="Trabalho do dia"><span class="nav-grupo-titulo" aria-hidden="true">Trabalho do dia</span><button id="meu-dia" class="nav-item">Meu dia</button><button id="nav-enfermagem" class="nav-item" hidden>Agenda da enfermagem</button><button id="nav-infusoes" class="nav-item" hidden>Fila de infusões</button><button id="nav-pendencias" class="nav-item" hidden>Pendências</button></div>
+      <div class="nav-grupo" role="group" aria-label="Prontuário"><span class="nav-grupo-titulo" aria-hidden="true">Prontuário</span><button id="nav-pacientes" class="nav-item" hidden>Pacientes</button><button id="nav-documentos" class="nav-item" hidden>Documentos</button><button id="nav-modelos" class="nav-item" hidden>Modelos</button></div>
+      <div class="nav-grupo" role="group" aria-label="Atendimento presencial"><span class="nav-grupo-titulo" aria-hidden="true">Atendimento presencial</span><a href="/" id="portal-termos" class="nav-item">Termos do paciente</a></div>
+    </nav>
     <button id="sair" class="discreto" hidden>Sair</button>
   </header>
   <div id="demo" class="demo" hidden>Demonstração · dados fictícios · assinatura SafeID desativada</div>

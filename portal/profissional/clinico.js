@@ -21,7 +21,15 @@ function toast(t){const e=document.querySelector('#mensagem');e.textContent=t;e.
 function limparPdf(){limparImpressaoPdf();if(pdfAberto){const antigo=pdfAberto;pdfAberto=null;antigo.destroy().catch(()=>{});}dialog.querySelector('#pdf-paginas')?.replaceChildren();}
 dialog.addEventListener('close',limparPdf);
 function limpar(){geracao++;limparPdf();estado.registro=null;estado.rascunho=null;estado.ficha=null;estado.infusao=null;estado.alterado=false;envios.clear();if(dialog.open)dialog.close();dialog.replaceChildren();}
-function montar(html){main.innerHTML=html;if(!document.hidden)main.focus({preventScroll:true});}
+function atualizarSelecaoNavegacao(){
+  const pagina=estado.pagina;
+  const selecionado=({agenda:'meu-dia',atendimento:'meu-dia','sessoes-enfermagem':'nav-enfermagem',infusoes:'nav-infusoes',infusao:'nav-infusoes',pendencias:'nav-pendencias',documentos:'nav-documentos',pacientes:'nav-pacientes',ficha:'nav-pacientes',modelos:'nav-modelos'})[pagina];
+  document.querySelectorAll('.topbar .nav-item').forEach(item=>{
+    if(item.id===selecionado)item.setAttribute('aria-current','page');
+    else item.removeAttribute('aria-current');
+  });
+}
+function montar(html){main.innerHTML=html;atualizarSelecaoNavegacao();if(!document.hidden)main.focus({preventScroll:true});}
 function proteger(t='Conferindo seu acesso…'){document.body.classList.add('protegido');shield.hidden=false;document.querySelector('#texto-protecao').textContent=t;}
 function desproteger(){document.body.classList.remove('protegido');shield.hidden=true;}
 async function api(path,body){
@@ -37,7 +45,7 @@ async function executar(fn){if(estado.ocupado)return;estado.ocupado=true;avisar(
 function recibo(chave,body){const texto=JSON.stringify(body),anterior=envios.get(chave);if(anterior?.texto===texto)return anterior.pedido;const pedido={...body,idempotencia:crypto.randomUUID()};envios.set(chave,{texto,pedido});return pedido;}
 function mudanca(){estado.alterado=true;const el=document.querySelector('#situacao-gravacao');if(el)el.textContent='Alterações ainda não salvas';}
 function entrada(){
-  estado.pagina='entrada';document.querySelector('#nav-enfermagem').hidden=true;document.querySelector('#nav-pendencias').hidden=true;document.querySelector('#nav-pacientes').hidden=true;document.querySelector('#nav-infusoes').hidden=true;document.querySelector('#nav-modelos').hidden=true;document.querySelector('#sair').hidden=true;document.querySelector('#portal-termos').hidden=true;
+  estado.pagina='entrada';document.querySelector('.topbar nav').hidden=true;document.querySelector('#nav-enfermagem').hidden=true;document.querySelector('#nav-pendencias').hidden=true;document.querySelector('#nav-pacientes').hidden=true;document.querySelector('#nav-documentos').hidden=true;document.querySelector('#nav-infusoes').hidden=true;document.querySelector('#nav-modelos').hidden=true;document.querySelector('#sair').hidden=true;document.querySelector('#portal-termos').hidden=true;
   montar(`<section class="folha entrada"><span class="selo">Acesso do profissional</span><h1>Seu consultório, onde você atende.</h1><p class="suave">Entre com seu usuário do sistema Clínica.</p><form id="login"><label for="usuario">Usuário</label><input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" required maxlength="80"><label for="senha">Senha</label><input id="senha" name="senha" type="password" autocomplete="current-password" required maxlength="200"><details><summary>Primeiro acesso neste tablet</summary><label for="codigo">Código de cadastro do tablet</label><input id="codigo" type="password" autocomplete="off" maxlength="200"><p class="suave">O administrador da clínica fornece este código.</p></details>${erroHTML}<button type="submit">Entrar no consultório</button></form><p class="rodape-nota">Acesso individual aos seus atendimentos. Ao terminar, use Sair.</p></section>`);
   document.querySelector('#login').onsubmit=e=>{e.preventDefault();executar(async()=>{estado.csrf=(await api('/sessao')).csrf;await api('/entrar',{login:document.querySelector('#usuario').value,senha:document.querySelector('#senha').value,codigoTablet:document.querySelector('#codigo').value});canal?.postMessage('revalidar');await iniciar();});};
 }
@@ -268,6 +276,7 @@ const biblioteca=criarBibliotecaModelos({estado:()=>estado,api,esc,montar,execut
 document.querySelector('#nav-pendencias').onclick=()=>sairDaTela(()=>posto.pendencias());
 document.querySelector('#nav-enfermagem').onclick=()=>sairDaTela(()=>posto.sessoesEnfermagem());
 document.querySelector('#nav-pacientes').onclick=()=>sairDaTela(posto.buscarTela);
+document.querySelector('#nav-documentos').onclick=()=>sairDaTela(()=>posto.documentos());
 document.querySelector('#nav-modelos').onclick=()=>sairDaTela(()=>biblioteca.abrir());
 document.querySelector('#nav-infusoes').onclick=()=>sairDaTela(()=>posto.fila());
 document.querySelector('#meu-dia').onclick=()=>sairDaTela(estado.permissoes?.sessoesEnfermagem?()=>posto.sessoesEnfermagem():agenda);
