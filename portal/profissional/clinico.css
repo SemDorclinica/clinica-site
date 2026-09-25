@@ -94,3 +94,20 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
  .pagina-impressao:last-child{break-after:auto;page-break-after:auto}
  .pagina-impressao canvas{display:block;width:100%;height:auto;max-width:100%}
 }
+
+/* Fluxo de infusão e navegação da agenda de enfermagem */
+.agenda-vistas{display:flex;gap:.5rem;margin:0 0 1rem;border-bottom:1px solid var(--borda,#d8dee8)}
+.agenda-vistas button{padding:.7rem 1rem;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--texto-secundario,#536174);font:inherit;font-weight:600;cursor:pointer}
+.agenda-vistas button[aria-selected="true"]{border-bottom-color:var(--primaria,#1769aa);color:var(--primaria,#1769aa)}
+.infusao-fluxo{margin:1rem 0 1.5rem;padding:1rem 1.25rem;border:1px solid var(--borda,#d8dee8);border-radius:var(--raio-card,12px);background:var(--superficie-secundaria,#f7f9fc)}
+.infusao-fluxo h2{margin:.35rem 0 1rem;font-size:1.2rem}
+.infusao-passos{display:grid;gap:.75rem;list-style:none;margin:0;padding:0}
+.infusao-passos li{display:grid;grid-template-columns:2rem 1fr;align-items:start;gap:.7rem}
+.infusao-passo-numero{display:grid;place-items:center;width:2rem;height:2rem;border:1px solid var(--borda,#d8dee8);border-radius:50%;font-weight:700;color:var(--texto-secundario,#536174);background:var(--superficie,#fff)}
+.infusao-passos [data-progresso="concluido"] .infusao-passo-numero{border-color:var(--sucesso,#26734d);color:var(--sucesso,#26734d)}
+.infusao-passos [data-progresso="atual"] .infusao-passo-numero{border-color:var(--primaria,#1769aa);color:var(--primaria,#1769aa);box-shadow:0 0 0 3px color-mix(in srgb,var(--primaria,#1769aa) 15%,transparent)}
+.infusao-passos strong{display:block}
+.infusao-passos p{margin:.2rem 0 0;color:var(--texto-secundario,#536174)}
+.infusao-proxima-acao{font-weight:600;color:var(--primaria,#1769aa)}
+.aviso-infusao{padding:.75rem 1rem;border-left:4px solid var(--aviso,#ad6b00);background:var(--aviso-fundo,#fff8e8)}
+@media(max-width:640px){.infusao-fluxo{padding:.85rem}.agenda-vistas button{flex:1}}
