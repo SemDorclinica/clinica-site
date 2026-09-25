@@ -24,6 +24,7 @@ await page.route('**/api/**',async route=>{
   if(p==='/api/sessao')json={csrf:'ficticio',modo:'equipe',contexto:'teste',demo:true,atendimento:true,coleta:false};
   else if(p==='/api/clinico/acesso')json={nome:'Profissional fictício',atender:true,prescrever:true};
   else if(p==='/api/clinico/safeid')json={habilitado:true};
+  else if(p==='/api/posto/pendencias')json={totalInfusoes:0,infusoes:[],sessoes:[],documentos:[],recepcao:[]};
   else if(p==='/api/clinico/dia')json={data:'2026-09-23',profissional:registro.profissional,horarios:[{id:registro.agendamento.id,nome:registro.paciente.nome,dataHora:registro.agendamento.dataHora,nascimento:registro.paciente.nascimento,modalidade:'AcupunturaSimples',finalizado:false}]};
   else if(p.endsWith('/safeid/endereco')){
     if(body){envios.push(body);endereco=body.endereco;if(perderResposta){perderResposta=false;await route.abort();return;}await route.fulfill({status:204});return;}
