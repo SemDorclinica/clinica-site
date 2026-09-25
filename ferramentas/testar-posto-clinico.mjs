@@ -146,12 +146,12 @@ try{
   await page.getByLabel('Paciente',{exact:true}).fill('Paciente');await page.getByLabel('Situação',{exact:true}).selectOption('Pendentes');await page.getByRole('button',{name:'Filtrar / atualizar'}).click();
   await page.getByRole('button',{name:'Registrar evolução',exact:true}).click();await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#en-data').inputValue(),'2026-09-16');assert.equal(await page.locator('#en-sessao').inputValue(),'101');await validar();
-  await page.getByRole('button',{name:'Voltar à ficha'}).click();await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:'Infusões pendentes',exact:true}).waitFor();await page.getByRole('button',{name:'Abrir infusão'}).click();
+  await page.getByRole('button',{name:'Voltar à ficha'}).click();await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:/Infusões pendentes/}).waitFor();await page.getByRole('button',{name:'Abrir infusão'}).click();
   await page.getByRole('button',{name:'Registrar execução',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Encerrar execução',exact:true}).isDisabled(),true);await validar();
   await page.getByRole('button',{name:'Registrar execução',exact:true}).click();
-  assert.equal(await page.getByLabel('Situação',{exact:true}).inputValue(),'');assert.equal(await page.getByLabel('Horário em que ocorreu').inputValue(),'');
+  assert.equal(await page.getByLabel('Situação',{exact:true}).inputValue(),'');assert.equal(await page.getByLabel('Hora da execução').inputValue(),'');
   await page.getByRole('button',{name:'Salvar registro'}).click();assert.equal(checagens.length,0);
-  await page.getByLabel('Situação',{exact:true}).selectOption('0');await page.getByLabel('Horário em que ocorreu').fill('10:15');
+  await page.getByLabel('Situação',{exact:true}).selectOption('0');await page.getByLabel('Hora da execução').fill('10:15');
   await page.getByLabel('Conferi paciente, prescrição e alergias').check();await validar();await page.getByRole('button',{name:'Salvar registro'}).click();
   await page.getByRole('button',{name:'Retificar registro'}).waitFor();assert.equal(checagens[0].hora,'10:15:00');assert.equal(checagens[0].confirmouAlergia,true);
   await page.getByRole('button',{name:'Encerrar execução',exact:true}).click();await page.locator('#dialogo').getByRole('button',{name:'Encerrar execução',exact:true}).click();
