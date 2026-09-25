@@ -125,9 +125,8 @@ export function criarPosto({estado,api,esc,dia,hora,montar,executar,recibo,abrir
     e.pagina='infusoes';e.registro=null;e.ficha=null;e.infusao=null;e.alterado=false;
     const enfermagem=!!e.permissoes?.enfermagem;
     const contagens=r.resumo?[
-      ['Execução',r.resumo.execucaoEnfermagem],['Assinatura da enfermagem',r.resumo.assinaturaEnfermagem],
-      ['Assinatura médica',r.resumo.assinaturaMedica],['Registro pendente',r.resumo.registroPendente],
-      ['Rascunhos',r.resumo.rascunhosMedicos]
+      ...(e.permissoes?.enfermagem?[['Execução',r.resumo.execucaoEnfermagem],['Assinatura da enfermagem',r.resumo.assinaturaEnfermagem],['Registro pendente',r.resumo.registroPendente]]:[]),
+      ...(e.permissoes?.prescrever?[['Assinatura médica',r.resumo.assinaturaMedica],['Rascunhos',r.resumo.rascunhosMedicos]]:[])
     ]:[];
     const indicadores=contagens.length?`<div class="fila-resumo" role="group" aria-label="Pendências de infusão por etapa">${contagens.map(([rotulo,valor])=>`<div class="fila-indicador"><strong>${Number(valor)||0}</strong><span>${rotulo}</span></div>`).join('')}</div>`:'';
     const grupos=etapasFila.map(([chave,titulo,descricao,tipo])=>{
