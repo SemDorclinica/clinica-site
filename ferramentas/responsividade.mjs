@@ -21,10 +21,10 @@ const engines = { webkit, chromium, firefox };
 const failures = [], results = [], flows = [], versions = {};
 await mkdir('artifacts/responsividade', { recursive: true });
 
-async function prepare(page, route, mode) {
+async function prepare(page, route, mode, openedResponse = null) {
   const trace = (stage) => { if (mode !== 'normal') console.log(JSON.stringify({ stage, mode, route })); };
-  trace('navigate');
-  const response = await page.goto(BASE + route, { waitUntil: 'load' });
+  if (!openedResponse) trace('navigate');
+  const response = openedResponse ?? await page.goto(BASE + route, { waitUntil: 'load' });
   if (response.status() !== (route === '/404.html' ? 404 : 200)) throw Error(`HTTP ${response.status()}`);
   trace('fonts');
   await page.waitForFunction(() => document.fonts.status === 'loaded', undefined, { timeout: 15000 });
@@ -144,9 +144,13 @@ async function interactions(browser, engine, options, name, mode = 'normal') {
     // Hit testing verifies availability without dispatching a click. WebKit's
     // trial-click interception can fail when page JavaScript is disabled.
     for (const link of await nav.getByRole('link').all()) await reachable(link);
-    await nav.getByRole('link', { name: 'Contato', exact: true }).click();
+    const [contactResponse] = await Promise.all([
+      page.waitForNavigation({ waitUntil: 'load' }),
+      nav.getByRole('link', { name: 'Contato', exact: true }).click(),
+    ]);
     if (!page.url().endsWith('/contato/')) throw Error('Contato não abriu');
-    if (mode !== 'normal') await prepare(page, '/contato/', mode);
+    if (!contactResponse || contactResponse.status() !== 200) throw Error(`Contato respondeu HTTP ${contactResponse?.status() ?? 'sem resposta'}`);
+    if (mode !== 'normal') await prepare(page, '/contato/', mode, contactResponse);
     const maps = page.getByRole('link', { name: 'Abrir no Google Maps', exact: true });
     if (await maps.getAttribute('href') !== 'https://share.google/917RfsL9sAeewtNC8') throw Error('Mapa incorreto');
     await reachable(maps);
