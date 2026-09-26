@@ -20,10 +20,20 @@ function avisar(t){const e=dialog.open?dialog.querySelector('#erro-dialogo'):doc
 function toast(t){const e=document.querySelector('#mensagem');e.textContent=t;e.hidden=false;clearTimeout(ocultarTimer);ocultarTimer=setTimeout(()=>e.hidden=true,6500);}
 function limparPdf(){limparImpressaoPdf();if(pdfAberto){const antigo=pdfAberto;pdfAberto=null;antigo.destroy().catch(()=>{});}dialog.querySelector('#pdf-paginas')?.replaceChildren();}
 dialog.addEventListener('close',limparPdf);
-const menuAreas=document.querySelector('#menu-areas');
+const menuAreas=document.querySelector('#menu-areas'),navAreas=document.querySelector('#nav-areas');
 function fecharMenuAreas(){document.body.classList.remove('menu-aberto');menuAreas.setAttribute('aria-expanded','false');}
 menuAreas.addEventListener('click',()=>{const aberto=document.body.classList.toggle('menu-aberto');menuAreas.setAttribute('aria-expanded',String(aberto));});
-document.querySelector('#nav-areas').addEventListener('click',e=>{if(e.target.closest('.nav-item')&&document.body.classList.contains('menu-aberto')){fecharMenuAreas();main.focus({preventScroll:true});}});
+navAreas.addEventListener('click',e=>{if(e.target.closest('.nav-item')&&document.body.classList.contains('menu-aberto')){fecharMenuAreas();main.focus({preventScroll:true});}});
+navAreas.addEventListener('focusin',e=>{
+  const item=e.target.closest('.nav-item');
+  if(!item)return;
+  requestAnimationFrame(()=>{
+    if(document.activeElement!==item||navAreas.scrollWidth<=navAreas.clientWidth+1)return;
+    const area=navAreas.getBoundingClientRect(),alvo=item.getBoundingClientRect(),folga=8;
+    if(alvo.right>area.right-folga)navAreas.scrollLeft+=alvo.right-area.right+folga;
+    else if(alvo.left<area.left+folga)navAreas.scrollLeft+=alvo.left-area.left-folga;
+  });
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('menu-aberto')){fecharMenuAreas();menuAreas.focus();}});
 matchMedia('(max-width: 600px)').addEventListener('change',fecharMenuAreas);
 function limpar(){geracao++;limparPdf();posto.limparContadores();clearTimeout(ocultarTimer);ocultarTimer=undefined;const mensagem=document.querySelector('#mensagem');mensagem.textContent='';mensagem.hidden=true;estado.registro=null;estado.rascunho=null;estado.ficha=null;estado.infusao=null;estado.alterado=false;envios.clear();if(dialog.open)dialog.close();dialog.replaceChildren();}
