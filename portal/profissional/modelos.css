@@ -18,3 +18,27 @@ dialog[open]:has(#texto-documento){display:flex;flex-direction:column}
 dialog:has(#texto-documento) .dialogo-corpo{overflow:auto;min-height:0}
 dialog:has(#texto-documento) .dialogo-cabecalho,dialog:has(#texto-documento) .dialogo-acoes{flex-shrink:0}
 @media(max-width:600px){.modelo-acoes button{flex:1}}
+
+/* Biblioteca: lista e formulário ficam lado a lado quando há espaço. */
+.modelos-biblioteca{min-width:0}
+.modelos-biblioteca:not(.em-edicao) .modelos-listagem{max-width:800px}
+.modelos-biblioteca.em-edicao{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:var(--space-6);align-items:start}
+.modelos-listagem,.modelo-editor-area{min-width:0}
+.modelos-cabecalho{justify-content:space-between;align-items:end;gap:var(--space-3)}
+.modelos-cabecalho .campo{flex:1 1 240px;max-width:420px;margin:0}
+.modelos-cabecalho #modelo-novo{flex:none}
+.modelos-contagem{font-size:.8125rem;margin:var(--space-3) 0 var(--space-2)}
+#modelos-lista{margin:0;max-height:none}
+#modelos-lista .en-modelo-linha{min-height:72px;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-left:3px solid transparent}
+#modelos-lista .en-modelo-linha strong{font-size:.9375rem;line-height:1.4;overflow-wrap:anywhere}
+#modelos-lista .en-modelo-linha.selecionado{background:var(--acento-suave);border-left-color:var(--acento)}
+#modelos-lista .en-modelo-linha.selecionado button{border-color:var(--acento);color:var(--acento)}
+#modelos-lista>p{margin:0;padding:var(--space-6);text-align:center}
+.modelo-editor-area{border:1px solid var(--borda);border-radius:var(--radius-card);background:var(--superficie);scroll-margin-top:var(--space-4)}
+.modelo-form{padding:var(--space-6)}
+.modelo-form h2{margin:0 0 var(--space-6)!important;padding-bottom:var(--space-3);border-bottom:1px solid var(--borda)}
+.modelo-form textarea{min-height:160px}
+.modelo-form .acoes{padding-top:var(--space-4);border-top:1px solid var(--borda);align-items:center}
+.modelo-form .acoes .perigo{margin-left:auto}
+@media(max-width:1023px){.modelos-biblioteca.em-edicao{display:block}.modelo-editor-area{margin-top:var(--space-6)}}
+@media(max-width:600px){.modelos-cabecalho{align-items:stretch}.modelos-cabecalho .campo{flex-basis:100%;max-width:none}.modelos-cabecalho #modelo-novo{width:100%}.modelo-form{padding:var(--space-4)}.modelo-form .acoes button{flex:1}.modelo-form .acoes .perigo{flex-basis:100%;margin-left:0}}

@@ -100,7 +100,8 @@ async function validar(){
     await page.evaluate(()=>document.documentElement.style.fontSize='');
   }
   await page.setViewportSize({width:820,height:1180});
-  assert.deepEqual((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,html:n.html,help:n.failureSummary}))})),[]);
+  const violacoes=(await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,html:n.html,help:n.failureSummary}))}));
+  assert.deepEqual(violacoes,[]);
 }
 async function capturarEnfermagem(nome){
   await page.evaluate(()=>{document.querySelector('.pular').style.visibility='hidden';scrollTo(0,document.documentElement.scrollHeight);});
@@ -111,6 +112,22 @@ async function capturarEnfermagem(nome){
 async function entrar(){await page.getByLabel('Usuário',{exact:true}).fill('ficticio');await page.getByLabel('Senha',{exact:true}).fill('ficticio');await page.getByRole('button',{name:'Entrar no consultório'}).click();}
 try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);await entrar();
+  await page.getByRole('heading',{name:'Meu dia',exact:true}).waitFor();
+  await page.setViewportSize({width:1440,height:900});
+  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('portal-autenticado')),true);
+  assert.ok(await page.locator('.topbar').evaluate(el=>el.getBoundingClientRect().height>=innerHeight),'navegação ocupa a lateral no desktop');
+  assert.ok(await page.locator('main').evaluate(el=>el.getBoundingClientRect().left>=224),'conteúdo não fica sob a lateral');
+  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/portal-desktop.png',fullPage:true});
+  await page.setViewportSize({width:320,height:900});
+  await page.getByRole('button',{name:'Áreas'}).click();
+  assert.equal(await page.locator('#menu-areas').getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('#nav-infusoes').isVisible(),true,'menu móvel expõe todas as áreas');
+  await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'menu móvel cabe com fonte 200%');
+  await page.evaluate(()=>document.documentElement.style.fontSize='');
+  await page.screenshot({path:'artifacts/menu-celular.png',fullPage:true});
+  await page.getByRole('button',{name:'Áreas'}).click();
+  await page.setViewportSize({width:820,height:1180});
   assert.equal(await page.locator('#nav-enfermagem').isVisible(),false);
   await page.locator('#nav-modelos').click();await page.getByRole('heading',{name:'Modelos',exact:true}).waitFor();
   await page.getByRole('button',{name:'Novo modelo'}).click();
@@ -123,7 +140,9 @@ try{
   await page.getByLabel('Nome do modelo').fill('Modelo de teste');await page.getByRole('button',{name:'Salvar novo modelo',exact:true}).click();
   await page.getByText('Modelo salvo e disponível na busca.',{exact:false}).waitFor();await validar();
   await page.locator('#nav-pacientes').click();await page.getByLabel('Nome ou documento do paciente').fill('Paciente');await page.getByRole('button',{name:'Buscar paciente'}).click();
+  await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/busca-pacientes-desktop.png',fullPage:true});
   await page.getByRole('button',{name:'Abrir ficha'}).click();await page.getByRole('heading',{name:ficha.paciente.nome,exact:true}).waitFor();await validar();
+  await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/ficha-paciente-desktop.png',fullPage:true});await page.setViewportSize({width:820,height:1180});
   assert.equal(await page.locator('#conteudo script').count(),0);
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('#texto-documento-editor').fill('Receituário fictício\nTexto livre completo');
   assert.equal(await page.locator('#guardar-modelo-documento').isVisible(),false);
@@ -144,20 +163,23 @@ try{
   pendenteAntigo={...ficha.documentos[0],data:'2026-09-16'};
   ficha.documentos=Array.from({length:25},(_,i)=>({...pendenteAntigo,id:100+i,numero:'FICTICIO/'+(100+i),data:'2026-09-17'}));
   ficha.mais=true;ficha.maisPorAba={sessoes:true,historico:false,exames:false,documentos:false,enfermagem:false,anexos:false};
-  await page.locator('#nav-documentos').click();await page.getByRole('heading',{name:'Documentos para assinar'}).waitFor();assert.equal(await page.locator('#nav-documentos').getAttribute('aria-current'),'page');assert.equal(await page.getByRole('button',{name:'Próxima'}).isDisabled(),true,'mais de outra seção não libera próxima página de documentos');await page.screenshot({path:'artifacts/documentos-pendentes.png',fullPage:true});await page.getByRole('button',{name:'Abrir este documento'}).click();assert.equal(await page.getByRole('tab',{name:'Documentos',exact:true}).getAttribute('aria-selected'),'true');
-  const selecionado=page.locator('[data-documento-selecionado]');await selecionado.getByText('FICTICIO/18').waitFor();assert.equal(await page.locator('.documento-linha').first().getAttribute('data-documento-selecionado'),'true','o documento escolhido deve aparecer primeiro');assert.equal(await selecionado.locator('[data-acao="abrir-pdf"][data-id="18"]').count(),1,'o documento antigo da fila precisa estar acessível');assert.equal(await page.getByRole('button',{name:'Mais antigos'}).isDisabled(),true,'sessões não habilitam página vazia de documentos');
-  await page.getByRole('tab',{name:'Sessões',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Mais antigos'}).isEnabled(),true);await page.getByRole('button',{name:'Mais antigos'}).click();await page.getByText('Página 2 · até 25 registros por seção').waitFor();await page.getByRole('tab',{name:'Documentos',exact:true}).click();await page.getByText('Página 1 · até 25 registros por seção').waitFor();await validar();
+  await page.locator('#nav-documentos').click();await page.getByRole('heading',{name:'Documentos para assinar'}).waitFor();assert.equal(await page.locator('#nav-documentos').getAttribute('aria-current'),'page');assert.equal(await page.getByRole('button',{name:'Próxima'}).count(),0,'lista de documentos com uma página não mostra paginação');await page.screenshot({path:'artifacts/documentos-pendentes.png',fullPage:true});await page.getByRole('button',{name:'Abrir este documento'}).click();assert.equal(await page.getByRole('tab',{name:'Documentos',exact:true}).getAttribute('aria-selected'),'true');
+  const selecionado=page.locator('[data-documento-selecionado]');await selecionado.getByText('FICTICIO/18').waitFor();assert.equal(await page.locator('.documento-linha').first().getAttribute('data-documento-selecionado'),'true','o documento escolhido deve aparecer primeiro');assert.equal(await selecionado.locator('[data-acao="abrir-pdf"][data-id="18"]').count(),1,'o documento antigo da fila precisa estar acessível');assert.equal(await page.getByRole('button',{name:'Mais antigos'}).count(),0,'documentos com uma página não mostram paginação');
+  assert.equal(await page.locator('#aviso-safeid-ficha').isVisible(),true,'assinatura indisponível tem explicação na ficha');
+  await page.getByRole('tab',{name:'Sessões',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Mais antigos'}).isEnabled(),true);await page.getByRole('button',{name:'Mais antigos'}).click();await page.getByText('Página 2 · até 25 registros por seção').waitFor();await page.getByRole('tab',{name:'Documentos',exact:true}).click();await page.getByRole('button',{name:'Mais antigos'}).waitFor({state:'hidden'});await validar();
   ficha.documentos=[pendenteAntigo];pendenteAntigo=null;
   rascunhoAntigo=true;ficha.infusoes=Array.from({length:25},(_,i)=>({...infusao,id:200+i,numero:'FICTICIO/'+(200+i),data:'2026-09-17',proprio:true,assinaturas:[],itens:[]}));
   await page.locator('#nav-infusoes').click();await page.getByRole('button',{name:'Revisar prescrição',exact:true}).click();await page.getByRole('tab',{name:'Documentos',exact:true}).waitFor();await page.locator('[data-documento-selecionado] [data-editar-ficha="rascunho"][data-id="7"]').waitFor();assert.equal(await page.locator('[data-documento-selecionado] [data-acao="assinar"][data-id="7"]').count(),1,'rascunho antigo abre com sua ação de assinatura');
   rascunhoAntigo=false;ficha.infusoes=[];
-  await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:'Fila de infusões'}).waitFor();await page.getByRole('button',{name:'Avaliar e assinar',exact:true}).waitFor();assert.equal(await page.locator('#nav-infusoes').getAttribute('aria-current'),'page');assert.equal(await page.locator('.fila-indicador').filter({hasText:'Assinatura médica'}).getByText('1').count(),1);await page.locator('#mensagem').evaluate(el=>el.hidden=true);await page.screenshot({path:'artifacts/fila-infusoes-medico.png',fullPage:true});await validar();await page.setViewportSize({width:320,height:800});await page.screenshot({path:'artifacts/fila-infusoes-celular.png',fullPage:true});await page.setViewportSize({width:820,height:1180});
+  await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:'Fila de infusões'}).waitFor();await page.getByRole('button',{name:'Avaliar e assinar',exact:true}).waitFor();assert.equal(await page.locator('#nav-infusoes').getAttribute('aria-current'),'page');assert.equal(await page.locator('.fila-resumo .fila-indicador').count(),0,'resumo redundante não compete com uma única pendência');assert.equal(await page.locator('#conteudo').getByRole('button',{name:'Próxima'}).count(),0,'fila com uma página não mostra paginação');assert.equal(await page.getByRole('heading',{name:'Aguardando sua assinatura'}).count(),1);await page.locator('#mensagem').evaluate(el=>el.hidden=true);await page.screenshot({path:'artifacts/fila-infusoes-medico.png',fullPage:true});await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/fila-infusoes-desktop.png',fullPage:true});await page.setViewportSize({width:820,height:1180});await validar();await page.setViewportSize({width:320,height:800});await page.screenshot({path:'artifacts/fila-infusoes-celular.png',fullPage:true});await page.setViewportSize({width:820,height:1180});
   await page.locator('#mensagem').evaluate(el=>{el.textContent='Nova pendência na fila de infusões: assinatura do médico responsável.';el.hidden=false;});
   await page.locator('#sair').click();await page.locator('#login').waitFor();assert.equal(await page.locator('#nav-infusoes').textContent(),'Fila de infusões','o contador da sessão anterior deve ser apagado ao sair');assert.equal(await page.locator('#mensagem').isVisible(),false,'aviso da sessão anterior deve sumir imediatamente');assert.equal(await page.locator('#mensagem').textContent(),'','texto do aviso anterior deve ser apagado');const consultasAntes=consultasFila,novaConsulta=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/posto/infusoes');ficha.paciente.nome='Paciente de demonstração';enfermagem=true;await entrar();await novaConsulta;assert.ok(consultasFila>consultasAntes,'o segundo usuário consulta sua própria fila sem aguardar o throttle anterior');assert.doesNotMatch(await page.locator('#mensagem').textContent()||'',/Nova pendência na fila de infusões/,'não comparar contadores de profissionais diferentes');
   await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();assert.equal(await page.locator('#nav-documentos').isVisible(),false);await validar();
   await page.locator('#nav-enfermagem').click();await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();assert.equal(await page.locator('#en-visao-hoje').getAttribute('aria-selected'),'true');assert.equal(await page.getByLabel('Situação',{exact:true}).count(),0);await validar();
+  assert.equal(await page.locator('#en-anterior').count(),0,'agenda vazia não mostra paginação');
+  assert.equal(await page.getByRole('button',{name:'Ver sessões anteriores'}).isVisible(),true);
   await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/sessoes-enfermagem-tablet.png',fullPage:true});
-  await page.getByRole('tab',{name:'Sessões anteriores'}).click();await page.getByRole('heading',{name:'Sessões anteriores',exact:true}).waitFor();assert.equal(await page.locator('#en-visao-historico').getAttribute('aria-selected'),'true');await page.getByLabel('Paciente',{exact:true}).fill('Paciente');await page.getByLabel('Situação',{exact:true}).selectOption('Pendentes');await page.getByRole('button',{name:'Filtrar sessões'}).click();
+  await page.getByRole('button',{name:'Ver sessões anteriores'}).click();await page.getByRole('heading',{name:'Sessões anteriores',exact:true}).waitFor();assert.equal(await page.locator('#en-visao-historico').getAttribute('aria-selected'),'true');await page.getByLabel('Paciente',{exact:true}).fill('Paciente');await page.getByLabel('Situação',{exact:true}).selectOption('Pendentes');await page.getByRole('button',{name:'Filtrar sessões'}).click();
   await page.getByRole('button',{name:'Registrar chegada',exact:true}).click();await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#en-data').inputValue(),'2026-09-16');assert.equal(await page.locator('#en-sessao').inputValue(),'101');await validar();
   await page.getByRole('button',{name:'Voltar à ficha'}).click();await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:/Fila de infusões/}).waitFor();assert.equal(await page.locator('.fila-indicador').filter({hasText:'Execução'}).getByText('1').count(),1);await page.getByRole('button',{name:'Executar infusão',exact:true}).click();
@@ -170,6 +192,8 @@ try{
   await page.getByRole('button',{name:'Retificar registro'}).waitFor();assert.equal(checagens[0].hora,'10:15:00');assert.equal(checagens[0].confirmouAlergia,true);
   await page.getByRole('button',{name:'Encerrar execução',exact:true}).click();await page.locator('#dialogo').getByRole('button',{name:'Encerrar execução',exact:true}).click();
   await page.getByRole('button',{name:'Assinar execução com SafeID'}).waitFor();assert.equal(await page.getByRole('button',{name:'Assinar execução com SafeID'}).isDisabled(),true);
+  assert.equal(await page.locator('#aviso-safeid-infusao').isVisible(),true,'assinatura indisponível tem explicação na infusão');
+  assert.equal(await page.locator('.paciente-cabecalho').getByText('AguardaEnfermagem').count(),0,'não expor estado interno');
   infusao.assinaturas=[{papel:'Prescritor',nomeAssinante:'Médico fictício',registroConselho:'CRM fictício',assinadoEm:'2026-09-16T09:00:00',prescricaoArquivada:true},{papel:'Executante',nomeAssinante:'Enfermeira fictícia',registroConselho:'COREN fictício',assinadoEm:'2026-09-16T10:30:00',prescricaoArquivada:true,registroArquivado:false}];infusao.execucaoAssinadaEletronicamente=true;
   await page.locator('#nav-infusoes').click();await page.getByRole('button',{name:'Conferir arquivamento',exact:true}).click();await page.getByText('A assinatura foi recebida, mas o registro ainda não foi arquivado.',{exact:false}).waitFor();await page.getByRole('button',{name:'Prescrição com as duas assinaturas',exact:true}).waitFor();await page.getByText('A folha de checagens não tem assinatura eletrônica arquivada.',{exact:false}).waitFor();assert.equal(await page.getByRole('button',{name:'Assinar execução com SafeID'}).count(),0);await validar();
   await page.getByRole('button',{name:'Ficha completa'}).click();await page.getByRole('heading',{name:ficha.paciente.nome,exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Atender agora',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Emitir documento',exact:true}).count(),0);
@@ -199,6 +223,7 @@ try{
   await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
   await page.waitForFunction(()=>!document.querySelector('#en-salvar')?.disabled);
+  await page.locator('.reserva-aviso').waitFor({state:'hidden'});
   await page.getByLabel('Buscar modelo',{exact:true}).fill('passa');
   await page.getByRole('option',{name:'Passagem fictícia'}).click();
   await page.getByRole('button',{name:'Aplicar modelo'}).click();

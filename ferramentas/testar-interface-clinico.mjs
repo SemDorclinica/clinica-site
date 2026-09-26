@@ -78,8 +78,10 @@ try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);await page.locator('#login').waitFor();await responsivo();await acessivel();
   await page.getByLabel('Usuário',{exact:true}).fill('profissional.ficticia');await page.getByLabel('Senha',{exact:true}).fill('senha-ficticia');await page.getByRole('button',{name:'Entrar no consultório'}).click();
   await page.getByRole('button',{name:'Atender'}).waitFor();await responsivo();await acessivel();
+  await mkdir('artifacts',{recursive:true});await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/agenda-clinica-desktop.png',fullPage:true});await page.setViewportSize({width:820,height:1180});
   assert.equal(await page.locator('img[src="x"]').count(),0,'Nome do paciente não vira HTML');
   await page.getByRole('button',{name:'Atender'}).click();await page.getByRole('button',{name:'Copiar última evolução'}).waitFor();
+  await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/atendimento-clinico-desktop.png',fullPage:true});await page.setViewportSize({width:820,height:1180});
   await page.getByRole('button',{name:'Copiar última evolução'}).click();
   assert.equal(await page.locator('textarea[data-campo=textoEvolucao]').inputValue(),registro.historico[0].textoEvolucao);
   await page.getByLabel('EVA antes, de zero a dez').fill('6');
