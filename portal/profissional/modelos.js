@@ -10,17 +10,27 @@ export function criarBibliotecaModelos({estado,api,esc,montar,executar,recibo,li
   const habilitadas=()=>{const p=estado().permissoes||{};return [p.atender&&['evolucao','Evolução clínica'],p.sessoesEnfermagem&&['enfermagem','Evolução de enfermagem'],p.prescrever&&['documentos','Receitas, prescrições e documentos']].filter(Boolean);};
   let categoria=null,modelos=[],selecionado=null;
 
-  async function abrir(nova){
+  async function abrir(nova,focarCategoria=false){
     const abas=habilitadas();if(!abas.length)return;
     categoria=abas.some(([id])=>id===nova)?nova:abas[0][0];
     estado().pagina='modelos';estado().registro=null;estado().ficha=null;estado().alterado=false;
     modelos=await api(categoria==='evolucao'?'/posto/modelos-evolucao':categoria==='enfermagem'?'/posto/modelos-enfermagem':'/posto/modelos-documento');
     selecionado=null;
     montar(`<header class="abertura"><div><span class="selo">Biblioteca clínica</span><h1>Modelos</h1><p>Prepare textos reutilizáveis para a equipe. A aplicação e a revisão acontecem no atendimento.</p></div></header>
-      <section class="folha editor"><div class="abas" role="tablist" aria-label="Tipos de modelo">${abas.map(([id,nome])=>`<button type="button" class="aba" role="tab" aria-selected="${categoria===id}" data-modelos-aba="${id}">${esc(nome)}</button>`).join('')}</div>
-      <div class="painel" id="modelos-painel"></div><p id="erro" class="erro" role="alert"></p></section>`);
-    document.querySelectorAll('[data-modelos-aba]').forEach(b=>b.onclick=()=>{if(b.dataset.modelosAba!==categoria)sairDaTela(()=>abrir(b.dataset.modelosAba));});
+      <section class="folha editor"><div class="abas" role="tablist" aria-label="Tipos de modelo">${abas.map(([id,nome])=>`<button type="button" class="aba" id="modelos-aba-${id}" role="tab" aria-selected="${categoria===id}" aria-controls="modelos-painel" tabindex="${categoria===id?0:-1}" data-modelos-aba="${id}">${esc(nome)}</button>`).join('')}</div>
+      <div class="painel" id="modelos-painel" role="tabpanel" aria-labelledby="modelos-aba-${categoria}"></div><p id="erro" class="erro" role="alert"></p></section>`);
+    document.querySelectorAll('[data-modelos-aba]').forEach((b,index)=>{
+      b.onclick=()=>{if(b.dataset.modelosAba!==categoria)sairDaTela(()=>abrir(b.dataset.modelosAba,true));};
+      b.onkeydown=event=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+        event.preventDefault();
+        const destino=event.key==='Home'?0:event.key==='End'?abas.length-1:(index+(event.key==='ArrowRight'?1:abas.length-1))%abas.length;
+        if(destino===index){b.focus();return;}
+        sairDaTela(()=>abrir(abas[destino][0],true));
+      };
+    });
     if(categoria==='documentos')await documentos();else renderLista();
+    if(focarCategoria)document.querySelector(`[data-modelos-aba="${categoria}"]`)?.focus({preventScroll:true});
   }
   function erro(t){const el=document.querySelector('#erro');if(el)el.textContent=t||'';}
   function renderLista(){

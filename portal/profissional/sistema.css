@@ -339,3 +339,16 @@ button.acesso-rapido-item:hover{border-color:#a8b9ea;background:#f7f9ff}
  .editor .aba{width:100%;min-width:0;min-height:52px;padding:10px 8px;white-space:normal;line-height:1.3;text-align:center;border:0;border-bottom:2px solid #e2e7f0;border-radius:0}
  .editor .aba[aria-selected="true"]{background:#edf1ff;border-bottom-color:#123a9e;color:#123a9e}
 }
+
+/* Resumo de atendimento: protocolo, guias e encaminhamento em leitura contínua. */
+.confirmacao{padding:20px 24px}
+.confirmacao>.selo{display:block;margin-bottom:4px}
+.confirmacao>h2{margin:0 0 4px;font-size:1.125rem}
+.confirmacao>p{margin:6px 0}
+.confirmacao>details{margin-top:14px;border-top:1px solid #e2e7f0}
+.confirmacao>details>summary{padding:10px 0}
+.confirmacao .historico-item{padding:12px 0}
+.confirmacao .historico-item h3{margin:0 0 3px}
+.confirmacao .historico-item p{margin:3px 0}
+.confirmacao>.rodape-nota{margin:12px 0 0;padding-top:10px;border-top:1px solid #e2e7f0}
+@media(max-width:600px){.confirmacao{padding:18px 16px}}

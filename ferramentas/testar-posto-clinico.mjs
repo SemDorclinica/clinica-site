@@ -136,6 +136,31 @@ try{
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('menu-aberto')),false);
   await page.setViewportSize({width:820,height:1180});
   assert.equal(await page.locator('#nav-enfermagem').isVisible(),false);
+  await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  assert.equal(await page.locator('#nav-areas').evaluate(el=>el.scrollWidth>el.clientWidth),true,'menu do tablet tem rolagem horizontal com fonte ampliada');
+  await page.locator('#meu-dia').focus();
+  for(const id of ['nav-infusoes','nav-pendencias','nav-pacientes','nav-documentos','nav-modelos','portal-termos','nav-treinamento']){
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(alvo=>{
+      const area=document.querySelector('#nav-areas'),item=document.activeElement;
+      if(item?.id!==alvo)return false;
+      const a=area.getBoundingClientRect(),r=item.getBoundingClientRect();
+      return r.left>=a.left-1&&r.right<=a.right+1;
+    },id);
+  }
+  await page.evaluate(()=>document.documentElement.style.fontSize='');
+  assert.deepEqual(await page.locator('[data-modelos-aba]').evaluateAll(abas=>abas.map(aba=>aba.tabIndex)),[0,-1],'somente a categoria selecionada entra na ordem de Tab');
+  await page.getByRole('tab',{name:'Evolução clínica'}).focus();
+  await page.getByRole('tab',{name:'Evolução clínica'}).press('ArrowRight');
+  await page.waitForFunction(()=>document.activeElement?.id==='modelos-aba-documentos'&&document.activeElement?.getAttribute('aria-selected')==='true');
+  assert.equal(await page.locator('#modelos-painel').getAttribute('aria-labelledby'),'modelos-aba-documentos');
+  await page.getByRole('tab',{name:'Receitas, prescrições e documentos'}).press('Home');
+  await page.waitForFunction(()=>document.activeElement?.id==='modelos-aba-evolucao'&&document.activeElement?.getAttribute('aria-selected')==='true');
+  await page.getByRole('tab',{name:'Receitas, prescrições e documentos'}).focus();
+  await page.getByRole('tab',{name:'Receitas, prescrições e documentos'}).press('Enter');
+  await page.waitForFunction(()=>document.activeElement?.id==='modelos-aba-documentos'&&document.activeElement?.getAttribute('aria-selected')==='true');
+  await page.getByRole('tab',{name:'Receitas, prescrições e documentos'}).press('ArrowLeft');
+  await page.waitForFunction(()=>document.activeElement?.id==='modelos-aba-evolucao'&&document.activeElement?.getAttribute('aria-selected')==='true');
   await page.getByRole('button',{name:'Novo modelo'}).click();
   await page.locator('#modelo-form input[name=nome]').fill('Modelo clínico fictício');
   await page.locator('#modelo-form textarea[name=textoEvolucao]').fill('Evolução clínica fictícia');
