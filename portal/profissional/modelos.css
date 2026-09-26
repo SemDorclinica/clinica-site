@@ -41,4 +41,14 @@ dialog:has(#texto-documento) .dialogo-cabecalho,dialog:has(#texto-documento) .di
 .modelo-form .acoes{padding-top:var(--space-4);border-top:1px solid var(--borda);align-items:center}
 .modelo-form .acoes .perigo{margin-left:auto}
 @media(max-width:1023px){.modelos-biblioteca.em-edicao{display:block}.modelo-editor-area{margin-top:var(--space-6)}}
-@media(max-width:600px){.modelos-cabecalho{align-items:stretch}.modelos-cabecalho .campo{flex-basis:100%;max-width:none}.modelos-cabecalho #modelo-novo{width:100%}.modelo-form{padding:var(--space-4)}.modelo-form .acoes button{flex:1}.modelo-form .acoes .perigo{flex-basis:100%;margin-left:0}}
+@media(max-width:600px){
+ .modelos-cabecalho{align-items:stretch}
+ .modelos-cabecalho .campo{flex-basis:100%;max-width:none}
+ .modelos-cabecalho #modelo-novo{width:100%}
+ #modelos-lista .en-modelo-linha{flex-direction:column;align-items:stretch}
+ #modelos-lista .en-modelo-linha button{width:100%;white-space:normal}
+ .modelo-form{padding:var(--space-4)}
+ .modelo-form .acoes{flex-direction:column;align-items:stretch}
+ .modelo-form .acoes button{flex:none;width:100%;white-space:normal}
+ .modelo-form .acoes .perigo{margin-left:0}
+}

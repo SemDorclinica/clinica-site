@@ -300,6 +300,10 @@ button.acesso-rapido-item:hover{border-color:#a8b9ea;background:#f7f9ff}
  body.menu-aberto .topbar .nav-item{width:100%;min-height:42px;justify-content:flex-start;padding:9px 12px;border:0;border-radius:8px;text-align:left}
  body.menu-aberto .topbar .nav-item[aria-current="page"]{background:#edf1ff;color:#123a9e}
  .abertura .linha [data-acao="atualizar"]{width:100%;border:1px solid #cbd5e4;background:#fff;color:#17315b}
+ .modelo-busca .modelo-acoes{display:grid;grid-template-columns:minmax(0,1fr)}
+ .modelo-busca .modelo-acoes button{width:100%;min-width:0;white-space:normal}
+ dialog .dialogo-acoes{display:grid;grid-template-columns:minmax(0,1fr)}
+ dialog .dialogo-acoes button{width:100%;min-width:0;white-space:normal;overflow-wrap:normal}
  .busca-paciente{padding-bottom:18px}
  .ficha-aba-resumo>.acoes button{width:100%}
 }

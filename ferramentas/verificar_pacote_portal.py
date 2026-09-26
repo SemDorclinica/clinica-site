@@ -8,7 +8,7 @@ manifesto = json.loads((raiz / 'manifesto.json').read_text(encoding='utf-8'))
 esperados = set(manifesto['arquivos'])
 presentes = {p.relative_to(raiz).as_posix() for p in raiz.rglob('*') if p.is_file()}
 assert presentes == esperados | {'manifesto.json'}, 'O pacote contém arquivo ausente ou inesperado.'
-extensoes = {'.html', '.css', '.js', '.mjs', '.png', '.woff2', '.bcmap', '.pfb', '.ttf', '.txt'}
+extensoes = {'.html', '.css', '.js', '.mjs', '.json', '.mp4', '.png', '.woff2', '.bcmap', '.pfb', '.ttf', '.txt'}
 for nome, digest in manifesto['arquivos'].items():
     arquivo = raiz / nome
     assert arquivo.suffix.lower() in extensoes, f'Extensão não permitida: {nome}'

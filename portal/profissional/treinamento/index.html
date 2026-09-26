@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Treinamento do consultório · Clínica SemDor</title>
+  <link rel="stylesheet" href="/marca/cores.css">
+  <link rel="stylesheet" href="/profissional/treinamento/treinamento.css">
+  <script type="module" src="/profissional/treinamento/treinamento.js"></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para as aulas</a>
+  <header class="cabecalho">
+    <a class="marca" href="/profissional/" aria-label="Voltar ao consultório"><img src="/marca/logo.png" width="150" height="48" alt="Clínica SemDor"><span>Consultório</span></a>
+    <a class="voltar" href="/profissional/">← Voltar ao consultório</a>
+  </header>
+  <main id="conteudo">
+    <div class="abertura">
+      <div><span class="selo">CENTRAL DE TREINAMENTO</span><h1>Aprenda cada função do consultório.</h1><p>Vídeos curtos, com os passos de cada tarefa. Escolha uma aula e acompanhe no seu ritmo.</p></div>
+      <div class="abertura-contagem"><strong id="quantidade-aulas">15</strong><span>aulas em vídeo</span></div>
+    </div>
+    <div class="treinamento-layout">
+      <aside class="lista-painel" aria-label="Aulas disponíveis">
+        <label for="busca-aula">Encontre uma aula</label>
+        <input id="busca-aula" type="search" placeholder="Buscar função ou tarefa" autocomplete="off">
+        <div id="filtros" class="filtros" role="group" aria-label="Filtrar aulas"></div>
+        <div id="lista-aulas" class="lista-aulas"><p class="suave">Carregando aulas…</p></div>
+      </aside>
+      <section class="aula-painel" aria-labelledby="aula-titulo">
+        <div class="aula-superior"><span id="aula-grupo" class="selo"></span><span id="aula-numero" class="suave"></span></div>
+        <h2 id="aula-titulo">Selecione uma aula</h2>
+        <p id="aula-resumo" class="aula-resumo"></p>
+        <div class="video-moldura"><video id="video-aula" controls playsinline preload="metadata" aria-label="Vídeo de treinamento"></video></div>
+        <p class="video-nota">Vídeo ilustrativo com dados fictícios. Algumas funções aparecem apenas para perfis autorizados.</p>
+        <div class="aula-detalhes">
+          <div><h3>O que você vai aprender</h3><ol id="aula-passos"></ol></div>
+          <div class="aula-info"><span class="selo">PARA QUEM</span><p id="aula-papel"></p><span class="selo">DURAÇÃO</span><p>17 segundos por aula</p><a href="/profissional/" class="botao-consultorio">Abrir o consultório <span aria-hidden="true">→</span></a></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

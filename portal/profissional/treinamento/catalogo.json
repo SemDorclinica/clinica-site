@@ -1,0 +1,182 @@
+[
+  {
+    "id": "acesso-navegacao",
+    "titulo": "Acesso e menu no celular",
+    "grupo": "Primeiros passos",
+    "papel": "Todos os profissionais",
+    "resumo": "Entre no consultório e encontre cada área de trabalho no computador ou celular.",
+    "passos": [
+      {"titulo": "Entrar no consultório", "detalhe": "Informe seu usuário e senha individuais. No primeiro acesso do tablet, use o código fornecido pela clínica.", "tela": "Acesso do profissional", "acao": "Entrar no consultório"},
+      {"titulo": "Abrir Áreas no celular", "detalhe": "Toque em Áreas para expandir o menu. Escolha a função desejada; o menu se recolhe após a escolha.", "tela": "Áreas do consultório", "acao": "Áreas"},
+      {"titulo": "Encerrar o acesso", "detalhe": "Ao terminar, toque em Sair. Evite deixar o consultório aberto em dispositivo compartilhado.", "tela": "Meu dia", "acao": "Sair"}
+    ]
+  },
+  {
+    "id": "agenda-atendimento",
+    "titulo": "Meu dia e atendimento",
+    "grupo": "Atendimento médico",
+    "papel": "Médico com acesso a atendimentos",
+    "resumo": "Selecione a data, confira a situação da agenda e abra o atendimento correto.",
+    "passos": [
+      {"titulo": "Conferir a agenda", "detalhe": "Em Meu dia, use Hoje ou escolha outra data. Confira paciente, modalidade e situação de cada horário.", "tela": "Meu dia", "acao": "Hoje"},
+      {"titulo": "Abrir o horário", "detalhe": "Selecione Atender no horário do paciente. Confira nome e nascimento antes de registrar dados.", "tela": "Agenda", "acao": "Atender"},
+      {"titulo": "Consultar a ficha", "detalhe": "Use Ficha completa para revisar alertas, histórico e documentos antes de prosseguir.", "tela": "Atendimento", "acao": "Ficha completa"}
+    ]
+  },
+  {
+    "id": "pacientes-ficha",
+    "titulo": "Buscar paciente e revisar ficha",
+    "grupo": "Prontuário",
+    "papel": "Profissionais autorizados",
+    "resumo": "Encontre um paciente e percorra as seções do prontuário.",
+    "passos": [
+      {"titulo": "Buscar paciente", "detalhe": "Em Pacientes, digite ao menos três caracteres do nome ou documento e selecione Buscar paciente.", "tela": "Pacientes", "acao": "Buscar paciente"},
+      {"titulo": "Abrir ficha", "detalhe": "Confira a identificação do resultado e toque em Abrir ficha.", "tela": "Resultados", "acao": "Abrir ficha"},
+      {"titulo": "Revisar seções", "detalhe": "Percorra Resumo, Sessões, Histórico, Documentos e Anexos. Verifique alertas antes de atender.", "tela": "Ficha do paciente", "acao": "Histórico"}
+    ]
+  },
+  {
+    "id": "evolucao-medica",
+    "titulo": "Registrar evolução médica",
+    "grupo": "Atendimento médico",
+    "papel": "Médico com permissão de atendimento",
+    "resumo": "Preencha a evolução clínica, avalie a dor e salve a sessão.",
+    "passos": [
+      {"titulo": "Abrir Evolução", "detalhe": "No atendimento, escolha a aba Evolução. Você pode copiar a evolução anterior ou aplicar um modelo como ponto de partida.", "tela": "Atendimento · Evolução", "acao": "Usar modelo"},
+      {"titulo": "Preencher o registro", "detalhe": "Revise queixa, história, exame, conduta e orientações. Informe a escala de dor quando aplicável.", "tela": "Evolução clínica", "acao": "Dor antes e depois"},
+      {"titulo": "Salvar e conferir", "detalhe": "Toque em Salvar sessão e confira a confirmação. Verifique pendências antes de concluir o atendimento.", "tela": "Atendimento", "acao": "Salvar sessão"}
+    ]
+  },
+  {
+    "id": "historico-mapa",
+    "titulo": "Histórico e mapa corporal",
+    "grupo": "Prontuário",
+    "papel": "Profissionais autorizados",
+    "resumo": "Consulte registros anteriores e visualize pontos registrados no mapa corporal.",
+    "passos": [
+      {"titulo": "Abrir Histórico", "detalhe": "Na ficha ou no atendimento, abra Histórico para consultar evoluções anteriores.", "tela": "Ficha · Histórico", "acao": "Histórico"},
+      {"titulo": "Ver mapa registrado", "detalhe": "Quando houver mapa associado à evolução, selecione Ver mapa corporal e confira frente, costas e observações.", "tela": "Evolução anterior", "acao": "Ver mapa corporal"},
+      {"titulo": "Registrar no atendimento", "detalhe": "Na aba Mapa corporal do atendimento atual, registre os pontos e revise antes de salvar a sessão.", "tela": "Atendimento · Mapa corporal", "acao": "Salvar sessão"}
+    ]
+  },
+  {
+    "id": "documentos-prescricao",
+    "titulo": "Prescrições e documentos",
+    "grupo": "Documentos",
+    "papel": "Profissional com permissão de prescrever",
+    "resumo": "Emita, revise e consulte receitas, prescrições e demais documentos.",
+    "passos": [
+      {"titulo": "Iniciar documento", "detalhe": "No atendimento, abra Prescrições e documentos, ou use Emitir documento na ficha do paciente.", "tela": "Prescrições e documentos", "acao": "Novo documento"},
+      {"titulo": "Preencher e revisar", "detalhe": "Escolha o tipo, preencha os campos e aplique um modelo se ajudar. Confirme paciente e conteúdo.", "tela": "Editor de documento", "acao": "Aplicar modelo"},
+      {"titulo": "Emitir e abrir PDF", "detalhe": "Emita o documento, abra o PDF e confira a versão final. A assinatura depende do SafeID habilitado.", "tela": "Documento emitido", "acao": "Abrir PDF"}
+    ]
+  },
+  {
+    "id": "modelos",
+    "titulo": "Biblioteca de modelos",
+    "grupo": "Documentos",
+    "papel": "Médico e enfermagem conforme acesso",
+    "resumo": "Busque, crie, edite e aplique textos reutilizáveis.",
+    "passos": [
+      {"titulo": "Escolher categoria", "detalhe": "Abra Modelos e escolha Evolução clínica, Enfermagem ou Documentos conforme sua função.", "tela": "Modelos", "acao": "Evolução clínica"},
+      {"titulo": "Buscar ou editar", "detalhe": "Use a busca para encontrar um texto. Para atualizar um modelo próprio, selecione Editar e depois Salvar modelo.", "tela": "Biblioteca de modelos", "acao": "Editar"},
+      {"titulo": "Aplicar ao registro", "detalhe": "No formulário clínico ou documento, escolha o modelo, confira o texto inserido e adapte ao caso.", "tela": "Editor clínico", "acao": "Usar modelo"}
+    ]
+  },
+  {
+    "id": "assinatura-safeid",
+    "titulo": "Assinatura com SafeID",
+    "grupo": "Documentos",
+    "papel": "Profissional habilitado no SafeID",
+    "resumo": "Revise o PDF, assine quando o recurso estiver habilitado e confirme o arquivamento.",
+    "passos": [
+      {"titulo": "Revisar antes de assinar", "detalhe": "Abra o PDF e confira paciente, conteúdo, datas e papel profissional.", "tela": "Documento para assinar", "acao": "Abrir PDF"},
+      {"titulo": "Assinar se habilitado", "detalhe": "Se o SafeID estiver disponível para seu perfil, escolha Assinar com SafeID e conclua o fluxo seguro.", "tela": "Assinatura", "acao": "Assinar com SafeID"},
+      {"titulo": "Conferir arquivamento", "detalhe": "Volte à ficha ou à fila e confirme o estado assinado. Se aparecer arquivamento pendente, avise o suporte.", "tela": "Ficha · Documentos", "acao": "Conferir estado"}
+    ]
+  },
+  {
+    "id": "infusao-medico",
+    "titulo": "Fila de infusões: médico",
+    "grupo": "Infusões",
+    "papel": "Médico responsável",
+    "resumo": "Avalie a próxima ação da fila, revise a execução e assine quando habilitado.",
+    "passos": [
+      {"titulo": "Ler a próxima ação", "detalhe": "Em Fila de infusões, cada item informa a etapa pendente. Abra o registro do paciente correto.", "tela": "Fila de infusões", "acao": "Abrir registro"},
+      {"titulo": "Conferir prescrição", "detalhe": "Revise indicação, itens, horários, alergias e folha de checagens antes da validação.", "tela": "Infusão", "acao": "Abrir prescrição"},
+      {"titulo": "Validar se permitido", "detalhe": "Quando a execução estiver arquivada e seu SafeID disponível, avalie e assine. Confirme o PDF final.", "tela": "Infusão · Próxima etapa", "acao": "Avaliar e assinar"}
+    ]
+  },
+  {
+    "id": "infusao-enfermagem",
+    "titulo": "Fila de infusões: enfermagem",
+    "grupo": "Infusões",
+    "papel": "Enfermagem com permissão de execução",
+    "resumo": "Confira a prescrição, registre cada administração e encerre a execução.",
+    "passos": [
+      {"titulo": "Conferir a prescrição", "detalhe": "Abra a infusão e confirme paciente, itens, doses, horários e alergias antes de começar.", "tela": "Infusão · Prescrição", "acao": "Abrir PDF"},
+      {"titulo": "Registrar cada item", "detalhe": "Após administrar, selecione Registrar realização e informe situação, data e hora de cada item.", "tela": "Folha de checagens", "acao": "Registrar realização"},
+      {"titulo": "Encerrar e assinar", "detalhe": "Após todas as checagens, encerre a execução. Se exigido e habilitado, assine a folha com SafeID.", "tela": "Execução", "acao": "Encerrar execução"}
+    ]
+  },
+  {
+    "id": "agenda-enfermagem",
+    "titulo": "Agenda da enfermagem",
+    "grupo": "Enfermagem",
+    "papel": "Enfermagem com agenda habilitada",
+    "resumo": "Localize a sessão, registre a chegada e acompanhe a situação do atendimento.",
+    "passos": [
+      {"titulo": "Selecionar a sessão", "detalhe": "Em Agenda da enfermagem, use Hoje, Sessões anteriores e os filtros para localizar o paciente.", "tela": "Agenda da enfermagem", "acao": "Hoje"},
+      {"titulo": "Confirmar identificação", "detalhe": "Abra a sessão correta e confira nome, data e informações de alerta.", "tela": "Sessão de enfermagem", "acao": "Abrir sessão"},
+      {"titulo": "Registrar chegada", "detalhe": "Preencha a chegada e os sinais vitais disponíveis. Salve e confira a confirmação antes de prosseguir.", "tela": "Registro de chegada", "acao": "Salvar chegada"}
+    ]
+  },
+  {
+    "id": "evolucao-enfermagem",
+    "titulo": "Evolução da enfermagem",
+    "grupo": "Enfermagem",
+    "papel": "Enfermagem em sessão elegível",
+    "resumo": "Registre observações e aplicação em uma sessão autorizada.",
+    "passos": [
+      {"titulo": "Abrir o formulário", "detalhe": "Na sessão elegível, abra o registro da enfermagem. A edição depende da permissão e reserva da sessão.", "tela": "Sessão de enfermagem", "acao": "Registrar evolução"},
+      {"titulo": "Descrever a assistência", "detalhe": "Preencha sinais vitais, alergias, intercorrências, observações e dados da aplicação quando pertinentes.", "tela": "Evolução da enfermagem", "acao": "Aplicar modelo"},
+      {"titulo": "Salvar e conferir", "detalhe": "Revise o texto, salve a evolução e confirme o estado atualizado da sessão.", "tela": "Evolução da enfermagem", "acao": "Salvar evolução"}
+    ]
+  },
+  {
+    "id": "pendencias",
+    "titulo": "Pendências e documentos a assinar",
+    "grupo": "Continuidade",
+    "papel": "Profissionais conforme acesso",
+    "resumo": "Retome sessões sem conclusão e documentos que aguardam assinatura.",
+    "passos": [
+      {"titulo": "Abrir Pendências", "detalhe": "Confira atendimentos sem conclusão clínica e rascunhos próprios. Os itens mostram a próxima ação.", "tela": "Minhas pendências", "acao": "Conferir atendimento"},
+      {"titulo": "Abrir o item exato", "detalhe": "Em Documentos para assinar, selecione o documento listado; a ficha abre diretamente nesse registro.", "tela": "Documentos para assinar", "acao": "Abrir este documento"},
+      {"titulo": "Revisar e concluir", "detalhe": "Confira o rascunho e PDF, corrija se necessário e assine apenas quando o SafeID estiver habilitado.", "tela": "Ficha · Documentos", "acao": "Abrir PDF"}
+    ]
+  },
+  {
+    "id": "anexos-avulso",
+    "titulo": "Anexos e atendimento fora da agenda",
+    "grupo": "Prontuário",
+    "papel": "Profissionais com permissões correspondentes",
+    "resumo": "Consulte anexos e inicie atendimento fora da agenda quando permitido.",
+    "passos": [
+      {"titulo": "Abrir ficha", "detalhe": "Busque o paciente e confira a identificação antes de anexar ou iniciar novo atendimento.", "tela": "Ficha do paciente", "acao": "Abrir ficha"},
+      {"titulo": "Consultar ou enviar anexo", "detalhe": "Na aba Anexos, abra arquivos disponíveis. O botão Enviar anexo aparece apenas com permissão.", "tela": "Ficha · Anexos", "acao": "Enviar anexo"},
+      {"titulo": "Atender agora", "detalhe": "Se seu perfil permitir, use Atender agora para abrir um atendimento fora da agenda e registre a sessão.", "tela": "Ficha do paciente", "acao": "Atender agora"}
+    ]
+  },
+  {
+    "id": "termos-paciente",
+    "titulo": "Termos do paciente",
+    "grupo": "Atendimento presencial",
+    "papel": "Equipe com coleta habilitada",
+    "resumo": "Acesse a coleta de termos e confira o estado do consentimento.",
+    "passos": [
+      {"titulo": "Abrir a coleta", "detalhe": "No menu, selecione Termos do paciente quando a área estiver disponível para seu acesso.", "tela": "Áreas do consultório", "acao": "Termos do paciente"},
+      {"titulo": "Confirmar o paciente", "detalhe": "Na página de termos, localize e confirme o paciente antes de preparar qualquer documento.", "tela": "Portal de termos", "acao": "Localizar paciente"},
+      {"titulo": "Conferir a conclusão", "detalhe": "Siga as instruções da coleta e verifique o estado final do termo na própria página.", "tela": "Termos", "acao": "Conferir estado"}
+    ]
+  }
+]

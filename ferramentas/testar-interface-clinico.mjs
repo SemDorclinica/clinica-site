@@ -84,6 +84,7 @@ try{
   await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/atendimento-clinico-desktop.png',fullPage:true});await page.setViewportSize({width:820,height:1180});
   await page.getByRole('button',{name:'Copiar última evolução'}).click();
   assert.equal(await page.locator('textarea[data-campo=textoEvolucao]').inputValue(),registro.historico[0].textoEvolucao);
+  await page.setViewportSize({width:320,height:900});await page.screenshot({path:'artifacts/evolucao-preenchida-celular.png',fullPage:true});await page.setViewportSize({width:820,height:1180});
   await page.getByLabel('EVA antes, de zero a dez').fill('6');
   await page.getByLabel('EVA antes, de zero a dez').press('ArrowRight');
   assert.equal(await page.getByLabel('EVA antes, de zero a dez').evaluate(el=>document.activeElement===el),true);
@@ -118,6 +119,7 @@ try{
   await page.getByRole('button',{name:'Voltar',exact:true}).click();
   await page.getByRole('button',{name:'Nova prescrição'}).click();
   await page.locator('#tipo-documento').selectOption('infusao');await page.locator('#texto-documento-editor').fill('Texto fictício\nSegunda linha');
+  await page.setViewportSize({width:320,height:900});await page.screenshot({path:'artifacts/prescricao-preenchida-celular.png'});await page.setViewportSize({width:820,height:1180});
   assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);

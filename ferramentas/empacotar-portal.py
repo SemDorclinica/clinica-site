@@ -17,7 +17,7 @@ if destino.exists():
     shutil.rmtree(destino)
 destino.mkdir(parents=True, exist_ok=True)
 arquivos = ["index.html", "portal.css", "portal.js", "marca/logo.png", "marca/cores.css", "marca/plex-sans-400.woff2", "marca/plex-sans-600.woff2", "marca/OFL.txt"]
-extensoes_publicas = {'.html', '.css', '.js', '.mjs', '.png', '.woff2', '.bcmap', '.pfb', '.ttf'}
+extensoes_publicas = {'.html', '.css', '.js', '.mjs', '.json', '.mp4', '.png', '.woff2', '.bcmap', '.pfb', '.ttf'}
 arquivos += [p.relative_to(raiz / 'portal').as_posix() for p in sorted((raiz / 'portal' / 'profissional').rglob('*'))
              if p.is_file() and p.suffix.lower() in extensoes_publicas]
 hashes = {}

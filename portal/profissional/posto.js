@@ -72,6 +72,7 @@ export function criarPosto({estado,api,esc,dia,hora,montar,executar,recibo,abrir
     document.body.classList.toggle('portal-autenticado',e.pagina!=='entrada');
     if(ultimaFilaInfusoes!==null)atualizarAtalhoInfusoes(ultimaFilaInfusoes);
     document.querySelector('.topbar nav').hidden=e.pagina==='entrada';
+    document.querySelector('#nav-treinamento').hidden=e.pagina==='entrada';
     document.querySelector('#meu-dia').hidden=e.pagina==='entrada'||!!e.permissoes?.sessoesEnfermagem;
     document.querySelector('#nav-modelos').hidden=e.pagina==='entrada'||!(e.permissoes?.atender||e.permissoes?.sessoesEnfermagem||e.permissoes?.prescrever);
     document.querySelector('#nav-documentos').hidden=e.pagina==='entrada'||!e.permissoes?.prescrever;

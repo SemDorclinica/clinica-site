@@ -263,6 +263,7 @@ try{
     const depois=await salvar.boundingBox();
     assert.ok(depois.y>=0&&depois.y+depois.height<=900,'Salvar alcançável ao final do formulário em '+width);
   }
+  await page.setViewportSize({width:320,height:900});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'artifacts/enfermagem-preenchida-celular.png',fullPage:true});
   await page.setViewportSize({width:820,height:1180});
   await page.locator('#mensagem').evaluate(el=>el.hidden=true);
   await capturarEnfermagem('enfermagem-observacoes-tablet.png');
