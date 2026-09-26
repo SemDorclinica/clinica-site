@@ -24,8 +24,8 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
         </form></section><p id="erro" class="erro" role="alert"></p>
       <footer class="rodape-editor"><small id="situacao-gravacao">Sem alterações salvas nesta sessão.</small><div class="acoes"><button type="submit" form="en-form" id="en-salvar" disabled>Salvar chegada</button></div></footer>
     </section>`);
-  const avisoReserva=document.createElement('div');avisoReserva.className='painel';
-  avisoReserva.innerHTML='<p id="en-reserva-status" role="status">Conferindo disponibilidade da sessão…</p><button type="button" class="secundario" id="en-retomar-edicao">Retomar edição</button>';
+  const avisoReserva=document.createElement('div');avisoReserva.className='reserva-aviso';
+  avisoReserva.innerHTML='<p id="en-reserva-status" role="status">Conferindo disponibilidade da sessão…</p><button type="button" class="secundario" id="en-retomar-edicao" hidden>Retomar edição</button>';
   document.querySelector('#en-form').before(avisoReserva);
   document.querySelector('#en-voltar').onclick=()=>sairDaTela(()=>ficha(paciente,0,'enfermagem'));
   const salvo=etapa=>{
@@ -108,8 +108,8 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   await fluxo.carregarSessoes(paciente,'en-data');
   if(sessaoEscolhida)document.querySelector('#en-sessao').value=String(sessaoEscolhida.id);
   reserva=reservarTelaEnfermagem({paciente,api,form:document.querySelector('#en-form'),onChange:({ativa,mensagem})=>{
-    edicaoPronta=ativa;document.querySelector('#en-reserva-status').textContent=mensagem;
-    document.querySelector('#en-retomar-edicao').hidden=ativa;definirFase(fase);
+    edicaoPronta=ativa;avisoReserva.hidden=ativa;document.querySelector('#en-reserva-status').textContent=mensagem;
+    document.querySelector('#en-retomar-edicao').hidden=ativa||!document.querySelector('#en-sessao')?.value;definirFase(fase);
   }});
   document.querySelector('#en-retomar-edicao').onclick=()=>executar(()=>reserva.renovar());
   await reserva.renovar();

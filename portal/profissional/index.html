@@ -12,16 +12,29 @@
   <script type="module" src="/profissional/clinico.js"></script>
 <link rel="stylesheet" href="./modelos.css">
 <link rel="stylesheet" href="/profissional/marca.css">
+<link rel="stylesheet" href="/profissional/sistema.css">
 </head>
 <body>
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <symbol id="ico-agenda" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    <symbol id="ico-infusao" viewBox="0 0 24 24"><path d="M12 3c3 4.2 6 7.4 6 11a6 6 0 0 1-12 0c0-3.6 3-6.8 6-11Z"/></symbol>
+    <symbol id="ico-pendencia" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6m-6 4h6m-6 4h4"/></symbol>
+    <symbol id="ico-paciente" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21c0-4 2.6-6 7-6s7 2 7 6H5Z"/></symbol>
+    <symbol id="ico-documento" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v4h4M8 12h7M8 16h7"/></symbol>
+    <symbol id="ico-modelo" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></symbol>
+    <symbol id="ico-termo" viewBox="0 0 24 24"><path d="M7 3h10l3 3v15H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/><path d="M17 3v4h3M8 13h8M8 17h8"/></symbol>
+    <symbol id="ico-treino" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 8 6 4-6 4V8Z"/></symbol>
+  </svg>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
   <header class="topbar">
     <a href="/profissional/" aria-label="Clínica SemDor — meu dia"><img src="/marca/logo.png" alt="Clínica SemDor" width="152" height="48"></a>
     <span class="produto">Consultório</span>
-    <nav aria-label="Áreas do consultório" hidden>
-      <div class="nav-grupo" role="group" aria-label="Trabalho do dia"><span class="nav-grupo-titulo" aria-hidden="true">Trabalho do dia</span><button id="meu-dia" class="nav-item">Meu dia</button><button id="nav-enfermagem" class="nav-item" hidden>Agenda da enfermagem</button><button id="nav-infusoes" class="nav-item" hidden>Fila de infusões</button><button id="nav-pendencias" class="nav-item" hidden>Pendências</button></div>
-      <div class="nav-grupo" role="group" aria-label="Prontuário"><span class="nav-grupo-titulo" aria-hidden="true">Prontuário</span><button id="nav-pacientes" class="nav-item" hidden>Pacientes</button><button id="nav-documentos" class="nav-item" hidden>Documentos</button><button id="nav-modelos" class="nav-item" hidden>Modelos</button></div>
-      <div class="nav-grupo" role="group" aria-label="Atendimento presencial"><span class="nav-grupo-titulo" aria-hidden="true">Atendimento presencial</span><a href="/" id="portal-termos" class="nav-item">Termos do paciente</a></div>
+    <button id="menu-areas" type="button" class="secundario" aria-controls="nav-areas" aria-expanded="false">Áreas <span aria-hidden="true">☰</span></button>
+    <nav id="nav-areas" aria-label="Áreas do consultório" hidden>
+      <div class="nav-grupo" role="group" aria-label="Trabalho do dia"><span class="nav-grupo-titulo" aria-hidden="true">Trabalho do dia</span><button id="meu-dia" class="nav-item"><svg class="nav-icone" aria-hidden="true"><use href="#ico-agenda"/></svg>Meu dia</button><button id="nav-enfermagem" class="nav-item" hidden><svg class="nav-icone" aria-hidden="true"><use href="#ico-agenda"/></svg>Agenda da enfermagem</button><button id="nav-infusoes" class="nav-item" hidden><svg class="nav-icone" aria-hidden="true"><use href="#ico-infusao"/></svg><span class="nav-rotulo">Fila de infusões</span></button><button id="nav-pendencias" class="nav-item" hidden><svg class="nav-icone" aria-hidden="true"><use href="#ico-pendencia"/></svg>Pendências</button></div>
+      <div class="nav-grupo" role="group" aria-label="Prontuário"><span class="nav-grupo-titulo" aria-hidden="true">Prontuário</span><button id="nav-pacientes" class="nav-item" hidden><svg class="nav-icone" aria-hidden="true"><use href="#ico-paciente"/></svg>Pacientes</button><button id="nav-documentos" class="nav-item" hidden><svg class="nav-icone" aria-hidden="true"><use href="#ico-documento"/></svg>Documentos</button><button id="nav-modelos" class="nav-item" hidden><svg class="nav-icone" aria-hidden="true"><use href="#ico-modelo"/></svg>Modelos</button></div>
+      <div class="nav-grupo" role="group" aria-label="Atendimento presencial"><span class="nav-grupo-titulo" aria-hidden="true">Atendimento presencial</span><a href="/" id="portal-termos" class="nav-item"><svg class="nav-icone" aria-hidden="true"><use href="#ico-termo"/></svg>Termos do paciente</a></div>
+      <div class="nav-grupo" role="group" aria-label="Ajuda"><span class="nav-grupo-titulo" aria-hidden="true">Ajuda</span><a href="/profissional/treinamento/" id="nav-treinamento" class="nav-item" hidden><svg class="nav-icone" aria-hidden="true"><use href="#ico-treino"/></svg>Treinamento</a></div>
     </nav>
     <button id="sair" class="discreto" hidden>Sair</button>
   </header>

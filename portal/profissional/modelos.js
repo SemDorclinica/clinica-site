@@ -25,26 +25,30 @@ export function criarBibliotecaModelos({estado,api,esc,montar,executar,recibo,li
   function erro(t){const el=document.querySelector('#erro');if(el)el.textContent=t||'';}
   function renderLista(){
     const e=estado(),enfermagem=categoria==='enfermagem';
-    document.querySelector('#modelos-painel').innerHTML=`<div class="linha modelos-cabecalho"><label class="campo"><span>Buscar por nome</span><input id="modelos-busca" type="search" autocomplete="off"></label><button type="button" id="modelo-novo">Novo modelo</button></div>
-      <div id="modelos-lista" class="en-lista-modelos" aria-live="polite"></div><div id="modelo-editor"></div>`;
-    const busca=document.querySelector('#modelos-busca'),lista=document.querySelector('#modelos-lista');
-    function filtrar(){lista.replaceChildren();for(const m of modelos.filter(m=>normal(m.nome).includes(normal(busca.value)))){
+    document.querySelector('#modelos-painel').innerHTML=`<div class="modelos-biblioteca"><section class="modelos-listagem" aria-label="Modelos disponíveis"><div class="linha modelos-cabecalho"><label class="campo"><span>Buscar por nome</span><input id="modelos-busca" type="search" autocomplete="off"></label><button type="button" id="modelo-novo">Novo modelo</button></div>
+      <p id="modelos-contagem" class="suave modelos-contagem" role="status"></p><div id="modelos-lista" class="en-lista-modelos" aria-live="polite"></div></section><section id="modelo-editor" class="modelo-editor-area" aria-label="Editor de modelo" hidden></section></div>`;
+    const busca=document.querySelector('#modelos-busca'),lista=document.querySelector('#modelos-lista'),editor=document.querySelector('#modelo-editor'),biblioteca=document.querySelector('.modelos-biblioteca');
+    function marcarSelecionado(){lista.querySelectorAll('.en-modelo-linha').forEach(linha=>{const ativo=!!selecionado&&linha.dataset.modeloId===String(selecionado.id);linha.classList.toggle('selecionado',ativo);linha.querySelector('button').setAttribute('aria-current',String(ativo));});}
+    function fecharEditor(){selecionado=null;e.alterado=false;editor.replaceChildren();editor.hidden=true;biblioteca.classList.remove('em-edicao');marcarSelecionado();}
+    function filtrar(){lista.replaceChildren();const encontrados=modelos.filter(m=>normal(m.nome).includes(normal(busca.value)));document.querySelector('#modelos-contagem').textContent=`${encontrados.length} ${encontrados.length===1?'modelo encontrado':'modelos encontrados'}`;for(const m of encontrados){
       const linha=document.createElement('div'),titulo=document.createElement('strong'),botao=document.createElement('button');
-      linha.className='en-modelo-linha';titulo.textContent=m.nome+(m.compartilhado?' · compartilhado':'');
+      linha.className='en-modelo-linha';linha.dataset.modeloId=String(m.id);titulo.textContent=m.nome+(m.compartilhado?' · compartilhado':'');
       botao.type='button';botao.className='secundario';botao.textContent='Editar';botao.onclick=()=>trocar(m);linha.append(titulo,botao);lista.append(linha);
-    }if(!lista.children.length){const vazio=document.createElement('p');vazio.className='suave';vazio.textContent='Nenhum modelo encontrado.';lista.append(vazio);}}
+    }if(!lista.children.length){const vazio=document.createElement('p');vazio.className='suave';vazio.textContent=busca.value.trim()?'Nenhum modelo com esse nome.':'Nenhum modelo cadastrado nesta categoria.';lista.append(vazio);}marcarSelecionado();}
     busca.oninput=filtrar;document.querySelector('#modelo-novo').onclick=()=>trocar(null);filtrar();
     function trocar(m){if(e.alterado){confirmar('Descartar edição?','Há alterações no modelo que ainda não foram salvas.',()=>{e.alterado=false;editar(m);},'Descartar edição');return;}editar(m);}
-    function editar(m){selecionado=m;e.alterado=false;const ed=document.querySelector('#modelo-editor');
+    function editar(m){selecionado=m;e.alterado=false;const ed=editor;ed.hidden=false;biblioteca.classList.add('em-edicao');marcarSelecionado();
       ed.innerHTML=`<form id="modelo-form" class="modelo-form"><h2>${m?'Editar modelo':'Novo modelo'}</h2>
         <label class="campo"><span>Nome</span><input name="nome" maxlength="${enfermagem?100:100}" required value="${esc(m?.nome)}"></label>
         ${enfermagem?`<label class="campo"><span>Texto da evolução de enfermagem</span><textarea name="texto" maxlength="4000" required>${esc(m?.texto)}</textarea></label><p class="suave">Sinais vitais, alergias e horários são preenchidos em cada sessão.</p>`:
         `<label class="check"><input name="compartilhado" type="checkbox" ${m?.compartilhado?'checked':''} ${m?'disabled':''}> Compartilhar com a equipe</label><p class="suave">Somente a gerência pode criar ou editar modelos compartilhados.</p>${campos.map(([id,nome,limite])=>`<label class="campo"><span>${nome}</span><textarea name="${id}" maxlength="${limite}">${esc(m?.[id])}</textarea></label>`).join('')}`}
         <div class="acoes"><button type="button" class="secundario" id="modelo-cancelar">Cancelar</button><button type="submit">Salvar modelo</button>${!enfermagem&&m?'<button type="button" class="discreto perigo" id="modelo-arquivar">Arquivar</button>':''}</div></form>`;
       const form=document.querySelector('#modelo-form');form.oninput=()=>e.alterado=true;
-      document.querySelector('#modelo-cancelar').onclick=()=>{if(e.alterado)confirmar('Descartar edição?','Há alterações no modelo que ainda não foram salvas.',()=>{e.alterado=false;ed.replaceChildren();},'Descartar edição');else ed.replaceChildren();};
+      document.querySelector('#modelo-cancelar').onclick=()=>{if(e.alterado)confirmar('Descartar edição?','Há alterações no modelo que ainda não foram salvas.',fecharEditor,'Descartar edição');else fecharEditor();};
       form.onsubmit=event=>{event.preventDefault();executar(()=>salvar(form,m,true));};
       document.querySelector('#modelo-arquivar')?.addEventListener('click',()=>confirmar('Arquivar modelo?','Ele sairá da busca, sem alterar evoluções já registradas.',()=>executar(()=>salvar(form,m,false)),'Arquivar'));
+      if(matchMedia('(max-width: 1023px)').matches)ed.scrollIntoView({block:'start'});
+      form.querySelector('[name="nome"]').focus({preventScroll:true});
     }
   }
   async function salvar(form,m,ativo){

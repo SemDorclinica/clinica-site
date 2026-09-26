@@ -82,6 +82,22 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 @media(max-width:900px){.en-vitais{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.en-contexto,.en-vitais{grid-template-columns:1fr}.en-busca-modelo .linha{flex-direction:column}.en-busca-modelo .linha button{width:100%}.enfermagem-editor .rodape-editor .acoes{width:100%}.enfermagem-editor .rodape-editor button{width:100%}}
 
+/* O registro de enfermagem acompanha a sequência real do atendimento. */
+#en-painel-evolucao{max-width:1020px;margin-inline:auto;padding-top:var(--space-8)}
+.enfermagem-editor #en-form>h2{margin:var(--space-6) 0 var(--space-4)}
+.enfermagem-editor .en-intro{padding:var(--space-3) var(--space-4);border-left:3px solid var(--acento);background:var(--acento-suave);border-radius:0 var(--radius-control) var(--radius-control) 0}
+.en-fases{width:max-content;max-width:100%;padding:4px;gap:4px;border:1px solid var(--borda);border-radius:var(--radius-control);background:var(--fundo)}
+.en-fases button{min-height:40px;border:1px solid transparent;background:transparent;color:var(--texto-secundario);padding:8px 16px}
+.en-fases button:hover{background:var(--superficie-hover)}
+.en-fases button[aria-pressed=true]{background:var(--superficie);border-color:var(--borda-hover);color:var(--acento)}
+#en-fase-status{font-size:.8125rem;margin-bottom:var(--space-8)}
+.enfermagem-editor .en-secao{margin-top:var(--space-8);padding-top:var(--space-8)}
+.enfermagem-editor .en-secao>h2{margin:0 0 var(--space-4)}
+.en-busca-modelo{background:var(--cinza-50)}
+.en-complemento{background:var(--cinza-50);padding:var(--space-6)}
+@media(min-width:1100px){.enfermagem-editor .en-vitais{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:600px){#en-painel-evolucao{padding-top:var(--space-6)}.en-fases{width:100%}.en-fases button{flex:1;padding-inline:var(--space-2)}.en-complemento{padding:var(--space-4)}}
+
 /* Somente o PDF explicitamente preparado pode sair na impressão. */
 #impressao-pdf{display:none}
 @media print{
