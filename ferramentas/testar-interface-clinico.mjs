@@ -156,19 +156,19 @@ try{
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);
   bloquearAtividade=true;await page.clock.fastForward(45001);
-  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();
+  await page.getByRole('button',{name:'Salvar e concluir atendimento',exact:true}).click();
   for(let i=0;i<30&&!liberarAtividade;i++)await new Promise(r=>setTimeout(r,100));
   assert.equal(typeof liberarAtividade,'function','Gesto real solicita renovação de atividade');
   assert.equal(salvos.length,0,'POST clínico aguarda confirmação da atividade');
   liberarAtividade();bloquearAtividade=false;
   await page.getByText(/Não foi possível confirmar o envio/).waitFor();
-  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();
+  await page.getByRole('button',{name:'Salvar e concluir atendimento',exact:true}).click();
   await page.getByText('Sessão salva e concluída. 1 guia(s) aplicável(is).',{exact:true}).waitFor();
   assert.equal(salvos[0].idempotencia,salvos[1].idempotencia);assert.equal(salvos[1].evolucao.mapa.pontos.length,1);assert.equal(salvos[1].evolucao.evaAntes,6);
   assert.equal(salvos.at(-1).consumo,undefined);
   assert.equal(materiaisConsultas,0,'Conclusão não consulta estoque');
   assert.equal(await page.getByRole('button',{name:'Registrar materiais',exact:true}).count(),0,'Desativado por padrão');
-  assert.equal(await page.getByRole('button',{name:'Salvar sessão',exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'Salvar e concluir atendimento',exact:true}).count(),0);
   assert.equal(salvos.at(-1).concluirAoSalvar,true);
   assert.equal(registro.agendamento.finalizado,true);
   // Liberação explícita; somente uma ação separada abre os materiais da sessão concluída.
@@ -208,7 +208,7 @@ try{
   await page.reload();await page.getByRole('button',{name:'Atender'}).click();
   await page.getByText(registro.pendenciaConclusao,{exact:true}).waitFor();
   assert.equal(await page.locator('[data-acao=finalizar]').count(),0);
-  await page.getByRole('button',{name:'Salvar sessão',exact:true}).click();
+  await page.getByRole('button',{name:'Salvar e concluir atendimento',exact:true}).click();
   await page.getByText('Sessão salva e concluída. 1 guia(s) aplicável(is).',{exact:true}).waitFor();
   assert.equal(salvos.at(-1).finalizar,false);
   assert.equal(salvos.at(-1).houveEnfermagem,null);assert.equal(salvos.at(-1).concluirAoSalvar,true);assert.equal(registro.agendamento.finalizado,true);await page.getByText(registro.pendenciaConclusao,{exact:true}).waitFor();
