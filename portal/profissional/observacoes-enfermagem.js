@@ -10,8 +10,12 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   montar(`<button type="button" class="discreto voltar" id="en-voltar">← Voltar à ficha</button>
     <header class="paciente-cabecalho"><span class="selo">Evolução de enfermagem</span><h1>${esc(nome)}</h1><p class="suave">Registre a chegada agora e o estado após a aplicação mais tarde, na mesma sessão.</p></header>
     <section class="folha editor enfermagem-editor">
-      <div class="painel"><button type="button" id="en-colher-termos" class="secundario">Termos desta sessão · colher assinatura</button><p class="suave">TCLE: assinatura única na clínica. Termo BSV: assinatura do dia, vinculada ao paciente desta evolução.</p></div>
-      <section class="painel" id="en-painel-evolucao">
+      <div class="abas en-secoes" role="tablist" aria-label="Conteúdo da sessão">
+        <button type="button" id="en-aba-evolucao" class="aba" role="tab" aria-selected="true" aria-controls="en-painel-evolucao">Evolução</button>
+        <button type="button" id="en-colher-termos" class="aba" role="tab" aria-selected="false" aria-controls="en-painel-termos" tabindex="-1">Termos de consentimento</button>
+      </div>
+      <section id="en-painel-termos" class="termos-na-evolucao" role="tabpanel" aria-labelledby="en-colher-termos" hidden></section>
+      <section class="painel" id="en-painel-evolucao" role="tabpanel" aria-labelledby="en-aba-evolucao">
         <p class="suave en-intro">Preencha somente o que foi observado. Os modelos preenchem apenas o texto da evolução.</p>
         <form id="en-form"><h2>Momento do atendimento</h2><div class="en-contexto">${campo('en-data','Data da observação',sessaoEscolhida?.dataHora.slice(0,10)||hoje(),'date','required')}${fluxo.sessao()}</div>
           <div class="en-fases" role="group" aria-label="Momento da evolução"><button type="button" class="secundario" id="en-fase-chegada" aria-pressed="true">1 · Chegada</button><button type="button" class="secundario" id="en-fase-fim" aria-pressed="false">2 · Após aplicação</button></div><p id="en-fase-status" class="suave" role="status">Registre os sinais vitais e a evolução na chegada.</p>
@@ -25,16 +29,32 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
         </form></section><p id="erro" class="erro" role="alert"></p>
       <footer class="rodape-editor"><small id="situacao-gravacao">Sem alterações salvas nesta sessão.</small><div class="acoes"><button type="submit" form="en-form" id="en-salvar" disabled>Salvar chegada</button></div></footer>
     </section>`);
+  const painelTermos=document.querySelector('#en-painel-termos');
+  function mostrarTermos(abrir){
+    document.querySelector('#en-painel-evolucao').hidden=abrir;painelTermos.hidden=!abrir;
+    document.querySelector('.enfermagem-editor>.rodape-editor').hidden=abrir;
+    for(const [id,ativo] of [['en-aba-evolucao',!abrir],['en-colher-termos',abrir]]){const b=document.querySelector('#'+id);b.setAttribute('aria-selected',String(ativo));b.tabIndex=ativo?0:-1;}
+  }
+  document.querySelector('#en-aba-evolucao').onclick=()=>mostrarTermos(false);
   document.querySelector('#en-colher-termos').onclick=()=>executar(async()=>{
     const sessaoId=Number(val('en-sessao'));if(!sessaoId)throw new Error('Selecione a sessão BSV antes de colher os termos.');
-    const folha=document.querySelector('.enfermagem-editor');folha.hidden=true;
-    const painel=document.createElement('section');painel.className='termos-na-evolucao';
-    painel.innerHTML=`<button type="button" class="secundario" id="en-retornar-termos">Voltar à evolução · encerrar termos não assinados</button><iframe title="Termos do paciente nesta evolução" src="/profissional/coleta.html?paciente=${paciente}&sessao=${sessaoId}"></iframe>`;
-    folha.after(painel);const frame=painel.querySelector('iframe');
-    const finalizar=event=>{if(event.origin!==location.origin||event.source!==frame.contentWindow||event.data?.tipo!=='termos-concluidos')return;window.removeEventListener('message',finalizar);painel.remove();folha.hidden=false;document.querySelector('#en-colher-termos').focus();};
-    window.addEventListener('message',finalizar);
-    document.querySelector('#en-retornar-termos').onclick=()=>frame.contentWindow.postMessage({tipo:'voltar-evolucao'},location.origin);
+    if(painelTermos.dataset.sessao!==String(sessaoId)){
+      if(painelTermos.dataset.coletaAtiva==='true')throw new Error('Conclua a coleta aberta antes de trocar a sessão.');
+      painelTermos.dataset.sessao=String(sessaoId);
+      painelTermos.innerHTML=`<iframe title="Termos do paciente nesta evolução" src="/profissional/coleta.html?paciente=${paciente}&sessao=${sessaoId}"></iframe>`;
+    }
+    mostrarTermos(true);
+    const frame=painelTermos.querySelector('iframe');const ajustar=()=>{if(!painelTermos.hidden&&frame.contentDocument?.body)frame.style.height=Math.max(480,frame.contentDocument.body.scrollHeight)+24+'px';};frame.onload=ajustar;requestAnimationFrame(ajustar);
   });
+  document.querySelectorAll('.en-secoes [role=tab]').forEach((b,i)=>b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const id=e.key==='Home'?'en-aba-evolucao':e.key==='End'?'en-colher-termos':i===0?'en-colher-termos':'en-aba-evolucao';document.querySelector('#'+id).click();document.querySelector('#'+id).focus();});
+  const receberColeta=event=>{
+    const frame=painelTermos.querySelector('iframe');if(event.origin!==location.origin||event.source!==frame?.contentWindow)return;
+    if(event.data?.tipo==='coleta-altura'&&Number.isFinite(event.data.altura)&&event.data.altura>200&&!painelTermos.hidden)frame.style.height=Math.min(12000,Math.max(480,event.data.altura))+'px';
+    if(event.data?.tipo==='coleta-estado')painelTermos.dataset.coletaAtiva=String(event.data.ativa===true);
+    if(event.data?.tipo==='termos-concluidos'){painelTermos.replaceChildren();delete painelTermos.dataset.sessao;painelTermos.dataset.coletaAtiva='false';mostrarTermos(false);document.querySelector('#en-aba-evolucao').focus();}
+  };
+  window.addEventListener('message',receberColeta);
+  const limpezaColeta=new MutationObserver(()=>{if(!painelTermos.isConnected){window.removeEventListener('message',receberColeta);limpezaColeta.disconnect();}});limpezaColeta.observe(document.querySelector('#conteudo'),{childList:true,subtree:true});
   document.querySelector('#en-gerenciar-modelos').onclick=()=>document.querySelector('#nav-modelos').click();
   const avisoReserva=document.createElement('div');avisoReserva.className='reserva-aviso';
   avisoReserva.innerHTML='<p id="en-reserva-status" role="status">Conferindo disponibilidade da sessão…</p><button type="button" class="secundario" id="en-retomar-edicao" hidden>Retomar edição</button>';

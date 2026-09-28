@@ -136,12 +136,13 @@ async function conferir(id) {
   if(embutida){
     document.querySelector('#acesso-clinico').hidden=true;
     document.querySelector('#voltar').textContent='Voltar à evolução';
-    document.querySelector('#entregar').textContent='Colher assinaturas nesta sessão';
+    document.querySelector('#entregar').textContent='Ler e colher assinatura';
+    document.querySelector('#preparar').previousElementSibling.textContent='Conferência para assinatura';
     document.querySelector('aside h2').textContent='Conferir identidade';
     document.querySelector('#preparar .nota').textContent='A enfermagem acompanha a coleta. O paciente lê, responde e assina cada termo aqui, dentro da sessão.';
     document.querySelectorAll('[target="_blank"]').forEach(a=>a.removeAttribute('target'));
   }
-  document.querySelector('#preparar').onsubmit=executar(async e=>{const f=new FormData(e.currentTarget);const modelos=f.getAll('modelos').map(Number);if(!modelos.length)throw new Error('Selecione pelo menos um termo pendente.');const r=await api(embutida?'/sessoes/'+sessaoDaEvolucao+'/preparar-termos':'/preparar',{pacienteId:id,modelos,nascimento:f.get('nascimento'),identidadeConferida:f.get('identidade')});if(embutida)tokenColeta=r.token;avisarBloqueio();await iniciar();});
+  document.querySelector('#preparar').onsubmit=executar(async e=>{const f=new FormData(e.currentTarget);const modelos=f.getAll('modelos').map(Number);if(!modelos.length)throw new Error('Selecione pelo menos um termo pendente.');const r=await api(embutida?'/sessoes/'+sessaoDaEvolucao+'/preparar-termos':'/preparar',{pacienteId:id,modelos,nascimento:f.get('nascimento'),identidadeConferida:f.get('identidade')});if(embutida){tokenColeta=r.token;parent.postMessage({tipo:'coleta-estado',ativa:true},location.origin);}avisarBloqueio();await iniciar();});
   vincularRetomadas();agendarPainel();
 }
 async function paciente() {
@@ -212,3 +213,6 @@ canal?.addEventListener('message',()=>{document.body.classList.add('privado');re
 window.addEventListener('pageshow',e=>{if(e.persisted){document.body.classList.add('privado');revalidar();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){retorno++;clearTimeout(timer);document.body.classList.add('privado');}else revalidar();});
 iniciar();
+if(embutida){
+  new ResizeObserver(()=>parent.postMessage({tipo:'coleta-altura',altura:Math.max(app.scrollHeight,document.body.scrollHeight)+24},location.origin)).observe(app);
+}

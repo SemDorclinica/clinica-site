@@ -300,14 +300,15 @@ try{
   assert.equal(await page.locator('#en-fase-chegada').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#en-temperatura').count(),0);assert.equal(await page.locator('#en-dor').count(),0);
   assert.equal(await page.getByRole('tab',{name:'Modelos de enfermagem'}).count(),0);
-  assert.deepEqual(await page.locator('#nav-areas .nav-item:visible').evaluateAll(es=>es.map(e=>e.id)),['nav-enfermagem','nav-infusoes','nav-pacientes']);
+  assert.deepEqual(await page.locator('#nav-areas .nav-item:visible').evaluateAll(es=>es.map(e=>e.id)),['nav-enfermagem','nav-infusoes']);
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');await page.waitForFunction(()=>!document.querySelector('#en-texto').readOnly);
   await page.locator('#en-texto').fill('Observação preservada durante a coleta');
   await page.locator('#en-colher-termos').click();
   const frame=page.frameLocator('iframe[title="Termos do paciente nesta evolução"]');
-  await frame.getByRole('button',{name:'Voltar à evolução',exact:true}).waitFor();assert.equal(context.pages().length,1);
-  await page.locator('#mensagem').evaluate(e=>e.hidden=true);await page.screenshot({path:'artifacts/termos-dentro-evolucao.png',fullPage:true});
-  await frame.getByRole('button',{name:'Voltar à evolução',exact:true}).click();await page.locator('#en-texto').waitFor();
+  await frame.getByRole('button',{name:'Ler e colher assinatura',exact:true}).waitFor();assert.equal(context.pages().length,1);
+  await page.locator('#en-aba-evolucao').click();assert.equal(await page.locator('#en-texto').inputValue(),'Observação preservada durante a coleta');await page.locator('#en-colher-termos').click();
+  await page.locator('#mensagem').evaluate(e=>e.hidden=true);await frame.locator('#entregar').waitFor();await page.waitForFunction(()=>{const f=document.querySelector('.termos-na-evolucao iframe');return f&&f.clientHeight>=f.contentDocument.documentElement.scrollHeight-2;});await page.screenshot({path:'artifacts/termos-dentro-evolucao.png',fullPage:true});
+  await page.locator('#en-aba-evolucao').click();await page.locator('#en-texto').waitFor();
   assert.equal(await page.locator('#en-texto').inputValue(),'Observação preservada durante a coleta');
   await page.locator('#en-texto').fill('');await page.locator('#en-gerenciar-modelos').click();
   await page.getByRole('button',{name:'Sair sem salvar',exact:true}).click();await page.getByRole('heading',{name:'Modelos',exact:true}).waitFor();
@@ -324,8 +325,8 @@ try{
   assert.equal(modelosEnfermagem.length,2);await validar();
   await page.locator('#mensagem').evaluate(el=>el.hidden=true);
   await capturarEnfermagem('enfermagem-modelos-tablet.png');
-  await page.locator('#nav-pacientes').click();await page.getByLabel('Nome ou documento do paciente').fill('Paciente');await page.getByRole('button',{name:'Buscar paciente'}).click();
-  await page.getByRole('button',{name:'Abrir ficha'}).click();await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();
+  await page.locator('#nav-enfermagem').click();await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.locator('[data-sessao-enfermagem]').click();if(!ficha.enfermagem.some(e=>e.faseAtendimento==='Chegada')||!ficha.enfermagem.some(e=>e.faseAtendimento==='AposAplicacao')){await page.locator('#en-voltar').waitFor();await page.locator('#en-voltar').click();}
+  await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();
   await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
   await page.waitForFunction(()=>!document.querySelector('#en-salvar')?.disabled);
@@ -395,7 +396,7 @@ try{
   assert.equal(ficha.enfermagem.filter(e=>e.agendamentoId===101&&e.faseAtendimento).length,2);
   // Exercita o vínculo de um registro legado avulso.
   ficha.enfermagem[0].agendamentoId=null;
-  await page.locator('#nav-pacientes').click();await page.getByLabel('Nome ou documento do paciente').fill('Paciente');await page.getByRole('button',{name:'Buscar paciente'}).click();await page.getByRole('button',{name:'Abrir ficha'}).click();await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();
+  await page.locator('#nav-enfermagem').click();await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.locator('[data-sessao-enfermagem]').click();if(!ficha.enfermagem.some(e=>e.faseAtendimento==='Chegada')||!ficha.enfermagem.some(e=>e.faseAtendimento==='AposAplicacao')){await page.locator('#en-voltar').waitFor();await page.locator('#en-voltar').click();}await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();
   await page.getByRole('button',{name:'Vincular à sessão',exact:true}).click();await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');await page.getByLabel('Motivo do vínculo',{exact:true}).fill('Registro tardio de teste');await validar();await page.getByRole('button',{name:'Vincular à sessão original',exact:true}).click();await page.getByText('Vinculada à sessão #101',{exact:true}).first().waitFor();
   await page.getByRole('button',{name:'Registrar infusão externa realizada',exact:true}).click();
   const dataExecucao=page.getByLabel('Data da execução',{exact:true});

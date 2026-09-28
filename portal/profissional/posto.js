@@ -95,7 +95,7 @@ export function criarPosto({estado,api,esc,dia,hora,montar,executar,recibo,abrir
       item.hidden=e.pagina==='entrada'||id==='nav-infusoes'&&!podeInfusao||id==='nav-enfermagem'&&!e.permissoes?.sessoesEnfermagem;
     }
     const soEnfermagem=!!e.permissoes?.enfermagem&&!e.permissoes?.atender&&!e.permissoes?.prescrever;
-    if(soEnfermagem){for(const id of ['meu-dia','nav-modelos','nav-documentos','nav-pendencias','nav-treinamento','portal-termos'])document.querySelector('#'+id).hidden=true;document.querySelector('#nav-enfermagem').lastChild.textContent='Agenda';}
+    if(soEnfermagem){for(const id of ['meu-dia','nav-pacientes','nav-modelos','nav-documentos','nav-pendencias','nav-treinamento','portal-termos'])document.querySelector('#'+id).hidden=true;document.querySelector('#nav-enfermagem').lastChild.textContent='Agenda';}
     document.querySelectorAll('.nav-grupo').forEach(grupo=>{grupo.hidden=![...grupo.querySelectorAll('.nav-item')].some(item=>!item.hidden);});
     if(e.pagina==='infusao'&&!e.safeid&&!document.querySelector('#aviso-safeid-infusao')){
       const botao=document.querySelector('#conteudo .rodape-editor [data-acao="assinar"]:disabled');
