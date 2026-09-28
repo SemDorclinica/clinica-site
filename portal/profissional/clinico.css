@@ -152,3 +152,29 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 .fila-infusao-item .selo{display:block;margin-bottom:4px}
 @media(max-width:900px){.topbar{padding:12px 24px 0}.topbar .produto{display:block;border-left:1px solid var(--borda)}.topbar nav{width:100%;padding:0}.nav-grupo+.nav-grupo{padding-left:12px}.nav-grupo-titulo{display:none}}
 @media(max-width:600px){.topbar{grid-template-columns:auto 1fr auto;gap:8px;padding:8px 16px 0}.topbar nav{order:initial;width:100%;margin:0;padding:0;flex-wrap:wrap;overflow:visible;gap:0}.nav-grupo{width:100%;min-height:48px;flex-wrap:wrap;gap:0}.nav-grupo+.nav-grupo{border-left:0;border-top:1px solid var(--borda);padding-left:0}.nav-item{min-height:48px;font-size:.8125rem;padding:8px 6px}.topbar .produto{display:none}}
+
+/* Feedback de infusão: o diálogo nativo bloqueia repetição por toque e teclado. */
+#progresso-infusao{width:min(420px,calc(100% - 32px));padding:28px;text-align:center;cursor:progress}
+#progresso-infusao p[role=status]{font-weight:600;margin:14px 0 6px}
+#progresso-infusao::backdrop{background:#11182740}
+.indicador-progresso{display:inline-block;width:32px;height:32px;border:3px solid var(--borda);border-top-color:var(--acento);border-radius:50%;animation:infusao-girar .9s linear infinite}
+#mensagem.confirmado{background:#14532d;color:white;animation:infusao-confirmar .18s ease-out}
+#mensagem.confirmado>span{display:inline-block;font-weight:700;margin-right:6px}
+@keyframes infusao-girar{to{transform:rotate(360deg)}}
+@keyframes infusao-confirmar{from{bottom:18px}to{bottom:24px}}
+@media(prefers-reduced-motion:reduce){.indicador-progresso,#mensagem.confirmado{animation:none}}
+
+.legenda-etapas{color:#536175;margin:12px 0;font-size:.8125rem}
+.fila-infusao-item>div{flex:1;min-width:0}
+.etapas-fila-infusao{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:16px 0 0}
+.etapas-fila-infusao li{flex:1 1 180px;display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--borda);border-radius:8px;background:#f8fafc;color:#536175}
+.etapas-fila-infusao strong{font-size:.8125rem;line-height:1.4;display:block}
+.etapas-fila-infusao small{display:block;margin-top:4px;font-size:.75rem;color:inherit}
+.etapas-fila-infusao .concluida{background:#edf8f0;color:#14532d;border-color:#badfc5}
+.etapas-fila-infusao .atual{border:2px solid var(--acento);background:#eff5ff;color:#17377e;padding:9px}
+.etapas-fila-infusao .atencao{border-color:#a65a07;background:#fff7e8;color:#783b0c}
+.marcador-etapa{width:22px;flex:none;text-align:center;font-weight:700}
+.etapas-fila-infusao .atual .marcador-etapa{animation:etapa-em-andamento 1.8s ease-in-out infinite}
+@keyframes etapa-em-andamento{50%{transform:scale(1.2)}}
+@media(prefers-reduced-motion:reduce){.etapas-fila-infusao .atual .marcador-etapa{animation:none}}
+@media(max-width:600px){.etapas-fila-infusao{display:grid;grid-template-columns:1fr}.etapas-fila-infusao li{min-width:0}}

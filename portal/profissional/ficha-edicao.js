@@ -11,7 +11,7 @@ export function criarEdicaoFicha({estado,api,esc,dia,montar,executar,recibo,dial
   const val=id=>document.getElementById(id)?.value??'';
   const area=(id,rotulo,v='',max=1000)=>`<label class="campo"><span>${esc(rotulo)}</span><textarea id="${id}" aria-label="${esc(rotulo)}" maxlength="${max}">${esc(v)}</textarea></label>`;
   const campo=(id,rotulo,v='',tipo='text',attrs='')=>`<label class="campo"><span>${esc(rotulo)}</span><input id="${id}" aria-label="${esc(rotulo)}" type="${tipo}" value="${esc(v)}" ${attrs}></label>`;
-  const fluxo=criarFluxoEnfermagem({estado,api,esc,dia,executar,recibo,formulario,campo,area,val,salvar,infusao,limparRecibo});
+  const fluxo=criarFluxoEnfermagem({estado,api,esc,dia,executar,recibo,formulario,campo,area,val,salvar,infusao,limparRecibo,toast});
   function formulario(titulo,html,fn,botao='Salvar no prontuário'){
     dialogo(titulo,`<form id="editar-ficha">${html}</form>`,'<button class="secundario" data-fechar>Voltar</button><button type="submit" form="editar-ficha">'+botao+'</button>');
     document.querySelector('#editar-ficha').onsubmit=e=>{e.preventDefault();executar(fn);};
