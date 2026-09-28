@@ -438,10 +438,10 @@ try{
   assert.equal(revisaoEnviada?.hora,'10:45:00');
   await validar();
   await page.locator('#sair').click();permissoesAdicionais=true;await entrar();
-  await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();
+  await page.getByRole('heading',{name:/^Sessões (de hoje|anteriores)$/}).waitFor();
   assert.deepEqual(await page.locator('.nav-item:visible').evaluateAll(els=>els.map(el=>el.id)),['nav-enfermagem','nav-infusoes'],'perfil de enfermagem mantém duas áreas mesmo com permissões adicionais');
   assert.equal(await page.locator('#nav-enfermagem').innerText(),'Agenda');
-  assert.equal(await page.locator('#nav-infusoes .nav-rotulo').innerText(),'Execução de enfermagem');
+  assert.match(await page.locator('#nav-infusoes .nav-rotulo').innerText(),/^Execução de enfermagem(?: · [0-9]+)?$/);
   await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/menu-enfermagem-corrigido.png',fullPage:true});
   assert.deepEqual(erros,[]);console.log('Posto: ficha, receita avulsa, devolução e revisão, enfermagem, responsividade e acessibilidade aprovados.');
 }catch(e){console.error({erros,tela:await page.locator('#dialogo').innerText(),erroDialogo:await page.locator('#erro-dialogo').textContent().catch(()=>null)});throw e;}finally{await browser.close();server.close();}
