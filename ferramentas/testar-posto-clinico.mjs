@@ -210,6 +210,24 @@ try{
   assert.equal(await page.locator('#aviso-safeid-ficha').isVisible(),true,'assinatura indisponível tem explicação na ficha');
   await page.getByRole('tab',{name:'Sessões',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Mais antigos'}).isEnabled(),true);await page.getByRole('button',{name:'Mais antigos'}).click();await page.getByText('Página 2 · até 25 registros por seção').waitFor();await page.getByRole('tab',{name:'Documentos',exact:true}).click();await page.getByRole('button',{name:'Mais antigos'}).waitFor({state:'hidden'});await validar();
   ficha.documentos=[pendenteAntigo];pendenteAntigo=null;
+  // Um médico pode revisar a própria prescrição, mas não executar atos da enfermagem.
+  const infusaoAntesDoPerfil=structuredClone(infusao);
+  Object.assign(infusao,{podeCancelar:true,proprio:true,origemEnfermagem:false,podeAssinarExecucao:true});
+  ficha.infusoes=[{...infusao,assinadaEm:'2026-09-16T09:00:00',assinaturas:[]}];
+  await page.locator('#nav-pacientes').click();
+  await page.locator('main input').first().fill('Paciente');await page.locator('main input').first().press('Enter');
+  await page.locator('[data-posto="ficha"]').first().click();
+  await page.getByRole('tab',{name:'Documentos',exact:true}).click();
+  await page.getByRole('button',{name:'Revisar ou cancelar',exact:true}).click();
+  await page.getByRole('heading',{name:'Acompanhamento da infusão',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Registrar realização',exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'Encerrar execução',exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'Assinar execução com SafeID',exact:true}).count(),0);
+  assert.equal(await page.getByRole('heading',{name:'Como executar esta infusão',exact:true}).count(),0);
+  await page.getByRole('button',{name:'Cancelar registro',exact:true}).waitFor();
+  await validar();await page.screenshot({path:'artifacts/infusao-perfil-medico-corrigido.png',fullPage:true});
+  for(const chave of Object.keys(infusao))delete infusao[chave];Object.assign(infusao,infusaoAntesDoPerfil);ficha.infusoes=[];
+
   rascunhoAntigo=true;ficha.infusoes=Array.from({length:25},(_,i)=>({...infusao,id:200+i,numero:'FICTICIO/'+(200+i),data:'2026-09-17',proprio:true,assinaturas:[],itens:[]}));
   await page.locator('#nav-infusoes').click();await page.getByRole('button',{name:'Revisar prescrição',exact:true}).click();await page.getByRole('tab',{name:'Documentos',exact:true}).waitFor();await page.locator('[data-documento-selecionado] [data-editar-ficha="rascunho"][data-id="7"]').waitFor();assert.equal(await page.locator('[data-documento-selecionado] [data-acao="assinar"][data-id="7"]').count(),1,'rascunho antigo abre com sua ação de assinatura');
   rascunhoAntigo=false;ficha.infusoes=[];
