@@ -506,7 +506,7 @@ def jsonld_medico() -> dict:
         # marcador na PÁGINA do médico, que é onde uma pessoa o lê.
         "worksFor": {"@id": f"{c.BASE}/#clinica"},
         "url": f"{c.BASE}/dr-gustavo-lacerda/",
-        "image": f"{c.BASE}/estatico/img/medico-ficha.webp",
+        "image": f"{c.BASE}/estatico/img/medico-ficha-20260928.webp",
         "identifier": {"@type": "PropertyValue", "name": "CRM", "value": str(m["crm"])},
     }
     perfis = [url for url in m.get("perfis", {}).values()
@@ -728,11 +728,11 @@ def construir(limpar: bool = False) -> int:
         "medico_especialista": especialista_medico(),
         "credenciais_medico": credenciais_medico(),
         "foto_home": foto(
-            "medico-home", 720, 810,
+            "medico-home-20260928", 720, 810,
             f"{nome_medico()} no consultório da Clínica SemDor, em Macaé",
             pendencia="fotografia real do consultório ou do médico"),
         "foto_medico": foto(
-            "medico-ficha", 480, 600,
+            "medico-ficha-20260928", 480, 600,
             f"Retrato de {nome_medico()}, diretor técnico da Clínica SemDor",
             prioridade=True, pendencia="retrato do médico para a página dele"),
         "imagem_social": imagem_social(),
