@@ -1,3 +1,4 @@
+import {criarProgressoInfusao,textoProgressoInfusao} from './progresso-infusao.js';
 import {perguntarMateriais} from './materiais.js';
 import {prepararModelos} from './modelos-documento.js';
 import {criarBibliotecaModelos} from './modelos.js';
@@ -16,8 +17,9 @@ let estado={sessao:null,csrf:null,data:hoje(),pagina:'entrada',registro:null,ras
 let geracao=0,ocultarTimer,inatividade,ultimaInteracao=Date.now(),ultimaMensagemAtividade=0,ultimoPing=Date.now(),ultimaTentativaPing=0,pingPendente=null,erroPing=null,pdfAberto=null,revisaoAcesso=0;const envios=new Map();
 const canal='BroadcastChannel'in window?new BroadcastChannel('clinica-tablet-bloqueio'):null;
 const erroHTML='<p id="erro" class="erro" role="alert"></p>';
+const progressoInfusao=criarProgressoInfusao();
 function avisar(t){const e=dialog.open?dialog.querySelector('#erro-dialogo'):document.querySelector('#erro');if(e)e.textContent=t;}
-function toast(t){const e=document.querySelector('#mensagem');e.textContent=t;e.hidden=false;clearTimeout(ocultarTimer);ocultarTimer=setTimeout(()=>e.hidden=true,6500);}
+function toast(t,confirmado=false){const e=document.querySelector('#mensagem');e.classList.toggle('confirmado',confirmado);e.replaceChildren();if(confirmado){const icone=document.createElement('span');icone.textContent='✓';icone.setAttribute('aria-hidden','true');e.append(icone,document.createTextNode(' '));}e.append(document.createTextNode(t));e.hidden=false;clearTimeout(ocultarTimer);ocultarTimer=setTimeout(()=>e.hidden=true,6500);}
 function limparPdf(){limparImpressaoPdf();if(pdfAberto){const antigo=pdfAberto;pdfAberto=null;antigo.destroy().catch(()=>{});}dialog.querySelector('#pdf-paginas')?.replaceChildren();}
 dialog.addEventListener('close',limparPdf);
 dialog.addEventListener('close',()=>{if(!dialog.open)dialog.replaceChildren();});
@@ -37,7 +39,7 @@ navAreas.addEventListener('focusin',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('menu-aberto')){fecharMenuAreas();menuAreas.focus();}});
 matchMedia('(max-width: 600px)').addEventListener('change',fecharMenuAreas);
-function limpar(){geracao++;clearTimeout(inatividade);inatividade=undefined;pingPendente=null;erroPing=null;ultimaTentativaPing=0;limparPdf();posto.limparContadores();clearTimeout(ocultarTimer);ocultarTimer=undefined;const mensagem=document.querySelector('#mensagem');mensagem.textContent='';mensagem.hidden=true;estado.registro=null;estado.rascunho=null;estado.ficha=null;estado.infusao=null;estado.alterado=false;envios.clear();if(dialog.open)dialog.close();dialog.replaceChildren();}
+function limpar(){geracao++;progressoInfusao.limpar();clearTimeout(inatividade);inatividade=undefined;pingPendente=null;erroPing=null;ultimaTentativaPing=0;limparPdf();posto.limparContadores();clearTimeout(ocultarTimer);ocultarTimer=undefined;const mensagem=document.querySelector('#mensagem');mensagem.textContent='';mensagem.hidden=true;estado.registro=null;estado.rascunho=null;estado.ficha=null;estado.infusao=null;estado.alterado=false;envios.clear();if(dialog.open)dialog.close();dialog.replaceChildren();}
 function atualizarSelecaoNavegacao(){
   const pagina=estado.pagina;
   const selecionado=({agenda:'meu-dia',atendimento:'meu-dia','sessoes-enfermagem':'nav-enfermagem',infusoes:'nav-infusoes',infusao:'nav-infusoes',pendencias:'nav-pendencias',documentos:'nav-documentos',pacientes:'nav-pacientes',ficha:'nav-pacientes',modelos:'nav-modelos'})[pagina];
@@ -54,6 +56,10 @@ async function api(path,body){
     if(pingPendente)await pingPendente;
     if(erroPing&&Date.now()-ultimaTentativaPing<45000)throw erroPing;
   }
+  const textoProgresso=textoProgressoInfusao(path,body);
+  if(textoProgresso&&body!==undefined){clearTimeout(ocultarTimer);document.querySelector('#mensagem').hidden=true;}
+  const concluirProgresso=progressoInfusao.iniciar(textoProgresso);
+  try {
   const g=geracao;let r;
   try{r=await fetch('/api'+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json','X-CSRF-TOKEN':estado.csrf},body:body===undefined?undefined:JSON.stringify(body)});}
   catch{throw new Error('Não foi possível confirmar o envio. Confira a conexão e tente novamente; o mesmo envio será reutilizado.');}
@@ -61,6 +67,7 @@ async function api(path,body){
   const data=r.status===204?null:await r.json().catch(()=>null);
   if(!r.ok){if(r.status===401||r.status===403){limpar();entrada();desproteger();}throw new Error(data?.erro||(r.status===429?'Aguarde um minuto antes de tentar novamente.':'Não foi possível concluir. Tente novamente.'));}
   return data;
+  } finally { concluirProgresso(); }
 }
 function renovarAtividade(){
   if(estado.pagina==='entrada'||!estado.csrf||Date.now()-ultimoPing<45000)return pingPendente||Promise.resolve();
@@ -104,7 +111,7 @@ async function agenda(){
 async function abrir(id){const r=await api('/clinico/atendimentos/'+id);estado.registro=r;estado.rascunho=structuredClone(r.evolucao);estado.alterado=false;estado.aba='evolucao';estado.pagina='atendimento';estado.ficha=null;estado.infusao=null;renderAtendimento();}
 function renderAtendimento(){
   const r=estado.registro,finalizado=r.agendamento.finalizado;
-  montar(`<button class="discreto voltar" data-acao="voltar">← Meu dia</button><header class="paciente-cabecalho"><span class="selo">${esc(nomes[r.agendamento.modalidade]||'Atendimento')} · ${dia(r.agendamento.dataHora)} · ${hora(r.agendamento.dataHora)}</span><h1>${esc(r.paciente.nome)}</h1><p class="suave">Nascimento: ${dia(r.paciente.nascimento)} · ${esc(r.profissional)}${finalizado?' · Atendimento concluído':''}</p><button class="secundario" data-posto="ficha" data-id="${r.agendamento.pacienteId}">Ficha completa</button></header><section class="folha editor"><div class="abas" role="tablist" aria-label="Atendimento">${[['evolucao','Evolução'],['historico','Histórico'],['documentos','Prescrições e documentos'],['mapa','Mapa corporal']].map(([id,t])=>`<button class="aba" id="aba-${id}" role="tab" aria-selected="${estado.aba===id}" aria-controls="painel-${id}" tabindex="${estado.aba===id?0:-1}" data-aba="${id}">${t}</button>`).join('')}</div><section class="painel" id="painel-${estado.aba}" role="tabpanel" aria-labelledby="aba-${estado.aba}">${conteudoAba()}</section>${erroHTML}${!finalizado?`<p class="efeito-salvar" id="efeito-salvar">${esc(r.orientacaoConclusao||"Ao salvar, o atendimento será concluído e as guias aplicáveis serão geradas.")}</p>`:""}${r.pendenciaConclusao?`<p class="alergias" role="status">${esc(r.pendenciaConclusao)}</p>`:""}<footer class="rodape-editor"><small id="situacao-gravacao">${finalizado?'Sessão concluída e vinculada ao atendimento.':estado.alterado?'Alterações ainda não salvas':estado.rascunho.id?'Evolução salva; conclusão pendente':'Preencha a evolução e salve a sessão.'}</small>${!finalizado?`<div class="acoes"><button data-acao="salvar" aria-describedby="efeito-salvar">Salvar e concluir atendimento</button></div>`:r.materiaisHabilitados?'<button class="secundario" data-acao="materiais">Registrar materiais</button>':''}</footer></section>${resumoFaturamento(r.faturamento,esc,dia,hora)}`);
+  montar(`<button class="discreto voltar" data-acao="voltar">← Meu dia</button><header class="paciente-cabecalho"><span class="selo">${esc(nomes[r.agendamento.modalidade]||'Atendimento')} · ${dia(r.agendamento.dataHora)} · ${hora(r.agendamento.dataHora)}</span><h1>${esc(r.paciente.nome)}</h1><p class="suave">Nascimento: ${dia(r.paciente.nascimento)} · ${esc(r.profissional)}${finalizado?' · Atendimento concluído':''}</p><button class="secundario" data-posto="ficha" data-id="${r.agendamento.pacienteId}">Ficha completa</button>${r.novoBsv?.podeIndicar?`<button class="secundario" data-acao="novo-bsv" ${r.novoBsv.indicado?'disabled':''}>${r.novoBsv.indicado?'Em acompanhamento BSV':'Novo paciente de BSV'}</button>`:''}</header><section class="folha editor"><div class="abas" role="tablist" aria-label="Atendimento">${[['evolucao','Evolução'],['historico','Histórico'],['documentos','Prescrições e documentos'],['mapa','Mapa corporal']].map(([id,t])=>`<button class="aba" id="aba-${id}" role="tab" aria-selected="${estado.aba===id}" aria-controls="painel-${id}" tabindex="${estado.aba===id?0:-1}" data-aba="${id}">${t}</button>`).join('')}</div><section class="painel" id="painel-${estado.aba}" role="tabpanel" aria-labelledby="aba-${estado.aba}">${conteudoAba()}</section>${erroHTML}${!finalizado?`<p class="efeito-salvar" id="efeito-salvar">${esc(r.orientacaoConclusao||"Ao salvar, o atendimento será concluído e as guias aplicáveis serão geradas.")}</p>`:""}${r.pendenciaConclusao?`<p class="alergias" role="status">${esc(r.pendenciaConclusao)}</p>`:""}<footer class="rodape-editor"><small id="situacao-gravacao">${finalizado?'Sessão concluída e vinculada ao atendimento.':estado.alterado?'Alterações ainda não salvas':estado.rascunho.id?'Evolução salva; conclusão pendente':'Preencha a evolução e salve a sessão.'}</small>${!finalizado?`<div class="acoes"><button data-acao="salvar" aria-describedby="efeito-salvar">Salvar e concluir atendimento</button></div>`:r.materiaisHabilitados?'<button class="secundario" data-acao="materiais">Registrar materiais</button>':''}</footer></section>${resumoFaturamento(r.faturamento,esc,dia,hora)}`);
   main.querySelectorAll('[data-campo]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.campo;estado.rascunho[k]=el.type==='number'?(el.value===''?null:Number(el.value)):el.value;mudanca();}));
   const modelo=document.querySelector('#modelo-evolucao');if(modelo)modelo.onchange=()=>{const m=r.modelos.find(x=>String(x.id)===modelo.value);if(m)confirmarCopia(()=>copiarTexto(m),'Usar este modelo na evolução?');};
   if(estado.aba==='mapa')conectarMapa();
@@ -182,8 +189,8 @@ async function novoDocumento(origem=null){
     if(tipo==='infusao'){body.dataPrescricao=document.querySelector('#data-prescricao').value;body.horaPrescricao=document.querySelector('#hora-prescricao').value+':00';if(!body.dataPrescricao||!document.querySelector('#hora-prescricao').value)throw new Error('Informe data e hora da prescrição.');}
     Object.assign(body,modelosEditor.dados());
     const result=await api(ficha?`/posto/pacientes/${id}/documentos`:`/clinico/atendimentos/${id}/documentos`,recibo((ficha?'documento-avulso-':'documento-')+id,body));envios.delete((ficha?'documento-avulso-':'documento-')+id);dialog.close();
-    if(ficha){await posto.ficha(id,0,'documentos');toast('Documento emitido no prontuário. Confira o PDF antes de assinar.');return;}
-    const dados=await api('/clinico/atendimentos/'+id);estado.registro=dados;estado.aba='documentos';renderAtendimento();toast('Documento emitido. Confira o PDF e assine quando estiver pronto.');
+    if(ficha){await posto.ficha(id,0,'documentos');toast('Documento emitido no prontuário. Confira o PDF antes de assinar.',true);return;}
+    const dados=await api('/clinico/atendimentos/'+id);estado.registro=dados;estado.aba='documentos';renderAtendimento();toast('Documento emitido. Confira o PDF e assine quando estiver pronto.',true);
   });
 }
 async function abrirImagem(paciente,id){
@@ -287,8 +294,8 @@ function assinar(tipo,id){
 async function retomarAssinatura(id){
   const a=await api('/clinico/safeid/'+encodeURIComponent(id));
   const reabrir=async()=>{if(a.agendamento>0){await abrir(a.agendamento);estado.aba='documentos';renderAtendimento();}else if(a.tipo==='execucao')await posto.infusao(a.documento);else await posto.ficha(a.pacienteId,0,'documentos');};
-  await reabrir();if(a.situacao==='concluido'){await posto.atualizarContadores(true);toast('Documento assinado e arquivado.');return;}if(a.situacao!=='autorizado'){avisar('A autorização não foi concluída ou expirou. Confira os documentos antes de repetir.');return;}
-  confirmar('Confirmar assinatura','A autorização do SafeID foi recebida. Confirme para assinar e arquivar o documento.',async()=>{await api('/clinico/safeid/'+encodeURIComponent(id)+'/concluir',{});await reabrir();await posto.atualizarContadores(true);toast('Documento assinado e arquivado.');},'Assinar e arquivar');
+  await reabrir();if(a.situacao==='concluido'){await posto.atualizarContadores(true);toast('Documento assinado e arquivado.',true);return;}if(a.situacao!=='autorizado'){avisar('A autorização não foi concluída ou expirou. Confira os documentos antes de repetir.');return;}
+  confirmar('Confirmar assinatura','A autorização do SafeID foi recebida. Confirme para assinar e arquivar o documento.',async()=>{await api('/clinico/safeid/'+encodeURIComponent(id)+'/concluir',{});await reabrir();await posto.atualizarContadores(true);toast('Documento assinado e arquivado.',true);},'Assinar e arquivar');
 }
 function conteudoMapa(){
   const m=estado.rascunho.mapa||{pontos:[],observacoes:''},ro=estado.registro.agendamento.finalizado;
@@ -310,7 +317,11 @@ function guardarModeloMapa(){
   });
 }
 function sairDaTela(fn){if(estado.alterado)confirmar('Sair sem salvar?','Há alterações na evolução que ainda não foram gravadas.',()=>{estado.alterado=false;return fn();},'Sair sem salvar');else executar(fn);}
-main.addEventListener('click',e=>{const b=e.target.closest('[data-acao],[data-aba]');if(!b)return;if(b.dataset.aba){estado.aba=b.dataset.aba;renderAtendimento();return;}const a=b.dataset.acao,id=Number(b.dataset.id);if(a==='voltar'){sairDaTela(agenda);return;}if(a==='novo-documento'){executar(()=>novoDocumento());return;}if(a==='modelo-mapa'){guardarModeloMapa();return;}if(a==='copiar-ultima'||a==='copiar-evolucao'){const h=a==='copiar-ultima'?estado.registro.historico[0]:estado.registro.historico.find(h=>h.id===id);if(h)confirmarCopia(()=>copiarTexto(h),'Copiar esta evolução?');return;}if(a==='copiar-documento'){const d=(b.dataset.tipo==='infusao'?estado.registro.infusoes:estado.registro.documentos).find(d=>d.id===id);executar(()=>novoDocumento(d));return;}if(a==='assinar'){assinar(b.dataset.tipo,id);return;}executar(async()=>{if(a==='abrir-pdf')await abrirPdf(b.dataset.tipo,id);else if(a==='abrir')await abrir(id);else if(a==='hoje'){estado.data=hoje();await agenda();}else if(a==='atualizar')await agenda();else if(a==='salvar')await salvar();else if(a==='materiais')await registrarMateriais();else if(a==='copiar-mapa')await copiarMapa(id);else if(a==='remover-ponto'){estado.rascunho.mapa.pontos.splice(id,1);mudanca();renderAtendimento();}else if(a==='ponto-manual')adicionarPonto(Number(document.querySelector('#face-manual').value),Number(document.querySelector('#x-manual').value)/100,Number(document.querySelector('#y-manual').value)/100);});});
+main.addEventListener('click',e=>{const b=e.target.closest('[data-acao],[data-aba]');if(!b)return;if(b.dataset.aba){estado.aba=b.dataset.aba;renderAtendimento();return;}const a=b.dataset.acao,id=Number(b.dataset.id);if(a==='voltar'){sairDaTela(agenda);return;}if(a==='novo-documento'){executar(()=>novoDocumento());return;}if(a==='modelo-mapa'){guardarModeloMapa();return;}if(a==='copiar-ultima'||a==='copiar-evolucao'){const h=a==='copiar-ultima'?estado.registro.historico[0]:estado.registro.historico.find(h=>h.id===id);if(h)confirmarCopia(()=>copiarTexto(h),'Copiar esta evolução?');return;}if(a==='copiar-documento'){const d=(b.dataset.tipo==='infusao'?estado.registro.infusoes:estado.registro.documentos).find(d=>d.id===id);executar(()=>novoDocumento(d));return;}if(a==='assinar'){assinar(b.dataset.tipo,id);return;}executar(async()=>{if(a==='abrir-pdf')await abrirPdf(b.dataset.tipo,id);else if(a==='abrir')await abrir(id);else if(a==='hoje'){estado.data=hoje();await agenda();}else if(a==='atualizar')await agenda();else if(a==='novo-bsv'){
+  const registro=estado.registro;
+  const resultado=await api(`/clinico/atendimentos/${registro.agendamento.id}/novo-bsv`,{});
+  if(estado.registro===registro){registro.novoBsv=resultado;renderAtendimento();toast('Paciente incluído no acompanhamento BSV da recepção.');}
+}else if(a==='salvar')await salvar();else if(a==='materiais')await registrarMateriais();else if(a==='copiar-mapa')await copiarMapa(id);else if(a==='remover-ponto'){estado.rascunho.mapa.pontos.splice(id,1);mudanca();renderAtendimento();}else if(a==='ponto-manual')adicionarPonto(Number(document.querySelector('#face-manual').value),Number(document.querySelector('#x-manual').value)/100,Number(document.querySelector('#y-manual').value)/100);});});
 const posto=criarPosto({estado:()=>estado,api,esc,dia,hora,montar,executar,recibo,abrir,dialogo:abrirDialogo,confirmar,toast,textoDocumento,assinar,abrirPdf,sairDaTela,abrirImagem,limparRecibo:chave=>envios.delete(chave),atualizarDocumentos:async()=>{if(estado.pagina==='ficha')await posto.ficha(estado.ficha.paciente.id,0,'documentos');else{estado.registro=await api('/clinico/atendimentos/'+estado.registro.agendamento.id);renderAtendimento();}}});
 const biblioteca=criarBibliotecaModelos({estado:()=>estado,api,esc,montar,executar,recibo,limparRecibo:chave=>envios.delete(chave),toast,sairDaTela,confirmar,vias});
 document.querySelector('#nav-pendencias').onclick=()=>sairDaTela(()=>posto.pendencias());
