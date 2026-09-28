@@ -11,7 +11,7 @@ export function juntar(partes){
 export function editorTexto(area,formato=''){
   const rotulo=area.getAttribute('aria-label')||area.closest('label')?.querySelector('span')?.textContent||'Texto do documento';
   const caixa=document.createElement('div');caixa.className='editor-clinico';
-  const label=area.closest('label');if(label){const grupo=document.createElement('div');grupo.className=label.className;label.replaceWith(grupo);grupo.append(...label.childNodes);}
+  const label=area.closest('label');if(label){const grupo=document.createElement('div');grupo.className=label.className;grupo.hidden=label.hidden;label.replaceWith(grupo);grupo.append(...label.childNodes);}
   const barra=document.createElement('div');barra.className='editor-barra';barra.setAttribute('role','toolbar');barra.setAttribute('aria-label','Formatação de '+rotulo);
   const campo=document.createElement('div');campo.contentEditable='true';campo.className='editor-conteudo';campo.setAttribute('role','textbox');campo.setAttribute('aria-multiline','true');campo.setAttribute('aria-label',rotulo);campo.spellcheck=true;
   campo.id=area.id+'-editor';area.hidden=true;area.removeAttribute('aria-label');area.after(caixa);caixa.append(barra,campo);

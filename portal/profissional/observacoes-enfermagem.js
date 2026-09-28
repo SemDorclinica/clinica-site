@@ -10,12 +10,13 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   montar(`<button type="button" class="discreto voltar" id="en-voltar">← Voltar à ficha</button>
     <header class="paciente-cabecalho"><span class="selo">Evolução de enfermagem</span><h1>${esc(nome)}</h1><p class="suave">Registre a chegada agora e o estado após a aplicação mais tarde, na mesma sessão.</p></header>
     <section class="folha editor enfermagem-editor">
+      <div class="painel"><button type="button" id="en-colher-termos" class="secundario">Termos desta sessão · colher assinatura</button><p class="suave">TCLE: assinatura única na clínica. Termo BSV: assinatura do dia, vinculada ao paciente desta evolução.</p></div>
       <section class="painel" id="en-painel-evolucao">
         <p class="suave en-intro">Preencha somente o que foi observado. Os modelos preenchem apenas o texto da evolução.</p>
         <form id="en-form"><h2>Momento do atendimento</h2><div class="en-contexto">${campo('en-data','Data da observação',sessaoEscolhida?.dataHora.slice(0,10)||hoje(),'date','required')}${fluxo.sessao()}</div>
           <div class="en-fases" role="group" aria-label="Momento da evolução"><button type="button" class="secundario" id="en-fase-chegada" aria-pressed="true">1 · Chegada</button><button type="button" class="secundario" id="en-fase-fim" aria-pressed="false">2 · Após aplicação</button></div><p id="en-fase-status" class="suave" role="status">Registre os sinais vitais e a evolução na chegada.</p>
-          <h2>Sinais vitais e horário</h2><div class="en-vitais">${campo('en-pa','PA (mmHg)','','text','inputmode="numeric" placeholder="120/80"')}${campo('en-frequenciaCardiaca','FC (bpm)','','number','min="20" max="300"')}${campo('en-frequenciaRespiratoria','FR (irpm)','','number','min="4" max="80"')}${campo('en-saturacaoOxigenio','SpO₂ (%)','','number','min="50" max="100"')}${campo('en-hora','Hora do fato',agora(),'time','required')}</div>
-          <div class="en-secao"><h2>Evolução de enfermagem</h2><div class="en-busca-modelo"><label for="en-busca">Buscar modelo</label><div class="linha"><input id="en-busca" type="search" role="combobox" aria-autocomplete="list" aria-controls="en-sugestoes" aria-expanded="false" autocomplete="off" placeholder="Digite parte do nome do modelo"><button type="button" class="secundario" id="en-aplicar" disabled>Aplicar modelo</button></div><div id="en-sugestoes" class="en-lista-modelos" role="listbox" aria-label="Modelos encontrados" hidden></div><p id="en-modelo-escolhido" class="suave" role="status"></p></div>
+          <h2>Sinais vitais e horário</h2><div class="en-vitais">${campo('en-pressaoSistolica','PA sistólica (mmHg)','','number','inputmode="numeric" min="40" max="300" placeholder="110"')}${campo('en-pressaoDiastolica','PA diastólica (mmHg)','','number','inputmode="numeric" min="20" max="200" placeholder="70"')}${campo('en-frequenciaCardiaca','FC (bpm)','','number','min="20" max="300"')}${campo('en-frequenciaRespiratoria','FR (irpm)','','number','min="4" max="80"')}${campo('en-saturacaoOxigenio','SpO₂ (%)','','number','min="50" max="100"')}${campo('en-hora','Hora do fato',agora(),'time','required')}</div>
+          <div class="en-secao"><h2>Evolução de enfermagem</h2><button type="button" class="discreto" id="en-gerenciar-modelos">Gerenciar modelos de evolução</button><div class="en-busca-modelo"><label for="en-busca">Buscar modelo</label><div class="linha"><input id="en-busca" type="search" role="combobox" aria-autocomplete="list" aria-controls="en-sugestoes" aria-expanded="false" autocomplete="off" placeholder="Digite parte do nome do modelo"><button type="button" class="secundario" id="en-aplicar" disabled>Aplicar modelo</button></div><div id="en-sugestoes" class="en-lista-modelos" role="listbox" aria-label="Modelos encontrados" hidden></div><p id="en-modelo-escolhido" class="suave" role="status"></p></div>
             ${area('en-texto','Texto da evolução','',4000)}</div>
           <div class="en-secao"><h2>Complementos</h2><button type="button" class="secundario" id="en-adicionar-intercorrencia">Adicionar intercorrência</button><p class="suave">A intercorrência terá horário e descrição próprios.</p><div id="en-intercorrencias"></div>
             <fieldset class="en-alergias"><legend>Paciente relata alergias?</legend><label><input type="radio" name="en-alergia-resposta" value="sim"> Sim</label><label><input type="radio" name="en-alergia-resposta" value="nao"> Não</label></fieldset>
@@ -24,6 +25,17 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
         </form></section><p id="erro" class="erro" role="alert"></p>
       <footer class="rodape-editor"><small id="situacao-gravacao">Sem alterações salvas nesta sessão.</small><div class="acoes"><button type="submit" form="en-form" id="en-salvar" disabled>Salvar chegada</button></div></footer>
     </section>`);
+  document.querySelector('#en-colher-termos').onclick=()=>executar(async()=>{
+    const sessaoId=Number(val('en-sessao'));if(!sessaoId)throw new Error('Selecione a sessão BSV antes de colher os termos.');
+    const folha=document.querySelector('.enfermagem-editor');folha.hidden=true;
+    const painel=document.createElement('section');painel.className='termos-na-evolucao';
+    painel.innerHTML=`<button type="button" class="secundario" id="en-retornar-termos">Voltar à evolução · encerrar termos não assinados</button><iframe title="Termos do paciente nesta evolução" src="/profissional/coleta.html?paciente=${paciente}&sessao=${sessaoId}"></iframe>`;
+    folha.after(painel);const frame=painel.querySelector('iframe');
+    const finalizar=event=>{if(event.origin!==location.origin||event.source!==frame.contentWindow||event.data?.tipo!=='termos-concluidos')return;window.removeEventListener('message',finalizar);painel.remove();folha.hidden=false;document.querySelector('#en-colher-termos').focus();};
+    window.addEventListener('message',finalizar);
+    document.querySelector('#en-retornar-termos').onclick=()=>frame.contentWindow.postMessage({tipo:'voltar-evolucao'},location.origin);
+  });
+  document.querySelector('#en-gerenciar-modelos').onclick=()=>document.querySelector('#nav-modelos').click();
   const avisoReserva=document.createElement('div');avisoReserva.className='reserva-aviso';
   avisoReserva.innerHTML='<p id="en-reserva-status" role="status">Conferindo disponibilidade da sessão…</p><button type="button" class="secundario" id="en-retomar-edicao" hidden>Retomar edição</button>';
   document.querySelector('#en-form').before(avisoReserva);
@@ -35,7 +47,7 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     return hora?{hora}:null;
   };
   function limparEtapa(){
-    for(const id of ['en-pa','en-frequenciaCardiaca','en-frequenciaRespiratoria','en-saturacaoOxigenio','en-texto','en-alergia','en-busca'])document.querySelector('#'+id).value='';
+    for(const id of ['en-pressaoSistolica','en-pressaoDiastolica','en-frequenciaCardiaca','en-frequenciaRespiratoria','en-saturacaoOxigenio','en-texto','en-alergia','en-busca'])document.querySelector('#'+id).value='';
     document.querySelector('#en-hora').value=agora();document.querySelectorAll('[name="en-alergia-resposta"]').forEach(r=>r.checked=false);
     document.querySelector('#en-alergia').disabled=true;document.querySelector('#en-intercorrencias').replaceChildren();document.querySelector('#en-observacoes').replaceChildren();
     document.querySelector('#en-modelo-escolhido').textContent='';document.querySelector('#en-sugestoes').hidden=true;document.querySelector('#en-busca').setAttribute('aria-expanded','false');document.querySelector('#en-aplicar').disabled=true;selecionado=null;careDirty=false;sincronizar();
@@ -84,7 +96,6 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   document.querySelector('#en-form').onsubmit=e=>{e.preventDefault();executar(async()=>{
     if(!apiPronta)throw new Error('Aguarde a atualização da API do sistema antes de salvar.');
     await reserva.conferir();
-    const pa=val('en-pa').trim();if(pa&&!/^\d{2,3}\s*\/\s*\d{2,3}$/.test(pa))throw new Error('Informe a PA no formato 120/80.');
     const alergia=document.querySelector('[name="en-alergia-resposta"]:checked')?.value;
     if(!alergia)throw new Error('Informe Sim ou Não se o paciente relata alergias.');
     if(alergia==='sim'&&!val('en-alergia').trim())throw new Error('Descreva o agente da alergia observada.');
@@ -92,8 +103,9 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     if(!val('en-hora'))throw new Error('Informe a hora do fato.');
     if(salvo(fase))throw new Error('Este momento já foi salvo na sessão. Confira o prontuário antes de continuar.');
     const numero=k=>val('en-'+k)===''?null:Number(val('en-'+k));
-    const [pressaoSistolica,pressaoDiastolica]=pa?pa.split('/').map(Number):[null,null];
-    if(pa&&(pressaoSistolica<40||pressaoSistolica>300||pressaoDiastolica<20||pressaoDiastolica>200||pressaoDiastolica>=pressaoSistolica))throw new Error('Confira a PA em mmHg: informe os dois números completos, como 120/80. A sistólica deve ser maior que a diastólica.');
+    const pressaoSistolica=numero('pressaoSistolica'),pressaoDiastolica=numero('pressaoDiastolica');
+    if((pressaoSistolica===null)!==(pressaoDiastolica===null))throw new Error('Preencha os dois campos da pressão arterial.');
+    if(pressaoSistolica!==null&&(pressaoSistolica<40||pressaoSistolica>300||pressaoDiastolica<20||pressaoDiastolica>200||pressaoDiastolica>=pressaoSistolica))throw new Error('Confira a PA em mmHg: informe a sistólica e a diastólica nos campos separados. A sistólica deve ser maior que a diastólica.');
     const sinais={pressaoSistolica,pressaoDiastolica,frequenciaCardiaca:numero('frequenciaCardiaca'),frequenciaRespiratoria:numero('frequenciaRespiratoria'),temperatura:null,saturacaoOxigenio:numero('saturacaoOxigenio'),dor:null};
     const observacoes=[{hora:val('en-hora')+':00',texto:val('en-texto').trim(),intercorrencia:false,sinais,alergiaObservada:alergia==='sim'?val('en-alergia').trim():null,negaAlergia:alergia==='nao',faseAtendimento:fase}];
     for(const bloco of document.querySelectorAll('[data-en-complemento]')){const h=bloco.querySelector('[type="time"]').value,t=bloco.querySelector('textarea').value.trim();if(!h||!t)throw new Error('Preencha horário e descrição de cada complemento.');observacoes.push({hora:h+':00',texto:t,intercorrencia:bloco.dataset.enComplemento==='intercorrencia',sinais:null,alergiaObservada:null,negaAlergia:false});}

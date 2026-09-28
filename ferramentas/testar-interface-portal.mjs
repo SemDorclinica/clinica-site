@@ -25,6 +25,7 @@ await page.route('**/api/**',async route=>{
   else if(url.pathname==='/api/pacientes/1')json=paciente;
   else if(url.pathname==='/api/pacientes')json=[paciente];
   else if(url.pathname==='/api/preparar')modo='paciente';
+  else if(url.pathname==='/api/retornar-equipe'){modo='equipe';contexto='sessao-2';json={modo};}
   else if(url.pathname==='/api/coletas')json=[{id:'00000000-0000-0000-0000-000000000001',estado:arquivada?'arquivado':enviada?'recebido':'preparado',conteudoHash:'hash-teste',expiraEm:Date.now()+240000,documento:enviada?null:documento,titulo:documento.titulo,numero:documento.numero,recebidoEm:enviada?Date.now():null}];
   else if(url.pathname.endsWith('/assinar')){submissao=route.request().postDataJSON();enviada=true;}
   await route.fulfill({json});
@@ -78,10 +79,10 @@ try {
   assert.equal(await page.getByRole('heading',{name:'Assinado e arquivado',exact:true}).count(),0,'Recebimento não confirma arquivamento');
   arquivada=true;await alternar();await page.getByRole('heading',{name:'Assinado e arquivado',exact:true}).waitFor();await largura();
   assert.equal(submissao.respostas['1'],'Sim');assert.equal(submissao.confirmo,true);assert.ok(submissao.tracoPng.length>100);
-  await page.getByRole('button',{name:'Retornar à equipe'}).click();await page.locator('#login').waitFor();
+  await page.getByRole('button',{name:'Retornar à equipe'}).click();await page.locator('[data-paciente]').waitFor();assert.equal(await page.locator('#login').count(),0);assert.equal(entradas,1);
   paciente.termos=[{modeloId:1,nome:'TCLE',diario:false,estado:'arquivado',documentoId:1,assinadoEm:'2026-09-15T14:20:00',arquivado:true}];
   paciente.modelos[0].coberto=true;
-  await page.getByLabel('Usuário',{exact:true}).fill('demo');await page.getByLabel('Senha',{exact:true}).fill('ficticia');await page.getByRole('button',{name:'Entrar com segurança'}).click();
+  await alternar();await page.reload();
   await page.locator('.paciente .selo.sucesso').waitFor();await page.locator('[data-paciente]').click();await page.getByRole('heading',{name:'Termos assinados',exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'Abrir via assinada'}).count(),1);await largura();
   contexto='outra-sessao';modo='entrada';await alternar();await page.locator('#login').waitFor();assert.equal(await page.locator('[name=nascimento]').count(),0,'Troca de acesso remove a ficha anterior');
