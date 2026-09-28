@@ -32,6 +32,7 @@ jobs:
       - run: node ferramentas/testar-posto-clinico.mjs
       - run: node ferramentas/testar-modelos-formatados.mjs
       - run: node ferramentas/testar-treinamento.mjs
+      - run: python ferramentas/verificar-treinamento-desktop.py
       - run: python ferramentas/empacotar-portal.py
       - run: python ferramentas/verificar_pacote_portal.py
       - name: Registrar escopo verificado

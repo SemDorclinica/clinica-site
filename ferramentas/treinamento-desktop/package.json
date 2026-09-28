@@ -1,0 +1,15 @@
+{
+  "name": "clinica-desktop-training",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "render": "node render-stills.cjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.529",
+    "@remotion/renderer": "4.0.529",
+    "remotion": "4.0.529",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  }
+}
