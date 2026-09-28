@@ -6,6 +6,7 @@ import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 const registro=JSON.parse(await readFile('ferramentas/fixtures/atendimento-clinico.json','utf8'));
+registro.novoBsv={podeIndicar:true,indicado:false};
 const ataque='<img src=x onerror="window.__injecaoClinica=1">';
 registro.paciente.nome+=' '+ataque;
 const server=createServer(async(req,res)=>{
@@ -44,6 +45,10 @@ await page.route('**/api/**',async route=>{
         pendencia:registroMaterial&&!registroMaterial.baixado?'Saldo insuficiente. Confira o inventário.':null,
         itens:[{itemId:12,nome:'Material fictício '+ataque,codigoInterno:'MAT-12',unidade:'un',saldo:0,exigirLote:true,quantidadeUtilizada:registroMaterial?.materiais[0]?.quantidade,lote:registroMaterial?.materiais[0]?.lote}]};
     }
+  }
+  else if(url.pathname.endsWith('/novo-bsv')){
+    assert.equal(req.headers()['x-csrf-token'],'ficticio');
+    registro.novoBsv={podeIndicar:true,indicado:true};json=registro.novoBsv;
   }
   else if(url.pathname.endsWith('/salvar')){
     salvos.push(body);registro.evolucao={...body.evolucao,id:8,versao:'salva'};registro.agendamento.finalizado=body.concluirAoSalvar;
@@ -111,6 +116,12 @@ try{
   await page.getByRole('tab',{name:'Evolução',exact:true}).click();
   await page.setViewportSize({width:820,height:1180});
   await page.getByLabel('EVA antes, de zero a dez').fill('6');
+  const rascunhoBsv=await page.locator('textarea[data-campo=textoEvolucao]').inputValue();
+  await page.getByRole('button',{name:'Novo paciente de BSV',exact:true}).click();
+  await page.getByRole('button',{name:'Em acompanhamento BSV',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Em acompanhamento BSV',exact:true}).isDisabled(),true);
+  assert.equal(await page.locator('textarea[data-campo=textoEvolucao]').inputValue(),rascunhoBsv,'Indicar BSV preserva o rascunho clínico');
+  assert.equal(await page.getByLabel('EVA antes, de zero a dez').inputValue(),'6');
   await page.getByLabel('EVA antes, de zero a dez').press('ArrowRight');
   assert.equal(await page.getByLabel('EVA antes, de zero a dez').evaluate(el=>document.activeElement===el),true);
   bloquearRevalidacao=true;const consultasAntes=sessaoConsultas;
