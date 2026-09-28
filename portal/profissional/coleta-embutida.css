@@ -1,0 +1,24 @@
+/* A coleta faz parte da evolução, sem moldura, cabeçalho ou ficha duplicada. */
+:root{background:#fff;font-size:16px;line-height:1.5}
+body{background:#fff}
+body>header,body>footer,#acesso-clinico{display:none!important}
+main{max-width:none;padding:0;min-height:0}
+.abertura,.colunas>aside,#situacao-termos .linha,.situacao .marcador{display:none}
+.colunas{display:block;gap:0}
+.card{border:0;border-radius:0;box-shadow:none;padding:0;margin:0 0 24px;background:#fff}
+.termos-situacao{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 28px}
+.termos-situacao article{padding:16px 18px;border:1px solid #dce4ed;border-radius:10px;background:#f7f9fd}
+.termos-situacao h3{font-size:16px;margin:0 0 10px;line-height:1.4}
+.termos-situacao article p{font-size:13px;margin:8px 0 0}
+h1{font-size:24px}h2{font-size:18px;line-height:1.4;margin:0 0 16px}h3{font-size:16px}
+#preparar{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+#preparar>h3,#preparar>.nota,#preparar>#erro,#preparar>#entregar{grid-column:1/-1}
+#preparar>#erro:empty{display:none}
+label{font-size:14px}input:not([type=radio]):not([type=checkbox]){padding:10px 12px}
+.escolha{margin:0;padding:12px;border:1px solid #dce4ed;border-radius:8px;font-size:14px}
+.nota{padding:12px 16px;font-size:14px;background:#f2f6fc;border-radius:8px;margin:0}
+#entregar{justify-self:start;min-width:230px}
+.historico{margin-top:24px;border-top:1px solid #e1e7ee}.historico summary{font-size:14px}
+.texto-termo{padding:18px;background:#f8fafc;border-radius:8px}.rubrica{margin:16px 0}
+.concluido{text-align:left;max-width:none}.concluido .icone{width:40px;height:40px}
+@media(max-width:520px){.termos-situacao,#preparar{grid-template-columns:1fr}.termos-situacao{gap:10px}.termos-situacao article{padding:14px}#entregar{width:100%}}

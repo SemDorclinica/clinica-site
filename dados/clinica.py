@@ -111,7 +111,7 @@ _NUMERO = {"exibicao": "(22) 99957-7446", "e164": "+5522999577446"}
 TELEFONE = dict(_NUMERO)
 WHATSAPP = dict(_NUMERO)
 
-EMAIL = "contato@clinicasemdor.com.br"
+EMAIL = "contato@semdorclinica.com.br"
 
 # ✅ Confirmado em 11/09/2026: segunda a sexta, 8h às 18h; sábados sob
 #    agendamento.

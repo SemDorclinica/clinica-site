@@ -147,7 +147,7 @@ try{
   await page.locator('[data-acao=copiar-documento][data-id="42"]').click();
   assert.equal(await page.locator('#tipo-documento').inputValue(),'infusao');
   assert.equal(await page.getByLabel('Via de administração').inputValue(),'2');
-  assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'');
+  assert.equal(await page.getByLabel('Diluente da infusão',{exact:true}).inputValue(),'');
   assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'');
   assert.equal(await page.getByText(/Os itens suspensos na prescrição anterior não foram copiados/).isVisible(),true);
   assert.equal((await page.locator('#texto-documento').inputValue()).includes('Item suspenso fictício'),false);
@@ -163,7 +163,7 @@ try{
   await page.locator('#data-prescricao').scrollIntoViewIfNeeded();
   await page.screenshot({path:'artifacts/prescricao-fonte-ampliada-celular.png'});
   await page.evaluate(()=>document.documentElement.style.fontSize='');await page.setViewportSize({width:820,height:1180});
-  assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
+  assert.equal(await page.getByLabel('Diluente da infusão',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);
   bloquearAtividade=true;await page.clock.fastForward(45001);
