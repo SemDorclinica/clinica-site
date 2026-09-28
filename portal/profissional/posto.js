@@ -46,6 +46,7 @@ export function criarPosto({estado,api,esc,dia,hora,montar,executar,recibo,abrir
     const contador=document.querySelector('#atalho-infusoes-count');
     if(contador){contador.hidden=!total;contador.textContent=total?String(total):'';}
   }
+  const acessoEnfermagem=e=>!!e.permissoes?.sessoesEnfermagem||!!e.permissoes?.enfermagem&&!e.permissoes?.atender&&!e.permissoes?.prescrever;
   function limparContadores(){
     epocaContadores++;ultimaConsulta=0;contadoresEmCurso=false;ultimaFilaInfusoes=null;ultimoResumoInfusoes=null;etapaAtual='';
     const botao=document.querySelector('#nav-infusoes');botao.querySelector('.nav-rotulo').textContent='Fila de infusões';botao.setAttribute('aria-label','Fila de infusões');
@@ -61,11 +62,11 @@ export function criarPosto({estado,api,esc,dia,hora,montar,executar,recibo,abrir
       if(epoca!==epocaContadores||estado().pagina==='entrada'||estado().sessao?.contexto!==contexto)return;
       const total=fila?.total||0,navInfusoes=document.querySelector('#nav-infusoes');
       atualizarAtalhoInfusoes(total);
-      const titulo=e.permissoes?.enfermagem&&!e.permissoes?.prescrever?'Execução de enfermagem':'Fila de infusões';
+      const titulo=acessoEnfermagem(e)?'Execução de enfermagem':'Fila de infusões';
       navInfusoes.querySelector('.nav-rotulo').textContent=total?`${titulo} · ${total}`:titulo;
       const resumo=fila?.resumo;
       const assinaturas=resumo?` Assinaturas pendentes: enfermagem ${resumo.assinaturaEnfermagem||0}, médico ${resumo.assinaturaMedica||0}. Devolvidas à enfermagem: ${resumo.devolvidasEnfermagem||0}.`:'';
-      navInfusoes.setAttribute('aria-label',total?`${titulo}, ${quantidade(total,'pendência','pendências')}.${assinaturas}`:'Fila de infusões');
+      navInfusoes.setAttribute('aria-label',total?`${titulo}, ${quantidade(total,'pendência','pendências')}.${assinaturas}`:titulo);
       if(ultimoResumoInfusoes&&resumo?.devolvidasEnfermagem>ultimoResumoInfusoes.devolvidasEnfermagem){
         toast('O médico devolveu uma infusão. Confira o motivo na fila de enfermagem.');
       }else if(ultimoResumoInfusoes&&resumo?.assinaturaEnfermagem>ultimoResumoInfusoes.assinaturaEnfermagem){
@@ -94,7 +95,8 @@ export function criarPosto({estado,api,esc,dia,hora,montar,executar,recibo,abrir
       const item=document.querySelector('#'+id);
       item.hidden=e.pagina==='entrada'||id==='nav-infusoes'&&!podeInfusao||id==='nav-enfermagem'&&!e.permissoes?.sessoesEnfermagem;
     }
-    const soEnfermagem=!!e.permissoes?.enfermagem&&!e.permissoes?.atender&&!e.permissoes?.prescrever;
+    const soEnfermagem=acessoEnfermagem(e);
+    if(soEnfermagem){const fila=document.querySelector('#nav-infusoes');fila.querySelector('.nav-rotulo').textContent='Execução de enfermagem';fila.setAttribute('aria-label','Execução de enfermagem');}
     if(soEnfermagem){for(const id of ['meu-dia','nav-pacientes','nav-modelos','nav-documentos','nav-pendencias','nav-treinamento','portal-termos'])document.querySelector('#'+id).hidden=true;document.querySelector('#nav-enfermagem').lastChild.textContent='Agenda';}
     document.querySelectorAll('.nav-grupo').forEach(grupo=>{grupo.hidden=![...grupo.querySelectorAll('.nav-item')].some(item=>!item.hidden);});
     if(e.pagina==='infusao'&&!e.safeid&&!document.querySelector('#aviso-safeid-infusao')){
