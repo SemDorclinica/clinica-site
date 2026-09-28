@@ -1,0 +1,1318 @@
+[
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "agenda-confirmacoes",
+    "titulo": "Confirma\u00E7\u00F5es de agenda",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "pagamentos-recepcao",
+    "titulo": "Recebimentos de pacientes",
+    "oculto": false,
+    "permissao": "VenderPacote",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "painel-recepcao",
+    "titulo": "In\u00EDcio",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "agenda",
+    "titulo": "Agenda",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Enfermagem",
+        "Chave": "consultorio-sessoes-enfermagem"
+      },
+      {
+        "Rotulo": "Dia",
+        "Chave": "fila"
+      },
+      {
+        "Rotulo": "Grade",
+        "Chave": "agenda-recepcao"
+      },
+      {
+        "Rotulo": "Semana",
+        "Chave": "consultorio-semana"
+      },
+      {
+        "Rotulo": "Marcar atendimento",
+        "Chave": "marcar-horario"
+      },
+      {
+        "Rotulo": "Confirma\u00E7\u00F5es",
+        "Chave": "agenda-confirmacoes"
+      },
+      {
+        "Rotulo": "Retornos solicitados",
+        "Chave": "retornos-a-marcar"
+      },
+      {
+        "Rotulo": "Conferir atendimentos",
+        "Chave": "lancamentos"
+      },
+      {
+        "Rotulo": "Consultas de conv\u00EAnio",
+        "Chave": "consultas"
+      }
+    ]
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "fila",
+    "titulo": "Agenda do dia",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "consultorio-sala-infusao",
+    "titulo": "Sala de infus\u00E3o",
+    "oculto": false,
+    "permissao": "ChecarPrescricao",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "enfermagem",
+    "titulo": "Enfermagem",
+    "oculto": false,
+    "permissao": "RegistrarEvolucaoEnfermagem",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "equipe",
+    "titulo": "Profissionais e salas",
+    "oculto": false,
+    "permissao": "GerenciarEquipe",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "pacientes",
+    "titulo": "Pacientes",
+    "oculto": false,
+    "permissao": "Nenhuma",
+    "alguma": "VerProntuario, VerFichaPaciente",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Lista de pacientes",
+        "Chave": "pacientes-recepcao"
+      }
+    ]
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "atendimento",
+    "titulo": "Marcar",
+    "oculto": true,
+    "permissao": "EditarAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Marcar",
+        "Chave": "marcar-horario"
+      },
+      {
+        "Rotulo": "Retornos a marcar",
+        "Chave": "retornos-a-marcar"
+      },
+      {
+        "Rotulo": "Lan\u00E7amentos",
+        "Chave": "lancamentos"
+      },
+      {
+        "Rotulo": "Consultas de conv\u00EAnio",
+        "Chave": "consultas"
+      }
+    ]
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "prontuario",
+    "titulo": "Prontu\u00E1rio",
+    "oculto": false,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "prontuario-geral",
+    "titulo": "Prontu\u00E1rio",
+    "oculto": false,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Por paciente",
+        "Chave": "prontuario"
+      },
+      {
+        "Rotulo": "Registros e pend\u00EAncias",
+        "Chave": "consultorio-prontuarios"
+      },
+      {
+        "Rotulo": "Exames",
+        "Chave": "consultorio-exames"
+      }
+    ]
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "documentos",
+    "titulo": "Documentos",
+    "oculto": false,
+    "permissao": "VerDocumentos",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "particular",
+    "titulo": "Particular e pacotes",
+    "oculto": false,
+    "permissao": "VenderPacote",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Pacotes",
+        "Chave": "pacotes"
+      },
+      {
+        "Rotulo": "Pre\u00E7o da sess\u00E3o",
+        "Chave": "precos-particular"
+      }
+    ]
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "agenda-recepcao",
+    "titulo": "Agenda",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "pacientes-recepcao",
+    "titulo": "Pacientes / CRM",
+    "oculto": false,
+    "permissao": "Nenhuma",
+    "alguma": "VerProntuario, VerFichaPaciente",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "pacotes",
+    "titulo": "Pacotes",
+    "oculto": false,
+    "permissao": "VenderPacote",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "precos-particular",
+    "titulo": "Pre\u00E7os do particular",
+    "oculto": false,
+    "permissao": "VenderPacote",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "marcar-horario",
+    "titulo": "Marcar atendimento",
+    "oculto": false,
+    "permissao": "EditarAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "consultas",
+    "titulo": "Consultas (conv\u00EAnio)",
+    "oculto": false,
+    "permissao": "LancarAtendimento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "lancamentos",
+    "titulo": "Conferir atendimentos",
+    "oculto": false,
+    "permissao": "LancarAtendimento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "retornos-a-marcar",
+    "titulo": "Retornos solicitados pelo profissional",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "retorno-pacientes",
+    "titulo": "Acompanhamento de pacientes",
+    "oculto": false,
+    "permissao": "VerFichaPaciente",
+    "alguma": "VerFaturamento, GerenciarCampanhas",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Recep\u00E7\u00E3o",
+    "id": "ajuda",
+    "titulo": "Ajuda e suporte",
+    "oculto": false,
+    "permissao": "Nenhuma",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-sessoes-enfermagem",
+    "titulo": "Sess\u00F5es de enfermagem",
+    "oculto": false,
+    "permissao": "RegistrarEvolucaoEnfermagem",
+    "alguma": "Nenhuma",
+    "perfil": "Enfermagem",
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-agenda",
+    "titulo": "Agenda",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Enfermagem",
+        "Chave": "consultorio-sessoes-enfermagem"
+      },
+      {
+        "Rotulo": "Dia",
+        "Chave": "consultorio-meu-dia"
+      },
+      {
+        "Rotulo": "Grade",
+        "Chave": "agenda-recepcao"
+      },
+      {
+        "Rotulo": "Semana",
+        "Chave": "consultorio-semana"
+      },
+      {
+        "Rotulo": "Marcar atendimento",
+        "Chave": "marcar-horario"
+      },
+      {
+        "Rotulo": "Evolu\u00E7\u00F5es pendentes",
+        "Chave": "consultorio-registros-pendentes"
+      }
+    ]
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-meu-dia",
+    "titulo": "Meu dia",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-registros-pendentes",
+    "titulo": "Sess\u00F5es sem evolu\u00E7\u00E3o",
+    "oculto": false,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-semana",
+    "titulo": "Minha semana",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "pacientes",
+    "titulo": "Pacientes",
+    "oculto": false,
+    "permissao": "Nenhuma",
+    "alguma": "VerProntuario, VerFichaPaciente",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Lista de pacientes",
+        "Chave": "pacientes-recepcao"
+      }
+    ]
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "prontuario-geral",
+    "titulo": "Prontu\u00E1rio",
+    "oculto": false,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Registros e pend\u00EAncias",
+        "Chave": "consultorio-prontuarios"
+      },
+      {
+        "Rotulo": "Exames",
+        "Chave": "consultorio-exames"
+      }
+    ]
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-pacientes",
+    "titulo": "Pacientes",
+    "oculto": true,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-prontuarios",
+    "titulo": "Prontu\u00E1rios",
+    "oculto": false,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-exames",
+    "titulo": "Exames",
+    "oculto": false,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "receituario",
+    "titulo": "Prescri\u00E7\u00F5es",
+    "oculto": false,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Receitas e documentos",
+        "Chave": "consultorio-prescricoes"
+      },
+      {
+        "Rotulo": "Infus\u00E3o",
+        "Chave": "consultorio-prescricao-infusao"
+      }
+    ]
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-prescricoes",
+    "titulo": "Prescri\u00E7\u00F5es",
+    "oculto": false,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-prescricao-infusao",
+    "titulo": "Prescri\u00E7\u00E3o de infus\u00E3o",
+    "oculto": false,
+    "permissao": "Prescrever",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-enfermagem",
+    "titulo": "Infus\u00F5es e enfermagem",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Sala de infus\u00E3o",
+        "Chave": "consultorio-sala-infusao"
+      },
+      {
+        "Rotulo": "Passagens",
+        "Chave": "enfermagem"
+      }
+    ]
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-sala-infusao",
+    "titulo": "Sala de infus\u00E3o",
+    "oculto": false,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "enfermagem",
+    "titulo": "Enfermagem",
+    "oculto": false,
+    "permissao": "RegistrarEvolucaoEnfermagem",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-meus-numeros",
+    "titulo": "Meus n\u00FAmeros",
+    "oculto": false,
+    "permissao": "VerAgenda",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-paciente",
+    "titulo": "Paciente",
+    "oculto": true,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-atendimento",
+    "titulo": "Atendimento",
+    "oculto": true,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-atendimento-enfermagem",
+    "titulo": "Atendimento de enfermagem",
+    "oculto": true,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-prontuario",
+    "titulo": "Prontu\u00E1rio",
+    "oculto": true,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-evolucao-dor",
+    "titulo": "Evolu\u00E7\u00E3o da dor",
+    "oculto": true,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-medidas",
+    "titulo": "Medidas",
+    "oculto": true,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-avaliacoes",
+    "titulo": "Avalia\u00E7\u00F5es",
+    "oculto": true,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "consultorio-exames-anexos",
+    "titulo": "Exames e anexos",
+    "oculto": true,
+    "permissao": "VerProntuario",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Consult\u00F3rio",
+    "id": "ajuda",
+    "titulo": "Ajuda e suporte",
+    "oculto": false,
+    "permissao": "Nenhuma",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "financeiro-caixa",
+    "titulo": "Caixa",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Caixa",
+        "Chave": "caixa"
+      },
+      {
+        "Rotulo": "Fechamento",
+        "Chave": "fechamento-caixa"
+      },
+      {
+        "Rotulo": "Fluxo",
+        "Chave": "fluxo-caixa"
+      }
+    ]
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "financeiro-contas",
+    "titulo": "Contas",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "A pagar/receber",
+        "Chave": "contas"
+      },
+      {
+        "Rotulo": "Quem me deve",
+        "Chave": "inadimplencia"
+      },
+      {
+        "Rotulo": "Plano de contas",
+        "Chave": "plano-contas"
+      }
+    ]
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "financeiro-recebimentos",
+    "titulo": "Recebimentos",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Receb\u00EDveis de cart\u00E3o",
+        "Chave": "recebiveis"
+      },
+      {
+        "Rotulo": "Concilia\u00E7\u00E3o",
+        "Chave": "conciliacao"
+      },
+      {
+        "Rotulo": "Extrato do banco",
+        "Chave": "extrato-banco"
+      },
+      {
+        "Rotulo": "Taxas e impostos",
+        "Chave": "taxas"
+      }
+    ]
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "pacotes",
+    "titulo": "Pacotes",
+    "oculto": false,
+    "permissao": "VenderPacote",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "estoque",
+    "titulo": "Estoque",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "repasses",
+    "titulo": "Repasses",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "caixa",
+    "titulo": "Caixa",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "fechamento-caixa",
+    "titulo": "Fechamento de caixa",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "fluxo-caixa",
+    "titulo": "Fluxo de caixa",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "contas",
+    "titulo": "Contas a pagar/receber",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "inadimplencia",
+    "titulo": "Quem me deve",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "plano-contas",
+    "titulo": "Plano de contas",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "recebiveis",
+    "titulo": "Receb\u00EDveis de cart\u00E3o",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "conciliacao",
+    "titulo": "Concilia\u00E7\u00E3o de receitas",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "extrato-banco",
+    "titulo": "Concilia\u00E7\u00E3o banc\u00E1ria",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "taxas",
+    "titulo": "Taxas e impostos",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "resultado",
+    "titulo": "Resultado e teto de despesas",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "producao",
+    "titulo": "Produ\u00E7\u00E3o",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Financeiro",
+    "id": "ajuda",
+    "titulo": "Ajuda e suporte",
+    "oculto": false,
+    "permissao": "Nenhuma",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Faturamento",
+    "id": "faturamento-gerencial",
+    "titulo": "Faturamento de guias",
+    "oculto": false,
+    "permissao": "VerFaturamento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Resumo",
+        "Chave": "faturamento-resumo"
+      },
+      {
+        "Rotulo": "Pend\u00EAncias e baixas",
+        "Chave": "faturamento-pendencias"
+      },
+      {
+        "Rotulo": "Consultar guias",
+        "Chave": "faturamento-guias"
+      },
+      {
+        "Rotulo": "Faturados",
+        "Chave": "faturamento-faturados"
+      },
+      {
+        "Rotulo": "Glosas e recursos",
+        "Chave": "faturamento-glosas"
+      },
+      {
+        "Rotulo": "N\u00E3o conformidades",
+        "Chave": "faturamento-nc"
+      },
+      {
+        "Rotulo": "Lotes e XML TISS",
+        "Chave": "faturamento-tiss"
+      }
+    ]
+  },
+  {
+    "modulo": "Faturamento",
+    "id": "faturamento-pendencias",
+    "titulo": "Pend\u00EAncias e baixas",
+    "oculto": false,
+    "permissao": "VerFaturamento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Faturamento",
+    "id": "faturamento-guias",
+    "titulo": "Consultar guias",
+    "oculto": false,
+    "permissao": "VerFaturamento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Faturamento",
+    "id": "faturamento-faturados",
+    "titulo": "Faturados",
+    "oculto": false,
+    "permissao": "VerFaturamento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Faturamento",
+    "id": "faturamento-glosas",
+    "titulo": "Glosas e recursos",
+    "oculto": false,
+    "permissao": "VerFaturamento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Faturamento",
+    "id": "faturamento-nc",
+    "titulo": "N\u00E3o conformidades",
+    "oculto": false,
+    "permissao": "VerFaturamento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Faturamento",
+    "id": "faturamento-tiss",
+    "titulo": "Lotes e XML TISS",
+    "oculto": false,
+    "permissao": "VerFaturamento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Faturamento",
+    "id": "faturamento-relatorios",
+    "titulo": "Relat\u00F3rios de guias",
+    "oculto": false,
+    "permissao": "VerIndicadores",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Faturamento",
+    "id": "faturamento-parametros",
+    "titulo": "Regras e cat\u00E1logos TISS",
+    "oculto": false,
+    "permissao": "ConfigurarFaturamento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "painel",
+    "titulo": "Painel",
+    "oculto": false,
+    "permissao": "VerIndicadores",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Dire\u00E7\u00E3o",
+        "Chave": "painel-direcao"
+      },
+      {
+        "Rotulo": "Recep\u00E7\u00E3o",
+        "Chave": "painel-recepcao"
+      },
+      {
+        "Rotulo": "Meu dia",
+        "Chave": "consultorio-meu-dia"
+      }
+    ]
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "faturamento-resumo",
+    "titulo": "Resumo de faturamento",
+    "oculto": false,
+    "permissao": "VerFaturamento",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "precos",
+    "titulo": "Tabela de pre\u00E7o",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Conv\u00EAnios",
+        "Chave": "precos-convenio"
+      },
+      {
+        "Rotulo": "Particular",
+        "Chave": "precos-particular"
+      }
+    ]
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "relatorios",
+    "titulo": "Relat\u00F3rios / BI",
+    "oculto": false,
+    "permissao": "VerIndicadores",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Indicadores",
+        "Chave": "indicadores"
+      },
+      {
+        "Rotulo": "Metas",
+        "Chave": "metas"
+      },
+      {
+        "Rotulo": "Resultado do m\u00EAs",
+        "Chave": "resultado"
+      },
+      {
+        "Rotulo": "Produ\u00E7\u00E3o",
+        "Chave": "producao"
+      },
+      {
+        "Rotulo": "Meus n\u00FAmeros",
+        "Chave": "consultorio-meus-numeros"
+      }
+    ]
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "rentabilidade",
+    "titulo": "Rentabilidade e custos",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Por conv\u00EAnio",
+        "Chave": "rentabilidade-convenio"
+      },
+      {
+        "Rotulo": "Custo de taxas e impostos",
+        "Chave": "custo-transacao"
+      }
+    ]
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "marketing",
+    "titulo": "Relacionamento",
+    "oculto": false,
+    "permissao": "GerenciarCampanhas",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Campanhas",
+        "Chave": "campanhas"
+      },
+      {
+        "Rotulo": "Quem parou de vir",
+        "Chave": "retencao"
+      },
+      {
+        "Rotulo": "Acompanhamento de pacientes",
+        "Chave": "retorno-pacientes"
+      },
+      {
+        "Rotulo": "De onde v\u00EAm os pacientes",
+        "Chave": "origens-pacientes"
+      }
+    ]
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "conformidade",
+    "titulo": "Conformidade e acessos",
+    "oculto": false,
+    "permissao": "VerAuditoria",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": [
+      {
+        "Rotulo": "Auditoria",
+        "Chave": "auditoria"
+      },
+      {
+        "Rotulo": "Documentos emitidos",
+        "Chave": "documentos-emitidos"
+      },
+      {
+        "Rotulo": "Guarda do prontu\u00E1rio",
+        "Chave": "guarda-prontuario"
+      },
+      {
+        "Rotulo": "Acessos",
+        "Chave": "acessos"
+      }
+    ]
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "configuracoes",
+    "titulo": "Configura\u00E7\u00F5es",
+    "oculto": false,
+    "permissao": "GerenciarUsuarios",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "importar-pacientes",
+    "titulo": "Importar pacientes",
+    "oculto": false,
+    "permissao": "EditarPaciente",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "painel-direcao",
+    "titulo": "Painel da dire\u00E7\u00E3o",
+    "oculto": false,
+    "permissao": "VerIndicadores",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "indicadores",
+    "titulo": "Relat\u00F3rios / BI",
+    "oculto": false,
+    "permissao": "VerIndicadores",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "precos-convenio",
+    "titulo": "Tabela de pre\u00E7o por conv\u00EAnio",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "precos-particular",
+    "titulo": "Pre\u00E7os do particular",
+    "oculto": true,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "metas",
+    "titulo": "Metas",
+    "oculto": false,
+    "permissao": "VerIndicadores",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "rentabilidade-convenio",
+    "titulo": "Rentabilidade por conv\u00EAnio",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "custo-transacao",
+    "titulo": "Custo de taxas e impostos",
+    "oculto": false,
+    "permissao": "VerFinanceiro",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "campanhas",
+    "titulo": "Campanhas",
+    "oculto": false,
+    "permissao": "GerenciarCampanhas",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "retencao",
+    "titulo": "Quem parou de vir",
+    "oculto": false,
+    "permissao": "GerenciarCampanhas",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "origens-pacientes",
+    "titulo": "De onde v\u00EAm os pacientes",
+    "oculto": false,
+    "permissao": "GerenciarCampanhas",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "auditoria",
+    "titulo": "Auditoria",
+    "oculto": false,
+    "permissao": "VerAuditoria",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "documentos-emitidos",
+    "titulo": "Documentos emitidos",
+    "oculto": false,
+    "permissao": "VerDocumentos",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "guarda-prontuario",
+    "titulo": "Guarda do prontu\u00E1rio",
+    "oculto": false,
+    "permissao": "VerAuditoria",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "acessos",
+    "titulo": "Usu\u00E1rios e permiss\u00F5es",
+    "oculto": false,
+    "permissao": "GerenciarUsuarios",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  },
+  {
+    "modulo": "Dire\u00E7\u00E3o",
+    "id": "ajuda",
+    "titulo": "Ajuda e suporte",
+    "oculto": false,
+    "permissao": "Nenhuma",
+    "alguma": "Nenhuma",
+    "perfil": null,
+    "abas": []
+  }
+]

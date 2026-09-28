@@ -1,0 +1,10 @@
+node_modules/
+audio/
+capturas/
+frames/
+public/
+videos/
+whisper-models/
+lessons.json
+verification.json
+.venv/
