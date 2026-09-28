@@ -11,6 +11,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(),context=await browser.newContext({viewport:{width:820,height:1180},hasTouch:true}),page=await context.newPage();
+let permissoesAdicionais=false;
 let enfermagem=false,modo='entrada',perder=true,bloquearEdicao=false,pendenteAntigo=null,rascunhoAntigo=false,consultasFila=0,ultimaEtapaFila=null,revisaoEnviada=null,liberarContextoAntigo=null;const erros=[],emissoes=[],checagens=[];
 let liberarChecagem; const tentativasChecagem=[];
 let marcarContextoAntigo;
@@ -30,7 +31,7 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/sair')modo='entrada';
   else if(p==='/api/pacientes/1')json={id:1,nome:'Paciente de demonstração',nascimento:'1980-03-12',termos:[{nome:'TCLE — BSV',diario:false,estado:'pendente'},{nome:'Termo da sessão — BSV',diario:true,estado:'pendente'}],modelos:[{id:1,nome:'TCLE — BSV',coberto:false},{id:2,nome:'Termo da sessão — BSV',diario:true,coberto:false}],documentos:[]};
   else if(p==='/api/clinico/atividade')json={};
-  else if(p==='/api/clinico/acesso')json={nome:'Profissional fictício',atender:!enfermagem,prescrever:!enfermagem,enfermagem,sessoesEnfermagem:enfermagem,modalidades:[{codigo:0,nome:'Acupuntura'}]};
+  else if(p==='/api/clinico/acesso')json={nome:'Profissional fictício',atender:!enfermagem||permissoesAdicionais,prescrever:!enfermagem||permissoesAdicionais,enfermagem,sessoesEnfermagem:enfermagem,modalidades:[{codigo:0,nome:'Acupuntura'}]};
   else if(p==='/api/posto/enfermagem/sessoes/buscar'){assert.equal(u.search,'');if(body.situacao==='Hoje'){const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());assert.equal(body.inicio,today);assert.equal(body.fim,today);json={itens:[],mais:false};}else{assert.equal(body.fim,new Date(Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())+'T12:00:00Z')-86400000).toISOString().slice(0,10));if(body.paciente){assert.equal(body.paciente,'Paciente');assert.equal(body.situacao,'Pendentes');}json={itens:[{id:101,pacienteId:1,paciente:ficha.paciente.nome,dataHora:'2026-09-16T10:00:00',medico:'Médico fictício',modalidadeTexto:'BSV + acupuntura',situacao:'Evolução pendente',atendimento:'Concluído — permite registro tardio',registrada:ficha.enfermagem.some(e=>e.faseAtendimento==='Chegada')&&ficha.enfermagem.some(e=>e.faseAtendimento==='AposAplicacao'),chegadaRegistrada:ficha.enfermagem.some(e=>e.faseAtendimento==='Chegada'),concluida:true}],mais:false};json.itens[0].situacao=json.itens[0].registrada?'Chegada e após aplicação registrados':json.itens[0].chegadaRegistrada?'Chegada registrada · após aplicação pendente':'Chegada e após aplicação pendentes';}}
   else if(p==='/api/clinico/safeid')json={habilitado:false};
   else if(p==='/api/posto/modelos-documento'&&req.method()==='GET')json=[...(gravacoes.some(g=>g.nome==='Modelo de teste')?[{id:99,nome:'Modelo de teste',tipo:'Receita',corpo:'Receituário fictício\nTexto livre completo',itens:[],versao:'v1'}]:[]),{id:1,nome:'Modelo fictício',tipo:'Receita',corpo:'Texto de modelo fictício',itens:[]}];
@@ -436,5 +437,11 @@ try{
   assert.equal(revisaoEnviada?.retificaPrescricaoId,7);
   assert.equal(revisaoEnviada?.hora,'10:45:00');
   await validar();
+  await page.locator('#sair').click();permissoesAdicionais=true;await entrar();
+  await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();
+  assert.deepEqual(await page.locator('.nav-item:visible').evaluateAll(els=>els.map(el=>el.id)),['nav-enfermagem','nav-infusoes'],'perfil de enfermagem mantém duas áreas mesmo com permissões adicionais');
+  assert.equal(await page.locator('#nav-enfermagem').innerText(),'Agenda');
+  assert.equal(await page.locator('#nav-infusoes .nav-rotulo').innerText(),'Execução de enfermagem');
+  await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/menu-enfermagem-corrigido.png',fullPage:true});
   assert.deepEqual(erros,[]);console.log('Posto: ficha, receita avulsa, devolução e revisão, enfermagem, responsividade e acessibilidade aprovados.');
 }catch(e){console.error({erros,tela:await page.locator('#dialogo').innerText(),erroDialogo:await page.locator('#erro-dialogo').textContent().catch(()=>null)});throw e;}finally{await browser.close();server.close();}
