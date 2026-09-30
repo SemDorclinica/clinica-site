@@ -1,7 +1,7 @@
 // Evolução e complementos são gravados juntos na sessão original.
 // Modelos guardam somente texto reutilizável, nunca dados do paciente.
 export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessaoEscolhida,hoje,campo,area,val,fluxo,api,esc,montar,executar,recibo,limparRecibo,toast,ficha,estado,sairDaTela,confirmar,voltarAgendaEnfermagem}){
-  let modelos=[],selecionado=null,sequencia=0,careDirty=false,fase='Chegada',apiPronta=false,apiErro='';
+  let modelos=[],selecionado=null,sequencia=0,careDirty=false,fase='Chegada',sessaoEmEdicao=null,apiPronta=false,apiErro='';
   const normalizar=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
   const agora=()=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
   const erro=t=>{document.querySelector('#erro').textContent=t||'';};
@@ -24,7 +24,7 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
             ${area('en-texto','Texto da evolução','',4000)}</div>
           <div class="en-secao"><h2>Complementos</h2><button type="button" class="secundario" id="en-adicionar-intercorrencia">Adicionar intercorrência</button><p class="suave">A intercorrência terá horário e descrição próprios.</p><div id="en-intercorrencias"></div>
             <fieldset class="en-alergias"><legend>Paciente relata alergias?</legend><label><input type="radio" name="en-alergia-resposta" value="sim"> Sim</label><label><input type="radio" name="en-alergia-resposta" value="nao"> Não</label></fieldset>
-            ${campo('en-alergia','Se sim, descreva o agente observado','','text','maxlength="300" disabled placeholder="Ex.: dipirona"')}
+            ${campo('en-alergia','Se sim, descreva o agente observado','','text','maxlength="300" disabled placeholder="Ex.: dipirona"')}<p id="en-alergia-origem" class="suave" hidden>Alergia trazida da chegada. Confira e ajuste se necessário.</p>
             <button type="button" class="secundario" id="en-adicionar-observacao">Adicionar observação</button><p class="suave">Outra observação, com seu próprio horário, na mesma sessão.</p><div id="en-observacoes"></div></div>
         </form></section><p id="erro" class="erro" role="alert"></p>
       <footer class="rodape-editor"><small id="situacao-gravacao">Sem alterações salvas nesta sessão.</small><div class="acoes"><button type="submit" form="en-form" id="en-salvar" disabled>Salvar chegada</button></div></footer>
@@ -66,12 +66,14 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   function limparEtapa(){
     for(const id of ['en-pressaoSistolica','en-pressaoDiastolica','en-frequenciaCardiaca','en-frequenciaRespiratoria','en-saturacaoOxigenio','en-texto','en-alergia','en-busca'])document.querySelector('#'+id).value='';
     document.querySelector('#en-hora').value=agora();document.querySelectorAll('[name="en-alergia-resposta"]').forEach(r=>r.checked=false);
-    document.querySelector('#en-alergia').disabled=true;document.querySelector('#en-intercorrencias').replaceChildren();document.querySelector('#en-observacoes').replaceChildren();
+    document.querySelector('#en-alergia').disabled=true;document.querySelector('#en-alergia-origem').hidden=true;document.querySelector('#en-intercorrencias').replaceChildren();document.querySelector('#en-observacoes').replaceChildren();
     document.querySelector('#en-modelo-escolhido').textContent='';document.querySelector('#en-sugestoes').hidden=true;document.querySelector('#en-busca').setAttribute('aria-expanded','false');document.querySelector('#en-aplicar').disabled=true;selecionado=null;careDirty=false;sincronizar();
   }
   function definirFase(nova){
     if(nova!==fase&&careDirty){confirmar('Trocar momento?','O texto e os sinais ainda não salvos deste momento serão descartados.',()=>{careDirty=false;definirFase(nova);},'Descartar e trocar');return;}
-    if(nova!==fase)limparEtapa();
+    const sessaoAtual=val('en-sessao');
+    if(nova!==fase||sessaoAtual!==sessaoEmEdicao)limparEtapa();
+    sessaoEmEdicao=sessaoAtual;
     fase=nova;document.querySelector('#en-fase-chegada').setAttribute('aria-pressed',String(fase==='Chegada'));
     document.querySelector('#en-fase-fim').setAttribute('aria-pressed',String(fase==='AposAplicacao'));
     const existente=salvo(fase),bloqueado=!!existente;
@@ -79,6 +81,12 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
       ?`Registro de ${fase==='Chegada'?'chegada':'após aplicação'} salvo às ${String(existente.hora).slice(0,5)} nesta sessão. Para corrigir, use Retificar na ficha.`
       :`Registre os sinais vitais e a evolução ${fase==='Chegada'?'na chegada':'após a aplicação'}.`;
     for(const el of document.querySelectorAll('#en-form input,#en-form textarea,#en-form button'))if(!['en-data','en-sessao','en-fase-chegada','en-fase-fim'].includes(el.id)){if(el.tagName==='TEXTAREA')el.readOnly=bloqueado;else el.disabled=bloqueado;}
+    if(!bloqueado&&fase==='AposAplicacao'&&!document.querySelector('[name="en-alergia-resposta"]:checked')){
+      // A API grava o agente informado como complemento ao final do texto da chegada.
+      const origem=salvo('Chegada')?.texto||'';
+      const alergia=origem.replace(/\r\n/g,'\n').match(/\n\nAlergia observada: ([^\n]+)$/)?.[1].trim();
+      if(alergia&&alergia.length<=300){document.querySelector('[name="en-alergia-resposta"][value="sim"]').checked=true;document.querySelector('#en-alergia').value=alergia;document.querySelector('#en-alergia-origem').hidden=false;}
+    }
     if(!bloqueado)document.querySelector('#en-alergia').disabled=!document.querySelector('[name="en-alergia-resposta"][value="sim"]').checked;
     document.querySelector('#en-aplicar').disabled=bloqueado||!selecionado;
     const copiar=document.querySelector('#en-copiar-chegada');copiar.hidden=fase!=='AposAplicacao';copiar.disabled=bloqueado||!salvo('Chegada')?.texto;

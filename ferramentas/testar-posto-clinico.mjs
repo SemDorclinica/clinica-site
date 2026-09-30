@@ -80,6 +80,7 @@ await page.route('**/api/**',async route=>{
       assert.equal(body.observacoes[0].faseAtendimento,'AposAplicacao');
       assert.equal(body.observacoes.length,1);assert.equal(body.observacoes[0].hora,'11:30:00');
       assert.equal(body.observacoes[0].sinais.pressaoSistolica,118);
+      assert.equal(body.observacoes[0].alergiaObservada,'Dipirona — relato revisado');assert.equal(body.observacoes[0].negaAlergia,false);
       json={ids:[25]};
     }
     ficha.enfermagem.push(...body.observacoes.map((o,i)=>({id:22+ficha.enfermagem.length+i,...o,data:body.data,agendamentoId:body.agendamentoId,podeVincular:true,autorNome:'Enfermeira fictícia',autorConselho:'COREN fictício',diagnosticos:[],cuidados:[]})));
@@ -385,16 +386,25 @@ try{
   assert.equal(await page.locator('#en-visao-hoje').getAttribute('aria-selected'),'true');assert.equal(await page.locator('#lista-sessoes-enfermagem li').count(),0,'sessão antiga fica fora de Hoje');await page.getByRole('tab',{name:'Sessões anteriores'}).click();await page.getByText('Chegada registrada · após aplicação pendente · Concluído — permite registro tardio',{exact:true}).waitFor();await validar();
   assert.equal(ficha.enfermagem.filter(e=>e.agendamentoId===101).length,3);
   const chegadaOriginal=ficha.enfermagem.find(e=>e.agendamentoId===101&&e.faseAtendimento==='Chegada').texto;
-  ficha.enfermagem.find(e=>e.agendamentoId===101&&e.faseAtendimento==='Chegada').texto='CHEGADA\n\n'+chegadaOriginal+'\n\nAlergia: NEGA.';
+  ficha.enfermagem.find(e=>e.agendamentoId===101&&e.faseAtendimento==='Chegada').texto='CHEGADA\n\n'+chegadaOriginal+'\n\nAlergia observada: Narrativa fictícia anterior\n\nAlergia: NEGA.';
   await page.getByRole('button',{name:'Registrar após aplicação',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('#en-salvar')?.disabled);
+  assert.equal(await page.locator('[name="en-alergia-resposta"]:checked').count(),0,'negativa não vira alergia relatada');
+  await page.getByRole('button',{name:/Voltar à agenda/}).click();await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();
+  ficha.enfermagem.find(e=>e.agendamentoId===101&&e.faseAtendimento==='Chegada').texto='CHEGADA\n\n'+chegadaOriginal+'\n\nAlergia observada: Dipirona';
+  await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.getByRole('button',{name:'Registrar após aplicação',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('#en-salvar')?.disabled);
+  assert.equal(await page.getByLabel('Sim',{exact:true}).isChecked(),true);assert.equal(await page.locator('#en-alergia').inputValue(),'Dipirona');assert.equal(await page.locator('#en-alergia').isEnabled(),true);
   await page.getByLabel('Data da observação',{exact:true}).fill('2026-09-16');
   await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
   assert.equal(await page.locator('#en-fase-fim').getAttribute('aria-pressed'),'true');
+  await page.locator('#en-alergia').fill('Dipirona — relato revisado');
   await page.getByLabel('PA sistólica (mmHg)').fill('118');await page.getByLabel('PA diastólica (mmHg)').fill('78');await page.getByLabel('FC (bpm)').fill('70');await page.getByLabel('FR (irpm)').fill('17');await page.getByLabel('SpO₂ (%)').fill('99');
   await page.getByLabel('Hora do fato',{exact:true}).first().fill('11:30');
   await page.getByRole('button',{name:'Copiar evolução da chegada',exact:true}).click();
   assert.equal(await page.locator('#en-texto').inputValue(),chegadaOriginal);
+  assert.equal(await page.locator('#en-alergia').inputValue(),'Dipirona — relato revisado','copiar texto preserva a revisão da alergia');
   assert.equal(await page.getByLabel('PA sistólica (mmHg)').inputValue(),'118');
   assert.equal(await page.getByLabel('Hora do fato',{exact:true}).first().inputValue(),'11:30');
   await page.locator('#en-texto').fill('Ajuste livre preservado');
@@ -402,7 +412,7 @@ try{
   await page.locator('#dialogo').getByRole('button',{name:'Voltar',exact:true}).click();
   assert.equal(await page.locator('#en-texto').inputValue(),'Ajuste livre preservado');
   await page.locator('#en-texto').fill('Paciente fictício após aplicação, em teste.');
-  await page.getByLabel('Não',{exact:true}).check();await validar();
+  await page.getByLabel('Não',{exact:true}).check();assert.equal(await page.locator('#en-alergia').inputValue(),'');await page.getByLabel('Sim',{exact:true}).check();await page.locator('#en-alergia').fill('Dipirona — relato revisado');await validar();
   await page.locator('#mensagem').evaluate(el=>el.hidden=true);
   await capturarEnfermagem('enfermagem-apos-aplicacao-tablet.png');
   await page.getByRole('button',{name:'Salvar após aplicação'}).click();
