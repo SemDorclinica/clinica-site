@@ -11,7 +11,8 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(),context=await browser.newContext({viewport:{width:820,height:1180},hasTouch:true}),page=await context.newPage();
-let permissoesAdicionais=false;
+page.setDefaultTimeout(15000);
+let permissoesAdicionais=false,paginarEnfermagem=false;
 let enfermagem=false,modo='entrada',perder=true,bloquearEdicao=false,pendenteAntigo=null,rascunhoAntigo=false,consultasFila=0,ultimaEtapaFila=null,revisaoEnviada=null,liberarContextoAntigo=null;const erros=[],emissoes=[],checagens=[];
 let liberarChecagem; const tentativasChecagem=[];
 let marcarContextoAntigo;
@@ -52,7 +53,7 @@ await page.route('**/api/**',async route=>{
   }
   else if(p==='/api/clinico/dia')json={profissional:'Profissional fictício',horarios:[]};
   else if(p==='/api/posto/pacientes/buscar'){assert.equal(u.search,'');assert.equal(body.busca,'Paciente');json=[{id:1,nome:ficha.paciente.nome,nascimento:'1980-03-12'}];}
-  else if(p==='/api/posto/pacientes/1')json={...ficha,pagina:Number(u.searchParams.get('pagina')||0),podeAtender:!enfermagem,podePrescrever:!enfermagem,podeExecutar:enfermagem,podeEditarFicha:!enfermagem,podeRegistrarEnfermagem:enfermagem};
+  else if(p==='/api/posto/pacientes/1'){json={...ficha,pagina:Number(u.searchParams.get('pagina')||0),podeAtender:!enfermagem,podePrescrever:!enfermagem,podeExecutar:enfermagem,podeEditarFicha:!enfermagem,podeRegistrarEnfermagem:enfermagem};if(paginarEnfermagem){const pagina=Number(u.searchParams.get('pagina')||0);json.enfermagem=ficha.enfermagem.slice(pagina*2,pagina*2+2);json.maisPorAba={enfermagem:(pagina+1)*2<ficha.enfermagem.length};}}
   else if(p==='/api/posto/pacientes/1/enfermagem/contexto'){
     const dataConsulta=u.searchParams.get('data');
     if(dataConsulta==='2026-09-17'){
@@ -272,7 +273,14 @@ try{
   await page.getByRole('button',{name:'Ver sessões anteriores'}).click();await page.getByRole('heading',{name:'Sessões anteriores',exact:true}).waitFor();assert.equal(await page.locator('#en-visao-historico').getAttribute('aria-selected'),'true');await page.getByLabel('Paciente',{exact:true}).fill('Paciente');await page.getByLabel('Situação',{exact:true}).selectOption('Pendentes');await page.getByRole('button',{name:'Filtrar sessões'}).click();
   await page.getByRole('button',{name:'Registrar chegada',exact:true}).click();await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#en-data').inputValue(),'2026-09-16');assert.equal(await page.locator('#en-sessao').inputValue(),'101');await validar();
-  await page.getByRole('button',{name:'Voltar à ficha'}).click();await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:/Fila de infusões/}).waitFor();assert.equal(await page.getByRole('button',{name:'Execução · 1'}).count(),1);await page.getByRole('button',{name:'Executar infusão',exact:true}).click();
+  await page.getByRole('button',{name:/Voltar à agenda/}).click();
+  await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();
+  await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.getByRole('button',{name:'Registrar chegada',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#en-sessao')?.value==='101'&&!document.querySelector('#en-salvar')?.disabled);await page.locator('#en-texto').fill('Texto ainda não salvo');await page.getByRole('button',{name:/Voltar à agenda/}).click();
+  await page.locator('#dialogo').getByRole('button',{name:'Voltar',exact:true}).click();assert.equal(await page.locator('#en-texto').inputValue(),'Texto ainda não salvo');
+  await page.getByRole('button',{name:/Voltar à agenda/}).click();await page.getByRole('button',{name:'Sair sem salvar',exact:true}).click();
+  await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();
+  await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:/Fila de infusões/}).waitFor();assert.equal(await page.getByRole('button',{name:'Execução · 1'}).count(),1);await page.getByRole('button',{name:'Executar infusão',exact:true}).click();
   await page.getByRole('heading',{name:'Como executar esta infusão'}).waitFor();
   assert.equal(await page.locator('[data-direta]:checked').count(),0);
   assert.equal(await page.getByRole('button',{name:'Encerrar execução',exact:true}).isDisabled(),true);
@@ -326,9 +334,9 @@ try{
   assert.equal(modelosEnfermagem.length,2);await validar();
   await page.locator('#mensagem').evaluate(el=>el.hidden=true);
   await capturarEnfermagem('enfermagem-modelos-tablet.png');
-  await page.locator('#nav-enfermagem').click();await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.locator('[data-sessao-enfermagem]').click();if(!ficha.enfermagem.some(e=>e.faseAtendimento==='Chegada')||!ficha.enfermagem.some(e=>e.faseAtendimento==='AposAplicacao')){await page.locator('#en-voltar').waitFor();await page.locator('#en-voltar').click();}
-  await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();
-  await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
+  await page.locator('#nav-enfermagem').click();await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.locator('[data-sessao-enfermagem]').click();await page.locator('#en-voltar').waitFor();await page.locator('#en-voltar').click();
+  await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();
+  await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.locator('[data-sessao-enfermagem]').click();
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
   await page.waitForFunction(()=>!document.querySelector('#en-salvar')?.disabled);
   assert.equal(await page.locator('.reserva-aviso').count(),0);
@@ -400,11 +408,20 @@ try{
   await page.getByRole('button',{name:'Salvar após aplicação'}).click();
   await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();assert.equal(await page.locator('#lista-sessoes-enfermagem li').count(),0,'registro histórico não aparece na agenda de hoje');await page.getByRole('tab',{name:'Sessões anteriores'}).click();
   await page.getByText('Chegada e após aplicação registrados · Concluído — permite registro tardio',{exact:true}).waitFor();
+  paginarEnfermagem=true;ficha.enfermagem.push({...ficha.enfermagem[0],id:999,agendamentoId:999,texto:'Registro de outra sessão'});
   await page.getByRole('button',{name:'Ver registros',exact:true}).click();await page.getByText('Paciente fictício após aplicação, em teste.',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('tab',{name:'Enfermagem',exact:true}).count(),0);assert.equal(await page.locator('#folha-enfermagem .historico-item').count(),4);assert.equal(await page.getByText('Registro de outra sessão',{exact:true}).count(),0);paginarEnfermagem=false;ficha.enfermagem=ficha.enfermagem.filter(n=>n.id!==999);
+  await page.getByRole('heading',{name:'Registro de enfermagem',exact:true}).waitFor();await validar();
+  await page.evaluate(()=>{window.print=()=>{window.__imprimiu=true;};});await page.getByRole('button',{name:'Imprimir registro',exact:true}).click();assert.equal(await page.evaluate(()=>window.__imprimiu),true);
+  await page.emulateMedia({media:'print'});assert.equal(await page.locator('#folha-enfermagem').isVisible(),true);assert.equal(await page.locator('.topbar').isVisible(),false);assert.equal(await page.locator('#en-folha-imprimir').isVisible(),false);
+  await page.pdf({path:'artifacts/registro-enfermagem-impressao.pdf',preferCSSPageSize:true,printBackground:true});
+  await page.locator('#protecao').evaluate(e=>e.hidden=false);assert.equal(await page.locator('body').isVisible(),false,'acesso bloqueado não imprime o registro');await page.locator('#protecao').evaluate(e=>e.hidden=true);
+  await page.emulateMedia({media:'screen'});await page.locator('#mensagem').evaluate(e=>e.hidden=true);await page.screenshot({path:'artifacts/registro-enfermagem-folha.png',fullPage:true});
+  await page.getByRole('button',{name:/Voltar à agenda/}).click();await page.getByRole('heading',{name:'Sessões anteriores',exact:true}).waitFor();
   assert.equal(ficha.enfermagem.filter(e=>e.agendamentoId===101&&e.faseAtendimento).length,2);
   // Exercita o vínculo de um registro legado avulso.
   ficha.enfermagem[0].agendamentoId=null;
-  await page.locator('#nav-enfermagem').click();await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.locator('[data-sessao-enfermagem]').click();if(!ficha.enfermagem.some(e=>e.faseAtendimento==='Chegada')||!ficha.enfermagem.some(e=>e.faseAtendimento==='AposAplicacao')){await page.locator('#en-voltar').waitFor();await page.locator('#en-voltar').click();}await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();
+  await page.locator('#nav-infusoes').click();await page.getByRole('button',{name:'Conferir arquivamento',exact:true}).click();await page.getByRole('button',{name:'Ficha completa',exact:true}).click();await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();
   await page.getByRole('button',{name:'Vincular à sessão',exact:true}).click();await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');await page.getByLabel('Motivo do vínculo',{exact:true}).fill('Registro tardio de teste');await validar();await page.getByRole('button',{name:'Vincular à sessão original',exact:true}).click();await page.getByText('Vinculada à sessão #101',{exact:true}).first().waitFor();
   await page.getByRole('button',{name:'Registrar infusão externa realizada',exact:true}).click();
   const dataExecucao=page.getByLabel('Data da execução',{exact:true});

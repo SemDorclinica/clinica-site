@@ -6,7 +6,7 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   const agora=()=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
   const erro=t=>{document.querySelector('#erro').textContent=t||'';};
   function sincronizar(){estado().alterado=careDirty;document.querySelector('#situacao-gravacao').textContent=careDirty?'Alterações ainda não salvas nesta sessão.':'Sem alterações salvas nesta sessão.';}
-  montar(`<button type="button" class="discreto voltar" id="en-voltar">← Voltar à ficha</button>
+  montar(`<button type="button" class="discreto voltar" id="en-voltar">← Voltar à agenda</button>
     <header class="paciente-cabecalho"><span class="selo">Evolução de enfermagem</span><h1>${esc(nome)}</h1><p class="suave">Registre a chegada agora e o estado após a aplicação mais tarde, na mesma sessão.</p></header>
     <section class="folha editor enfermagem-editor">
       <div class="abas en-secoes" role="tablist" aria-label="Conteúdo da sessão">
@@ -56,7 +56,7 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   window.addEventListener('message',receberColeta);
   const limpezaColeta=new MutationObserver(()=>{if(!painelTermos.isConnected){window.removeEventListener('message',receberColeta);limpezaColeta.disconnect();}});limpezaColeta.observe(document.querySelector('#conteudo'),{childList:true,subtree:true});
   document.querySelector('#en-gerenciar-modelos').onclick=()=>document.querySelector('#nav-modelos').click();
-  document.querySelector('#en-voltar').onclick=()=>sairDaTela(()=>ficha(paciente,0,'enfermagem'));
+  document.querySelector('#en-voltar').onclick=()=>sairDaTela(voltarAgendaEnfermagem);
   const salvo=etapa=>{
     const registro=registros.find(r=>r.agendamentoId===Number(val('en-sessao'))&&r.faseAtendimento===etapa&&!r.canceladaEm);
     if(registro)return registro;
