@@ -65,11 +65,11 @@ async function iniciar(forcarEntrada=false) {
 // Trocar de aba não é trocar de acesso. Conservar o DOM mantém campos, foco,
 // rolagem e canvas somente na memória desta página. O servidor continua decidindo
 // se a sessão é a mesma e se ainda pode exibir os dados.
-async function revalidar() {
+async function revalidar(exibirProtecao=true) {
   if(document.hidden)return;
   const tentativa=++retorno,g=geracao;
-  protecao.hidden=false;
-  protecao.innerHTML='<p role="status">Conferindo acesso…</p>';
+  const bloquear=exibirProtecao||!protecao.hidden||document.body.classList.contains('privado');
+  if(bloquear){protecao.hidden=false;protecao.innerHTML='<p role="status">Conferindo acesso…</p>';}
   try {
     const atual=await api('/sessao');
     if(tentativa!==retorno||g!==geracao||document.hidden)return;
@@ -80,6 +80,7 @@ async function revalidar() {
     else if(atualizarPainel){await atualizarPainel();agendarPainel();}
   } catch(e){
     if(tentativa!==retorno||g!==geracao||document.hidden)return;
+    if(!bloquear){const el=document.querySelector('#erro');if(el)el.textContent='Não foi possível atualizar a conexão. Seu preenchimento permanece nesta tela.';agendarPainel();return;}
     document.body.classList.add('privado');
     protecao.hidden=false;
     protecao.innerHTML='<h2>Vamos reconectar</h2><p>Seu preenchimento continua nesta página. Confira a conexão para retomar com segurança.</p><button id="tentar-retorno">Tentar novamente</button>';
@@ -209,9 +210,9 @@ async function atualizarResultado(){
   try{const novas=await api('/coletas');if(g!==geracao||v!==vista||pagina!=='resultado')return;coletas=novas;await resultado();}
   catch(e){if(g!==geracao||v!==vista)return;aviso('Sua assinatura já foi enviada. Confira a conexão para acompanhar o arquivamento.');if(!document.hidden)timer=setTimeout(atualizarResultado,8000);}
 }
-canal?.addEventListener('message',()=>{document.body.classList.add('privado');revalidar();});
-window.addEventListener('pageshow',e=>{if(e.persisted){document.body.classList.add('privado');revalidar();}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){retorno++;clearTimeout(timer);document.body.classList.add('privado');}else revalidar();});
+canal?.addEventListener('message',e=>{if(e.data?.tipo==='atividade')return;document.body.classList.add('privado');revalidar();});
+window.addEventListener('pageshow',e=>{if(e.persisted)revalidar(false);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){retorno++;clearTimeout(timer);}else revalidar(false);});
 iniciar();
 if(embutida){
   new ResizeObserver(()=>parent.postMessage({tipo:'coleta-altura',altura:Math.max(app.scrollHeight,document.body.scrollHeight)+24},location.origin)).observe(app);

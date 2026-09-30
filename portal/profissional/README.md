@@ -73,8 +73,9 @@ copiar os três arquivos de origem e verificar o espelho no repositório Clinica
 O desenho do corpo vem da API, da mesma definição usada pelo desktop e pelo PDF.
 
 Sem Analytics, fontes externas, service worker, cache de prontuário, localStorage
-ou sessionStorage. O rascunho existe em memória até Salvar evolução. Mudanças de
-visibilidade escondem os dados e revalidam a sessão. A entrega ao paciente no
+ou sessionStorage. O rascunho existe em memória até Salvar evolução. Ao voltar de outra aba, a sessão é conferida em segundo plano, preservando
+o formulário, o foco e a rubrica, sem tela de bloqueio ou recarga. Uma falha de
+rede informa o problema sem cobrir o preenchimento. A entrega ao paciente no
 portal bloqueia o consultório, inclusive nas outras abas. Inatividade exige login.
 O consultório envia `POST /api/clinico/atividade` após interação real de teclado ou
 ponteiro (no máximo a cada 45 segundos) e aguarda a resposta antes de gravar dados

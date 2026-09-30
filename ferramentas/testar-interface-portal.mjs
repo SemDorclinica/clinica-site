@@ -35,11 +35,11 @@ async function largura(){for(const width of [320,820,1280]){await page.setViewpo
 // eventos reais da página, mantendo a verificação de sessão pelo contrato HTTP.
 async function alternar(){
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
-  assert.ok(await page.locator('body').evaluate(b=>b.classList.contains('privado')));
-  const antes=sessoes;
+  assert.equal(await page.locator('body').evaluate(b=>b.classList.contains('privado')),false);
+  const antes=sessoes;const resposta=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/sessao');
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
   await page.waitForFunction(()=>!document.body.classList.contains('privado'));
-  assert.ok(sessoes>antes,'Retorno verifica a sessão no servidor');
+  await resposta;assert.ok(sessoes>antes,'Retorno verifica a sessão no servidor');
 }
 try {
   await page.goto(`http://127.0.0.1:${server.address().port}`);await page.locator('#login').waitFor();await largura();
@@ -69,9 +69,11 @@ try {
   await page.locator('[name=confirmo]').check();assert.equal(await page.locator('#enviar').isDisabled(),false);
   const y=await page.evaluate(()=>scrollY);await alternar();
   assert.equal(await canvas.evaluate(c=>c.toDataURL()),imagem,'Troca de aba preserva rubrica');assert.equal(await page.locator('[name=confirmo]').isChecked(),true);assert.equal(await page.evaluate(()=>scrollY),y,'Preserva rolagem');
+  const consultasAtividade=sessoes;await page.evaluate(()=>{const canal=new BroadcastChannel('clinica-tablet-bloqueio');canal.postMessage({tipo:'atividade'});setTimeout(()=>canal.close(),0);});
+  await page.getByLabel('Não',{exact:true}).focus();assert.equal(await page.locator('#protecao').isVisible(),false);assert.equal(sessoes,consultasAtividade,'Atividade da equipe não bloqueia nem recarrega a coleta');
   semRede=true;
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
-  await page.getByRole('button',{name:'Tentar novamente'}).waitFor();semRede=false;await page.getByRole('button',{name:'Tentar novamente'}).click();await page.waitForFunction(()=>!document.body.classList.contains('privado'));
+  await page.getByText('Não foi possível atualizar a conexão. Seu preenchimento permanece nesta tela.',{exact:true}).waitFor();assert.equal(await page.locator('#protecao').isVisible(),false);semRede=false;await alternar();
   assert.equal(await canvas.evaluate(c=>c.toDataURL()),imagem,'Queda de conexão na volta preserva rubrica');
   await page.getByLabel('Sim',{exact:true}).check();assert.equal(await page.locator('#enviar').isDisabled(),true,'Mudar resposta apaga rubrica e aceite');
   await canvas.scrollIntoViewIfNeeded();const box2=await canvas.boundingBox();await page.mouse.move(box2.x+30,box2.y+30);await page.mouse.down();await page.mouse.move(box2.x+180,box2.y+80,{steps:15});await page.mouse.up();
