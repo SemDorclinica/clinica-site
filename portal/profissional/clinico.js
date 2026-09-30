@@ -337,9 +337,10 @@ document.querySelector('#nav-treinamento').onclick=e=>{if(estado.alterado){e.pre
 async function revalidar(exibirProtecao=true){
   if(estado.pagina==='entrada'){desproteger();return;}
   const revisao=++revisaoAcesso;
-  // A consulta periódica não deve cobrir um formulário que está sendo preenchido.
-  // Na volta de outra aba, a proteção continua até confirmar o acesso no servidor.
-  if(exibirProtecao)proteger();
+  // Voltar de outra aba confere o acesso em segundo plano, sem cobrir o rascunho.
+  // Uma troca explícita de acesso continua protegida até a confirmação.
+  const bloquear=exibirProtecao||!shield.hidden;
+  if(bloquear)proteger();
   try{
     const s=await api('/sessao');
     if(revisao!==revisaoAcesso||document.hidden)return;
@@ -354,7 +355,8 @@ async function revalidar(exibirProtecao=true){
   }catch(e){
     if(revisao!==revisaoAcesso||document.hidden)return;
     if(estado.pagina==='entrada'){desproteger();avisar(e.message);}
-    else proteger(e.message);
+    else if(bloquear)proteger(e.message);
+    else toast('Não foi possível atualizar a conexão. Seu preenchimento permanece nesta tela.');
   }
 }
 async function encerrarPorInatividade(){
@@ -382,8 +384,8 @@ function atividade(interacao=false){
   }
 }
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.isTrusted)atividade(true);},{passive:true}));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){revisaoAcesso++;proteger();}else revalidar();});
-window.addEventListener('pageshow',e=>{if(e.persisted)revalidar();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)revisaoAcesso++;else revalidar(false);});
+window.addEventListener('pageshow',e=>{if(e.persisted)revalidar(false);});
 canal?.addEventListener('message',e=>{if(e.data?.tipo==='atividade')atividade();else revalidar();});
 document.querySelector('#retomar').onclick=()=>revalidar();
 window.addEventListener('beforeunload',e=>{if(estado.alterado){e.preventDefault();e.returnValue='';}});
