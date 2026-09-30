@@ -331,19 +331,16 @@ try{
   await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
   await page.waitForFunction(()=>!document.querySelector('#en-salvar')?.disabled);
-  await page.locator('.reserva-aviso').waitFor({state:'hidden'});
+  assert.equal(await page.locator('.reserva-aviso').count(),0);
   await page.getByLabel('Buscar modelo',{exact:true}).fill('passa');
   await page.getByRole('option',{name:'Passagem fictícia'}).click();
   await page.getByRole('button',{name:'Aplicar modelo'}).click();
   assert.equal(await page.locator('#en-texto').inputValue(),'Texto base revisado');
   await page.locator('#en-texto').fill('Observação fictícia para teste');
-  bloquearEdicao=true;
+  bloquearEdicao=true; // Mesmo uma API antiga de reserva indisponível não é chamada.
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');
-  await page.getByText(/Esta sessão está aberta para edição de enfermagem por Enfermeira B/).waitFor();
   assert.equal(await page.locator('#en-texto').inputValue(),'Observação fictícia para teste');
-  assert.equal(await page.locator('#en-salvar').isDisabled(),true);
-  bloquearEdicao=false;await page.getByRole('button',{name:'Retomar edição',exact:true}).click();
-  await page.waitForFunction(()=>!document.querySelector('#en-salvar')?.disabled);
+  assert.equal(await page.locator('#en-salvar').isDisabled(),false);
   await page.getByLabel('PA sistólica (mmHg)').fill('120');await page.getByLabel('PA diastólica (mmHg)').fill('80');
   await page.getByLabel('FC (bpm)').fill('72');await page.getByLabel('FR (irpm)').fill('18');
   await page.getByLabel('SpO₂ (%)').fill('98');
@@ -379,6 +376,8 @@ try{
   await page.getByRole('button',{name:'Salvar chegada'}).click();await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();
   assert.equal(await page.locator('#en-visao-hoje').getAttribute('aria-selected'),'true');assert.equal(await page.locator('#lista-sessoes-enfermagem li').count(),0,'sessão antiga fica fora de Hoje');await page.getByRole('tab',{name:'Sessões anteriores'}).click();await page.getByText('Chegada registrada · após aplicação pendente · Concluído — permite registro tardio',{exact:true}).waitFor();await validar();
   assert.equal(ficha.enfermagem.filter(e=>e.agendamentoId===101).length,3);
+  const chegadaOriginal=ficha.enfermagem.find(e=>e.agendamentoId===101&&e.faseAtendimento==='Chegada').texto;
+  ficha.enfermagem.find(e=>e.agendamentoId===101&&e.faseAtendimento==='Chegada').texto='CHEGADA\n\n'+chegadaOriginal+'\n\nAlergia: NEGA.';
   await page.getByRole('button',{name:'Registrar após aplicação',exact:true}).click();
   await page.getByLabel('Data da observação',{exact:true}).fill('2026-09-16');
   await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
@@ -386,6 +385,14 @@ try{
   assert.equal(await page.locator('#en-fase-fim').getAttribute('aria-pressed'),'true');
   await page.getByLabel('PA sistólica (mmHg)').fill('118');await page.getByLabel('PA diastólica (mmHg)').fill('78');await page.getByLabel('FC (bpm)').fill('70');await page.getByLabel('FR (irpm)').fill('17');await page.getByLabel('SpO₂ (%)').fill('99');
   await page.getByLabel('Hora do fato',{exact:true}).first().fill('11:30');
+  await page.getByRole('button',{name:'Copiar evolução da chegada',exact:true}).click();
+  assert.equal(await page.locator('#en-texto').inputValue(),chegadaOriginal);
+  assert.equal(await page.getByLabel('PA sistólica (mmHg)').inputValue(),'118');
+  assert.equal(await page.getByLabel('Hora do fato',{exact:true}).first().inputValue(),'11:30');
+  await page.locator('#en-texto').fill('Ajuste livre preservado');
+  await page.getByRole('button',{name:'Copiar evolução da chegada',exact:true}).click();
+  await page.locator('#dialogo').getByRole('button',{name:'Voltar',exact:true}).click();
+  assert.equal(await page.locator('#en-texto').inputValue(),'Ajuste livre preservado');
   await page.locator('#en-texto').fill('Paciente fictício após aplicação, em teste.');
   await page.getByLabel('Não',{exact:true}).check();await validar();
   await page.locator('#mensagem').evaluate(el=>el.hidden=true);

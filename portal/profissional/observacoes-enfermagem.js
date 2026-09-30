@@ -1,8 +1,7 @@
 // Evolução e complementos são gravados juntos na sessão original.
 // Modelos guardam somente texto reutilizável, nunca dados do paciente.
-import {reservarTelaEnfermagem} from './reserva-enfermagem.js';
 export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessaoEscolhida,hoje,campo,area,val,fluxo,api,esc,montar,executar,recibo,limparRecibo,toast,ficha,estado,sairDaTela,confirmar,voltarAgendaEnfermagem}){
-  let modelos=[],selecionado=null,sequencia=0,careDirty=false,fase='Chegada',apiPronta=false,apiErro='',edicaoPronta=false,reserva;
+  let modelos=[],selecionado=null,sequencia=0,careDirty=false,fase='Chegada',apiPronta=false,apiErro='';
   const normalizar=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
   const agora=()=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
   const erro=t=>{document.querySelector('#erro').textContent=t||'';};
@@ -21,6 +20,7 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
           <div class="en-fases" role="group" aria-label="Momento da evolução"><button type="button" class="secundario" id="en-fase-chegada" aria-pressed="true">1 · Chegada</button><button type="button" class="secundario" id="en-fase-fim" aria-pressed="false">2 · Após aplicação</button></div><p id="en-fase-status" class="suave" role="status">Registre os sinais vitais e a evolução na chegada.</p>
           <h2>Sinais vitais e horário</h2><div class="en-vitais">${campo('en-pressaoSistolica','PA sistólica (mmHg)','','number','inputmode="numeric" min="40" max="300" placeholder="110"')}${campo('en-pressaoDiastolica','PA diastólica (mmHg)','','number','inputmode="numeric" min="20" max="200" placeholder="70"')}${campo('en-frequenciaCardiaca','FC (bpm)','','number','min="20" max="300"')}${campo('en-frequenciaRespiratoria','FR (irpm)','','number','min="4" max="80"')}${campo('en-saturacaoOxigenio','SpO₂ (%)','','number','min="50" max="100"')}${campo('en-hora','Hora do fato',agora(),'time','required')}</div>
           <div class="en-secao"><h2>Evolução de enfermagem</h2><button type="button" class="discreto" id="en-gerenciar-modelos">Gerenciar modelos de evolução</button><div class="en-busca-modelo"><label for="en-busca">Buscar modelo</label><div class="linha"><input id="en-busca" type="search" role="combobox" aria-autocomplete="list" aria-controls="en-sugestoes" aria-expanded="false" autocomplete="off" placeholder="Digite parte do nome do modelo"><button type="button" class="secundario" id="en-aplicar" disabled>Aplicar modelo</button></div><div id="en-sugestoes" class="en-lista-modelos" role="listbox" aria-label="Modelos encontrados" hidden></div><p id="en-modelo-escolhido" class="suave" role="status"></p></div>
+            <button type="button" class="secundario" id="en-copiar-chegada" hidden>Copiar evolução da chegada</button><p id="en-copiar-ajuda" class="suave" hidden>Copie o texto da chegada e ajuste o que mudou. Confira os sinais vitais e o horário deste momento.</p>
             ${area('en-texto','Texto da evolução','',4000)}</div>
           <div class="en-secao"><h2>Complementos</h2><button type="button" class="secundario" id="en-adicionar-intercorrencia">Adicionar intercorrência</button><p class="suave">A intercorrência terá horário e descrição próprios.</p><div id="en-intercorrencias"></div>
             <fieldset class="en-alergias"><legend>Paciente relata alergias?</legend><label><input type="radio" name="en-alergia-resposta" value="sim"> Sim</label><label><input type="radio" name="en-alergia-resposta" value="nao"> Não</label></fieldset>
@@ -56,9 +56,6 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   window.addEventListener('message',receberColeta);
   const limpezaColeta=new MutationObserver(()=>{if(!painelTermos.isConnected){window.removeEventListener('message',receberColeta);limpezaColeta.disconnect();}});limpezaColeta.observe(document.querySelector('#conteudo'),{childList:true,subtree:true});
   document.querySelector('#en-gerenciar-modelos').onclick=()=>document.querySelector('#nav-modelos').click();
-  const avisoReserva=document.createElement('div');avisoReserva.className='reserva-aviso';
-  avisoReserva.innerHTML='<p id="en-reserva-status" role="status">Conferindo disponibilidade da sessão…</p><button type="button" class="secundario" id="en-retomar-edicao" hidden>Retomar edição</button>';
-  document.querySelector('#en-form').before(avisoReserva);
   document.querySelector('#en-voltar').onclick=()=>sairDaTela(()=>ficha(paciente,0,'enfermagem'));
   const salvo=etapa=>{
     const registro=registros.find(r=>r.agendamentoId===Number(val('en-sessao'))&&r.faseAtendimento===etapa&&!r.canceladaEm);
@@ -77,15 +74,23 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     if(nova!==fase)limparEtapa();
     fase=nova;document.querySelector('#en-fase-chegada').setAttribute('aria-pressed',String(fase==='Chegada'));
     document.querySelector('#en-fase-fim').setAttribute('aria-pressed',String(fase==='AposAplicacao'));
-    const existente=salvo(fase),bloqueado=!!existente||!edicaoPronta;
+    const existente=salvo(fase),bloqueado=!!existente;
     document.querySelector('#en-fase-status').textContent=existente
       ?`Registro de ${fase==='Chegada'?'chegada':'após aplicação'} salvo às ${String(existente.hora).slice(0,5)} nesta sessão. Para corrigir, use Retificar na ficha.`
       :`Registre os sinais vitais e a evolução ${fase==='Chegada'?'na chegada':'após a aplicação'}.`;
     for(const el of document.querySelectorAll('#en-form input,#en-form textarea,#en-form button'))if(!['en-data','en-sessao','en-fase-chegada','en-fase-fim'].includes(el.id)){if(el.tagName==='TEXTAREA')el.readOnly=bloqueado;else el.disabled=bloqueado;}
     if(!bloqueado)document.querySelector('#en-alergia').disabled=!document.querySelector('[name="en-alergia-resposta"][value="sim"]').checked;
     document.querySelector('#en-aplicar').disabled=bloqueado||!selecionado;
+    const copiar=document.querySelector('#en-copiar-chegada');copiar.hidden=fase!=='AposAplicacao';copiar.disabled=bloqueado||!salvo('Chegada')?.texto;
+    document.querySelector('#en-copiar-ajuda').hidden=copiar.hidden;
     document.querySelector('#en-salvar').disabled=bloqueado||!apiPronta;document.querySelector('#en-salvar').textContent=fase==='Chegada'?'Salvar chegada':'Salvar após aplicação';erro(apiErro);
   }
+  document.querySelector('#en-copiar-chegada').onclick=()=>{
+    const origem=salvo('Chegada');if(fase!=='AposAplicacao'||salvo(fase)||!origem?.texto)return;
+    const texto=document.querySelector('#en-texto');
+    const copiar=()=>{texto.value=origem.texto.replace(/^CHEGADA\r?\n\r?\n/,'').replace(/\r?\n\r?\nAlergia: NEGA\.$|\r?\n\r?\nAlergia observada: [\s\S]*$/,'');careDirty=true;sincronizar();texto.focus();};
+    if(texto.value.trim())confirmar('Copiar evolução da chegada?','O texto atual será substituído. Você poderá ajustar a cópia antes de salvar.',copiar,'Substituir texto');else copiar();
+  };
   document.querySelector('#en-fase-chegada').onclick=()=>definirFase('Chegada');
   document.querySelector('#en-fase-fim').onclick=()=>definirFase('AposAplicacao');
   document.querySelector('#en-sessao').addEventListener('change',()=>{if(!careDirty)definirFase(salvo('Chegada')&&!salvo('AposAplicacao')?'AposAplicacao':'Chegada');});
@@ -115,7 +120,6 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   document.querySelector('#en-aplicar').onclick=()=>{if(!selecionado)return;const texto=document.querySelector('#en-texto');const aplicar=()=>{texto.value=selecionado.texto;careDirty=true;sincronizar();texto.focus();};if(texto.value.trim())confirmar('Aplicar modelo?','O texto atual da evolução será substituído pelo modelo. Confira antes de salvar.',aplicar,'Substituir texto');else aplicar();};
   document.querySelector('#en-form').onsubmit=e=>{e.preventDefault();executar(async()=>{
     if(!apiPronta)throw new Error('Aguarde a atualização da API do sistema antes de salvar.');
-    await reserva.conferir();
     const alergia=document.querySelector('[name="en-alergia-resposta"]:checked')?.value;
     if(!alergia)throw new Error('Informe Sim ou Não se o paciente relata alergias.');
     if(alergia==='sim'&&!val('en-alergia').trim())throw new Error('Descreva o agente da alergia observada.');
@@ -129,9 +133,8 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     const sinais={pressaoSistolica,pressaoDiastolica,frequenciaCardiaca:numero('frequenciaCardiaca'),frequenciaRespiratoria:numero('frequenciaRespiratoria'),temperatura:null,saturacaoOxigenio:numero('saturacaoOxigenio'),dor:null};
     const observacoes=[{hora:val('en-hora')+':00',texto:val('en-texto').trim(),intercorrencia:false,sinais,alergiaObservada:alergia==='sim'?val('en-alergia').trim():null,negaAlergia:alergia==='nao',faseAtendimento:fase}];
     for(const bloco of document.querySelectorAll('[data-en-complemento]')){const h=bloco.querySelector('[type="time"]').value,t=bloco.querySelector('textarea').value.trim();if(!h||!t)throw new Error('Preencha horário e descrição de cada complemento.');observacoes.push({hora:h+':00',texto:t,intercorrencia:bloco.dataset.enComplemento==='intercorrencia',sinais:null,alergiaObservada:null,negaAlergia:false});}
-    const body={data:val('en-data'),agendamentoId:fluxo.vinculo(),observacoes,editorId:reserva.editorId},chave='observacoes-enfermagem-'+paciente+'-'+fase;
+    const body={data:val('en-data'),agendamentoId:fluxo.vinculo(),observacoes},chave='observacoes-enfermagem-'+paciente+'-'+fase;
     await api(`/posto/pacientes/${paciente}/enfermagem/observacoes`,recibo(chave,body));limparRecibo(chave);careDirty=false;sincronizar();
-    await reserva.encerrar();
     const mensagem=fase==='Chegada'?'Chegada salva. Confira na agenda a evolução de saída / após aplicação pendente.':'Evolução de saída / após aplicação salva. Confira a situação na agenda.';
     // Um erro ao reler a agenda não deve parecer falha na gravação já confirmada.
     document.querySelector('#en-salvar').disabled=true;
@@ -139,12 +142,6 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   });};
   await fluxo.carregarSessoes(paciente,'en-data');
   if(sessaoEscolhida)document.querySelector('#en-sessao').value=String(sessaoEscolhida.id);
-  reserva=reservarTelaEnfermagem({paciente,api,form:document.querySelector('#en-form'),onChange:({ativa,mensagem})=>{
-    edicaoPronta=ativa;avisoReserva.hidden=ativa;document.querySelector('#en-reserva-status').textContent=mensagem;
-    document.querySelector('#en-retomar-edicao').hidden=ativa||!document.querySelector('#en-sessao')?.value;definirFase(fase);
-  }});
-  document.querySelector('#en-retomar-edicao').onclick=()=>executar(()=>reserva.renovar());
-  await reserva.renovar();
   definirFase(salvo('Chegada')&&!salvo('AposAplicacao')?'AposAplicacao':'Chegada');
   try{modelos=await api('/posto/modelos-enfermagem');apiPronta=true;definirFase(fase);if(val('en-busca'))busca();}catch(e){apiErro='Não foi possível confirmar a API de enfermagem. A evolução não será enviada até restabelecer a conexão: '+e.message;erro(apiErro);}
 }
