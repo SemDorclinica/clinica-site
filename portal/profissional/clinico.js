@@ -265,6 +265,34 @@ function assinar(tipo,id){
   const automatica=estado.conclusaoAutomatica&&(tipo==='infusao'||tipo==='execucao');
   abrirDialogo('Assinar com SafeID',`<p>Confira o PDF antes de autorizar. O SafeID solicitará a confirmação com o certificado do profissional conectado.</p>${automatica?'<p>Ao autorizar no SafeID, você confirma a assinatura e o salvamento automático desta infusão. Não será necessário outro clique ao retornar.</p>':''}<p class="alergias"><strong>Alergias no cadastro:</strong> ${estado.registro.alertas.alergias.length?estado.registro.alertas.alergias.map(esc).join(" · "):"Nenhuma cadastrada. Confira com o paciente."}</p>${tipo==='documento'?'<div id="endereco-assinatura"><p>Conferindo os dados da receita…</p></div>':''}<label class="check"><input id="confirmar-prescricao" type="checkbox">${automatica?'Revisei os dados e autorizo assinar e salvar esta infusão após a confirmação no SafeID.':tipo==='execucao'?'Revisei a execução registrada e confirmo minha assinatura.':'Revisei o conteúdo e as alergias registradas e confirmo esta prescrição.'}</label>`,'<button class="secundario" data-fechar>Voltar</button><button id="autorizar-safeid">Autorizar no SafeID</button>');
   const autorizar=document.querySelector('#autorizar-safeid');
+  if(automatica){
+    const area=document.createElement('div');area.id='pendencia-assinatura';area.setAttribute('role','status');
+    autorizar.disabled=true;dialog.querySelector('#confirmar-prescricao').closest('label').before(area);
+    const caminho=`/clinico/atendimentos/${estado.registro.agendamento.id}/${tipo}/${id}/safeid/pendencia`;
+    const consultar=async()=>{
+      autorizar.disabled=true;area.textContent='Conferindo se esta infusão tem assinatura pendente…';
+      try{
+        const p=await api(caminho);if(!area.isConnected)return;
+        area.innerHTML=`<p><strong>${esc(p.documento)}</strong> · ${tipo==='execucao'?'Assinatura da enfermagem':'Assinatura médica'}</p>`;
+        autorizar.textContent=p.podeRetomar?'Retomar no SafeID':'Autorizar no SafeID';
+        autorizar.disabled=!!p.situacao&&!p.podeRetomar;
+        if(!p.situacao)return;
+        const prazo=p.expiraEm?new Date(p.expiraEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
+        const texto=p.situacao==='aguardando'
+          ?`Esta infusão aguarda autorização no SafeID${prazo?' até '+prazo:''}. ${p.podeRetomar?'Retome a mesma autorização pelo botão abaixo.':'A tentativa foi iniciada em outro acesso ou antes de uma reinicialização. Conclua no acesso original ou aguarde a expiração.'}`
+          :p.situacao==='assinando'?'A assinatura desta infusão está sendo processada. Consulte o andamento antes de repetir.'
+          :p.situacao==='autorizado'?'A autorização desta infusão já foi recebida. Consulte o andamento para concluir.'
+          :'O resultado da assinatura desta infusão precisa ser conferido no PDF pelo suporte antes de uma nova tentativa.';
+        area.innerHTML+=`<p>${esc(texto)}</p><p>Outras infusões podem ser assinadas normalmente.</p><button type="button" class="secundario" id="atualizar-pendencia-assinatura">Atualizar situação</button>`;
+        area.querySelector('#atualizar-pendencia-assinatura').onclick=()=>executar(consultar);
+        if(p.operacao&&p.situacao!=='aguardando'){
+          const andamento=document.createElement('button');andamento.type='button';andamento.className='secundario';andamento.textContent='Consultar andamento';
+          andamento.onclick=()=>executar(async()=>{dialog.close();await retomarAssinatura(p.operacao);});area.append(andamento);
+        }
+      }catch(e){if(area.isConnected){area.textContent='Não foi possível consultar a assinatura desta infusão. Feche e abra novamente para tentar.';avisar(e.message);}}
+    };
+    consultar();
+  }
   if(tipo==='documento'){
     const area=document.querySelector('#endereco-assinatura');
     const caminho=`/clinico/atendimentos/${estado.registro.agendamento.id}/documento/${id}/safeid/endereco`;
