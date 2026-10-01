@@ -2,7 +2,7 @@
   "origem": "Capturas do portal real servido localmente com API e dados fictícios; nenhuma requisição de produção",
   "capturadoEm": "2026-09-26",
   "pendente": [
-    "assinatura-safeid"
+    "assinatura-a1"
   ],
   "aulas": {
     "acesso-navegacao": [
@@ -40,10 +40,10 @@
       "telas/modelos-editor.png",
       "telas/evolucao-preenchida.png"
     ],
-    "assinatura-safeid": [
-      "telas/documentos-pendentes.png",
-      "telas/ficha-documentos.png",
-      "telas/ficha-documentos.png"
+    "assinatura-a1": [
+      "telas/a1-cadastro.png",
+      "telas/a1-revisao.png",
+      "telas/a1-confirmacao.png"
     ],
     "infusao-medico": [
       "telas/infusao-fila-medico.png",

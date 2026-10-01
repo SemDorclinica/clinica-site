@@ -18,7 +18,7 @@ try{
  assert.equal(await page.locator('[data-direta]:checked').count(),0);
  await page.locator('[data-direta="1"][value="0"]').click();await page.waitForFunction(()=>window.erros.length===1);assert.equal(await page.evaluate(()=>envios.length),0);
  await page.locator('[data-hora-item="1"]').fill('10:15');assert.equal(await page.locator('[data-hora-item="2"]').inputValue(),'10:15');assert.equal(await page.locator('[data-hora-item="3"]').inputValue(),'10:15');
- assert.equal(await page.locator('[data-hora-item="2"]').getAttribute('readonly'),'');await page.locator('[data-hora-item="1"]').fill('10:16');assert.equal(await page.locator('[data-hora-item="2"]').inputValue(),'10:16');assert.equal(await page.locator('[data-hora-item="3"]').inputValue(),'10:16');
+ assert.equal(await page.locator('[data-hora-item="2"]').getAttribute('readonly'),null);await page.locator('[data-hora-item="1"]').fill('10:16');assert.equal(await page.locator('[data-hora-item="2"]').inputValue(),'10:16');assert.equal(await page.locator('[data-hora-item="3"]').inputValue(),'10:16');
  await page.locator('#direta-conferida').check();await page.locator('#mensagem').evaluate(e=>e.textContent='');await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/proposta-execucao.png',fullPage:true});
  await page.locator('[data-direta="2"][value="2"]').click();await page.locator('#direta-justificativa').fill('Não foi possível obter acesso para este item.');await page.screenshot({path:'artifacts/proposta-justificativa.png',fullPage:true});
  assert.equal(await page.evaluate(()=>envios.length),0);await page.locator('[data-fechar]').click();assert.equal(await page.evaluate(()=>envios.length),0);

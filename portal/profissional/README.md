@@ -11,6 +11,17 @@ Modelos de pontos cadastrados aqui ficam vinculados ao paciente.
 
 ## Áreas de trabalho
 
+Com `Portal:A1:Habilitado=true` na API, **Meu certificado** permite cadastrar,
+substituir e remover o e-CPF A1 individual (.pfx/.p12, até 128 KB). O portal guarda
+o arquivo cifrado e solicita a senha a cada assinatura; não usa storage do navegador
+para a credencial. A assinatura usa exclusivamente esse A1 após a revisão do PDF.
+Remover a credencial preserva os PDFs assinados.
+
+Publicar primeiro a API com a migration `20261001140452_CertificadosA1Profissionais`.
+Os requisitos de cadeia ICP-Brasil, chaveiro persistente e homologação estão no
+documento `docs/assinatura-a1.md` do repositório Clinica. Verificar o fluxo com
+`node ferramentas/testar-portal-a1.mjs` (contrato simulado, sem certificado real).
+
 A navegação separa trabalho do dia (agenda, fila de infusões e pendências),
 prontuário (pacientes, documentos para assinar e modelos) e termos presenciais.
 A página atual é identificada também para leitores de tela. No celular, as áreas
@@ -38,8 +49,8 @@ O menu **Ajuda → Treinamento** abre aulas em vídeo para as funções do consu
 A busca, os filtros e a lista de aulas funcionam também no celular. Os vídeos são
 renderizados com Remotion a partir de capturas da interface real em um servidor
 local com API e paciente fictícios; nenhuma captura acessa dados de produção.
-A aula SafeID identifica a autorização externa como etapa não executada na
-demonstração. Os comandos para recapturar, renderizar e validar estão em
+A aula A1 mostra cadastro, revisão e confirmação com senha em uma API fictícia;
+a assinatura com certificado real não é executada na demonstração. Os comandos para recapturar, renderizar e validar estão em
 `ferramentas/treinamento-remotion/README.md`.
 
 ## Enfermagem e conclusão da sessão
@@ -92,16 +103,10 @@ sem iframe, aba avulsa, scripts do PDF ou download automático. Fechar o diálog
 ou mudar o acesso elimina o visualizador e seus dados da interface. Texto extraído
 fica disponível para leitura acessível.
 
-SafeID: somente URL de autorização e identificador opaco chegam ao navegador.
-O retorno exige a sessão original e confirmação em POST protegido. A assinatura
-fica desativada até a configuração/homologação no backend; não existe assinatura
-simulada apresentada como válida. Infusões assinadas no desktop também exibem
-seu estado real.
-
-Em 16/09/2026, a assinatura foi confirmada na homologação e a correção da cadeia
-de certificados foi aplicada ao serviço de produção. A primeira assinatura em
-produção ainda precisa ser conferida pelo titular. Evidências e escopo em
-[`docs/safeid-producao-2026-09-16.md`](../../docs/safeid-producao-2026-09-16.md).
+A1: a assinatura fica desativada até a configuração e homologação no backend.
+Nenhuma assinatura simulada é apresentada como válida. Os PDFs arquivados,
+inclusive os produzidos em versões anteriores, continuam acessíveis sem
+regravação ou necessidade de cadastrar outro certificado para consultá-los.
 
 ## Verificação
 

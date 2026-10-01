@@ -23,8 +23,8 @@ O Playwright clica, preenche e navega no DOM verdadeiro do portal. O MP4 apresen
 
 ## Limite da demonstração
 
-A aula **Assinatura com SafeID** mostra a fila, o documento e o botão real do portal. A autorização no serviço externo e o arquivamento não foram executados no ambiente fictício. O próprio vídeo marca essa etapa como pendente. A assinatura dos termos do paciente é demonstrada somente na API local fictícia, sem gerar documento ou consentimento real.
+A aula **Assinatura com certificado A1** mostra o cadastro, a revisão e a confirmação com senha na interface real, usando API e arquivo fictícios. Não executa assinatura criptográfica nem arquivamento real; o vídeo identifica essa limitação. A assinatura dos termos do paciente é demonstrada somente na API local fictícia, sem gerar documento ou consentimento real.
 
-A aula **Devolver e revisar infusão externa** percorre a devolução com motivo pelo médico e a criação de uma nova versão pela enfermagem. A nova versão fica aguardando SafeID; nenhuma assinatura externa é executada.
+A aula **Devolver e revisar infusão externa** percorre a devolução com motivo pelo médico e a criação de uma nova versão pela enfermagem. A nova versão fica aguardando assinatura A1; nenhuma assinatura com certificado real é executada.
 
 As capturas demonstram as telas e ações disponíveis para cada perfil. O profissional deve conferir paciente, dados e permissões ao usar o sistema real.
