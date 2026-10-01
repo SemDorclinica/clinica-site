@@ -18,7 +18,7 @@ function selecionar(aula){
   painel.removeAttribute('data-vazio');
   notaVideo.className='video-nota';
   notaVideo.textContent=aula.demonstracao==='parcial'
-    ?'Demonstração parcial da interface real: a assinatura e o arquivamento no SafeID externo não foram executados com dados fictícios.'
+    ?'Demonstração parcial da interface real: a assinatura e o arquivamento com um certificado A1 real não foram executados com dados fictícios.'
     :textoNota;
   document.querySelector('#aula-duracao').textContent='Carregando duração…';
   video.pause();

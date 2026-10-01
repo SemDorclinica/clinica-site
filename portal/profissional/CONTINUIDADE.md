@@ -22,7 +22,7 @@ indica quando a assinatura da folha de checagens ainda não foi arquivada.
 `testar-interface-portal.mjs`, `testar-interface-clinico.mjs` e
 `testar-posto-clinico.mjs` validam contratos simulados, reenvio, perfis, fonte 200%,
 responsividade e acessibilidade. Testes reais do backend, homologação do pacote e
-aceite dos titulares SafeID são camadas distintas; não inferir produção homologada
+aceite dos titulares A1 são camadas distintas; não inferir produção homologada
 apenas a partir dos testes da interface.
 
 ## Modelos e formatação — setembro de 2026

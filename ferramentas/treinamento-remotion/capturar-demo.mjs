@@ -17,7 +17,7 @@ const atendimento=JSON.parse(await readFile(path.join(raiz,'ferramentas','fixtur
 atendimento.agendamento.id=201;atendimento.agendamento.pacienteId=101;atendimento.agendamento.dataHora='2026-09-26T09:00:00';atendimento.paciente.nome=paciente.nome;atendimento.paciente.nascimento=paciente.dataNascimento;atendimento.profissional='Dr. Modelo';
 const documento={id:501,numero:'DEMO/501',tipo:'Receita',titulo:'Receituário de demonstração',corpo:'Texto fictício. Sem valor clínico.',data:hoje,proprio:true,assinadoEm:null,itens:[]};
 const infusao={id:701,numero:'DEMO/701',data:hoje,hora:'09:00:00',pacienteId:101,paciente:paciente.nome,nascimento:paciente.dataNascimento,situacao:'Assinada',acaoPendente:'executar',versao:'demo-v1',pendentes:1,execucaoCompleta:false,origemEnfermagem:false,exigeAssinaturaEletronicaDaExecucao:true,execucaoAssinadaEletronicamente:false,registroExecucaoArquivado:false,alergias:['Exemplo fictício de alerta'],assinaturas:[],itens:[{id:702,descricao:'Item de infusão fictício, sem valor assistencial',dose:'Exemplo',via:'Endovenosa',diluente:'SF 0,9%',volume:'100 mL',tempoInfusao:'1h',situacao:'Pendente'}]};
-let modo='entrada',papel='medico',safeid=false,materiaisConferidos=false,coletaEstado=null,novaInfusao=null;
+let modo='entrada',papel='medico',a1Habilitado=true,a1Cadastrado=false,materiaisConferidos=false,coletaEstado=null,novaInfusao=null;
 
 const server=createServer(async(req,res)=>{
   const pathname=new URL(req.url,'http://127.0.0.1').pathname;
@@ -42,7 +42,10 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/sair'){modo='entrada';resposta={};}
   else if(p==='/api/clinico/atividade')resposta={};
   else if(p==='/api/clinico/acesso')resposta={nome:papel==='medico'?'Dr. Modelo':'Enf. Exemplo',atender:papel==='medico',prescrever:papel==='medico',enfermagem:papel==='enfermagem',sessoesEnfermagem:papel==='enfermagem',modalidades:[{codigo:4,nome:'Consulta'}]};
-  else if(p==='/api/clinico/safeid')resposta={habilitado:safeid};
+  else if(p==='/api/clinico/a1/cadastrar'){a1Cadastrado=true;resposta={};}
+  else if(p.endsWith('/assinatura/endereco'))resposta={precisaEndereco:false};
+  else if(p.endsWith('/a1')&&r.method()==='POST')resposta={id:'autorizacao-ficticia',titular:'Profissional fictícia',documento:'Documento fictício para demonstração'};
+  else if(p==='/api/clinico/a1')resposta={habilitado:a1Habilitado,cadastrado:a1Cadastrado,titular:'Profissional fictícia',validoAte:'2027-01-01'};
   else if(p==='/api/clinico/dia')resposta={profissional:'Dr. Modelo',horarios:[{id:201,pacienteId:101,nome:paciente.nome,nascimento:paciente.dataNascimento,dataHora:'2026-09-26T09:00:00',modalidade:'Consulta',finalizado:atendimento.agendamento.finalizado===true}]};
   else if(p==='/api/clinico/atendimentos/201')resposta=atendimento;
   else if(p==='/api/clinico/atendimentos/201/salvar'){
@@ -157,6 +160,18 @@ try{
   await page.getByRole('button',{name:'Abrir este documento'}).click();
   await page.getByRole('tab',{name:'Documentos',exact:true}).waitFor();
   await capturarTela('ficha-documentos');
+  await page.locator('#meu-certificado').click();
+  await page.locator('#a1-arquivo').setInputFiles({name:'certificado-ficticio.pfx',mimeType:'application/x-pkcs12',buffer:Buffer.from('arquivo-ficticio-sem-chave')});
+  await page.locator('#a1-senha').fill('senha-ficticia');await page.locator('#a1-consentiu').check();
+  await capturarTela('a1-cadastro');
+  await page.locator('#a1-cadastrar').click();await page.locator('#dialogo').waitFor({state:'hidden'});
+  await page.locator('[data-acao="assinar"]').first().click();
+  await page.locator('#autorizar-a1:not([disabled])').waitFor();
+  await page.locator('#confirmar-prescricao').check();await capturarTela('a1-revisao');
+  await page.locator('#autorizar-a1').click();await page.locator('#a1-senha-assinar').waitFor();
+  await capturarTela('a1-confirmacao');
+  await page.getByRole('button',{name:'Fechar',exact:true}).click();
+
   await page.getByRole('button',{name:'Corrigir rascunho'}).click();
   await page.getByRole('dialog').waitFor();
   await capturarTela('rascunho-editor');
@@ -236,7 +251,8 @@ try{
   await page.getByRole('heading',{name:paciente.nome,exact:true}).waitFor();
   await capturarTela('enfermagem-formulario');
   await page.locator('#en-texto').fill('Evolução de enfermagem fictícia para treinamento.');
-  await page.locator('#en-pa').fill('120/80');
+  await page.locator('#en-pressaoSistolica').fill('120');
+  await page.locator('#en-pressaoDiastolica').fill('80');
   await page.locator('#en-adicionar-intercorrencia').click();
   await page.locator('#en-intercorrencias textarea').fill('Intercorrência fictícia, sem valor clínico.');
   await capturarTela('enfermagem-complementos');
@@ -246,13 +262,12 @@ try{
   await capturarTela('infusao-fila-enfermagem');
   await page.getByRole('button',{name:'Executar infusão'}).click();
   await capturarTela('infusao-detalhe-enfermagem');
-  await page.getByRole('button',{name:'Registrar realização'}).click();
   await capturarTela('infusao-checagem');
-  await page.locator('#checagem-situacao').selectOption('0');
-  await page.locator('#checagem-hora').fill('10:15');
-  await page.locator('#checagem-conferida').check();
+  await page.locator('#direta-data').fill(hoje);
+  await page.locator('[data-hora-item="702"]').fill('10:15');
+  await page.locator('#direta-conferida').check();
   await capturarTela('infusao-checagem-preenchida');
-  await page.locator('#gravar-checagem').click();
+  await page.locator('[data-direta="702"][value="0"]').click();
   await page.getByText('Execução registrada com sua identificação.').waitFor();
   await capturarTela('infusao-item-registrado');
   await page.getByRole('button',{name:'Encerrar execução'}).click();
@@ -279,10 +294,7 @@ try{
   await capturarTela('infusao-cancelar');
   await page.getByRole('button',{name:'Voltar',exact:true}).last().click();
   ficha.enfermagem=[{id:802,data:hoje,hora:'10:15:00',agendamentoId:null,autorNome:'Enf. Exemplo',autorConselho:'COREN DEMO',texto:'Evolução fictícia registrada na chegada.',podeVincular:true,diagnosticos:[],cuidados:[]}];
-  await page.locator('#nav-pacientes').click();
-  await page.locator('#busca-nome').fill('Marina');
-  await page.getByRole('button',{name:'Buscar paciente'}).click();
-  await page.getByRole('button',{name:'Abrir ficha'}).click();
+  await page.getByRole('button',{name:'Ficha completa',exact:true}).click();
   await page.getByRole('tab',{name:'Enfermagem'}).click();
   await capturarTela('ficha-enfermagem');
   await page.getByRole('button',{name:'Retificar evolução'}).click();
@@ -301,7 +313,7 @@ try{
   await page.locator('[data-campo="evaAntes"]').fill('4');
   await page.locator('[data-campo="evaDepois"]').fill('2');
   await capturarTela('evolucao-preenchida');
-  await page.getByRole('button',{name:'Salvar sessão'}).click();
+  await page.getByRole('button',{name:'Salvar e concluir atendimento'}).click();
   await page.getByRole('button',{name:'Registrar materiais'}).waitFor();
   await capturarTela('atendimento-concluido');
   await page.getByRole('button',{name:'Registrar materiais'}).click();
@@ -345,7 +357,7 @@ try{
     'historico-mapa':['ficha-historico','mapa-historico','atendimento-mapa'],
     'documentos-prescricao':['atendimento-documentos','documento-editor','ficha-documentos'],
     'modelos':['modelos-lista','modelos-editor','evolucao-preenchida'],
-    'assinatura-safeid':['documentos-pendentes','ficha-documentos','ficha-documentos'],
+    'assinatura-a1':['a1-cadastro','a1-revisao','a1-confirmacao'],
     'infusao-medico':['infusao-fila-medico','infusao-detalhe-medico','infusao-detalhe-medico'],
     'infusao-enfermagem':['infusao-detalhe-enfermagem','infusao-checagem-preenchida','infusao-encerrada'],
     'agenda-enfermagem':['agenda-enfermagem','enfermagem-formulario','enfermagem-complementos'],
@@ -366,5 +378,5 @@ try{
   if(aulas.length!==23||aulas.some(a=>!roteiros[a.id]||roteiros[a.id].length!==a.passos.length))throw Error('Roteiros incompletos em relação ao catálogo.');
   const mapeadas=Object.fromEntries(Object.entries(roteiros).map(([id,imagens])=>[id,imagens.map(imagem=>imagem.endsWith('.png')?imagem:tela(imagem))]));
   for(const imagem of new Set(Object.values(mapeadas).flat()))await stat(path.join(projeto,'public','capturas',imagem));
-  await writeFile(path.join(projeto,'public','capturas','manifesto.json'),JSON.stringify({origem:'Capturas do portal real servido localmente com API e dados fictícios; nenhuma requisição de produção',capturadoEm:hoje,pendente:['assinatura-safeid'],aulas:mapeadas},null,2)+'\n');
+  await writeFile(path.join(projeto,'public','capturas','manifesto.json'),JSON.stringify({origem:'Capturas do portal real servido localmente com API e dados fictícios; nenhuma requisição de produção',capturadoEm:hoje,pendente:['assinatura-a1'],aulas:mapeadas},null,2)+'\n');
 }finally{await context.close();await browser.close();server.close();}

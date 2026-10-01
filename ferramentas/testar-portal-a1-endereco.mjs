@@ -24,15 +24,15 @@ await page.route('**/api/**',async route=>{
   if(p==='/api/sessao')json={csrf:'ficticio',modo:'equipe',contexto:'teste',demo:true,atendimento:true,coleta:false};
   else if(p==='/api/clinico/acesso')json={nome:'Profissional fictício',atender:true,prescrever:true};
   else if(p==='/api/clinico/atividade')json={};
-  else if(p==='/api/clinico/safeid')json={habilitado:true};
+  else if(p==='/api/clinico/a1')json={habilitado:true,cadastrado:true};
   else if(p==='/api/posto/pendencias')json={sessoes:[],documentos:[],recepcao:[]};
   else if(p==='/api/posto/infusoes')json={pagina:0,mais:false,total:0,itens:[]};
   else if(p==='/api/clinico/dia')json={data:'2026-09-23',profissional:registro.profissional,horarios:[{id:registro.agendamento.id,nome:registro.paciente.nome,dataHora:registro.agendamento.dataHora,nascimento:registro.paciente.nascimento,modalidade:'AcupunturaSimples',finalizado:false}]};
-  else if(p.endsWith('/safeid/endereco')){
+  else if(p.endsWith('/assinatura/endereco')){
     if(body){envios.push(body);endereco=body.endereco;if(perderResposta){perderResposta=false;await route.abort();return;}await route.fulfill({status:204});return;}
     json={precisaEndereco:!endereco};
   }
-  else if(p.endsWith('/safeid')&&body){autorizacoes++;await route.fulfill({status:400,json:{erro:'Teste: pedido de autorização recebido, sem chamar o provedor.'}});return;}
+  else if(p.endsWith('/a1')&&body){autorizacoes++;await route.fulfill({status:400,json:{erro:'Teste: pedido de autorização recebido, sem chamar o provedor.'}});return;}
   else if(p.endsWith('/pdf')){await route.fulfill({contentType:'application/pdf',body:await readFile('ferramentas/fixtures/infusao-ficticia.pdf')});return;}
   else if(p.includes('/atendimentos/'))json=registro;
   else throw new Error('Rota fictícia não prevista: '+p);
@@ -44,7 +44,7 @@ try{
   await page.getByRole('tab',{name:'Prescrições e documentos'}).click();
   await page.locator('[data-acao="assinar"][data-id="77"]').click();
   const campo=page.getByLabel('Endereço residencial do paciente',{exact:true});
-  await campo.waitFor();assert.equal(await page.locator('#autorizar-safeid').isDisabled(),true);
+  await campo.waitFor();assert.equal(await page.locator('#autorizar-a1').isDisabled(),true);
   for(const width of [320,440,820]){
     await page.setViewportSize({width,height:956});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -52,7 +52,7 @@ try{
   }
   const axe=await new AxeBuilder({page}).include('#dialogo').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
   assert.deepEqual(axe.violations.map(v=>v.id),[]);
-  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/safeid-endereco.png',fullPage:true});
+  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/a1-endereco.png',fullPage:true});
   await page.getByRole('button',{name:'Salvar endereço no cadastro'}).click();
   await page.getByText('Informe o endereço residencial completo do paciente.',{exact:true}).waitFor();assert.equal(envios.length,0);
   await campo.fill('Rua Fictícia, 10, Centro, Macaé/RJ');
@@ -64,7 +64,7 @@ try{
   await page.getByRole('button',{name:'Conferir PDF atualizado'}).waitFor();
   assert.deepEqual(envios[0],envios[1]);assert.equal(autorizacoes,0);
   assert.equal(await page.locator('#confirmar-prescricao').isChecked(),false);
-  await page.getByRole('button',{name:'Autorizar no SafeID'}).click();
+  await page.getByRole('button',{name:'Continuar assinatura'}).click();
   await page.getByText('Confirme a revisão antes de continuar.',{exact:true}).waitFor();assert.equal(autorizacoes,0);
   await page.getByRole('button',{name:'Conferir PDF atualizado'}).click();
   await page.getByRole('button',{name:'Imprimir PDF'}).waitFor();
@@ -80,9 +80,9 @@ try{
   await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
   assert.equal(await page.locator('#impressao-pdf').count(),0);
   await page.getByRole('button',{name:'Voltar à assinatura'}).click();
-  await page.locator('#autorizar-safeid:not([disabled])').waitFor();
+  await page.locator('#autorizar-a1:not([disabled])').waitFor();
   assert.equal(await campo.count(),0);
-  await page.locator('#confirmar-prescricao').check();await page.getByRole('button',{name:'Autorizar no SafeID'}).click();
+  await page.locator('#confirmar-prescricao').check();await page.getByRole('button',{name:'Continuar assinatura'}).click();
   await page.getByText('Teste: pedido de autorização recebido, sem chamar o provedor.',{exact:true}).waitFor();
   assert.equal(autorizacoes,1);assert.deepEqual(erros,[]);
   // Exercita todas as páginas e cancelamento sem precisar de certificado ou dados reais.
@@ -97,5 +97,5 @@ try{
     return {renderizadas:renderizadas.slice(0,3),paginas,impressoes,restos:document.querySelectorAll('#impressao-pdf').length};
   });
   assert.deepEqual(multipagina,{renderizadas:[1,2,3],paginas:3,impressoes:1,restos:0});
-  console.log('SafeID: endereço no fluxo, reenvio, revisão do PDF, nova confirmação, 320–820 px e acessibilidade passaram.');
+  console.log('A1: endereço no fluxo, reenvio, revisão do PDF, nova confirmação, 320–820 px e acessibilidade passaram.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

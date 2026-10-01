@@ -1,3 +1,4 @@
+import {criarA1} from './a1.js';
 import {criarProgressoInfusao,textoProgressoInfusao} from './progresso-infusao.js';
 import {perguntarMateriais} from './materiais.js';
 import {prepararModelos} from './modelos-documento.js';
@@ -13,7 +14,7 @@ const hoje=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).f
 const nomes={AcupunturaSimples:'Acupuntura',AcupunturaComEletro:'Acupuntura e eletro',BsvComAcupuntura:'Infusão e acupuntura',BsvApenas:'Infusão',Consulta:'Consulta'};
 const campos=[['queixaPrincipal','Queixa principal'],['historiaDoencaAtual','História da doença atual'],['exameFisico','Exame físico'],['hipoteseDiagnostica','Hipótese diagnóstica'],['conduta','Conduta'],['orientacoes','Orientações'],['planoTerapeutico','Plano terapêutico']];
 const tecnicas=['Agulha','Eletroacupuntura','Moxa','Ventosa','Auriculoterapia','Laser','Outra'];
-let estado={sessao:null,csrf:null,data:hoje(),pagina:'entrada',registro:null,rascunho:null,aba:'evolucao',alterado:false,ocupado:false,safeid:false};
+let estado={sessao:null,csrf:null,data:hoje(),pagina:'entrada',registro:null,rascunho:null,aba:'evolucao',alterado:false,ocupado:false};
 let geracao=0,ocultarTimer,inatividade,ultimaInteracao=Date.now(),ultimaMensagemAtividade=0,ultimoPing=Date.now(),ultimaTentativaPing=0,pingPendente=null,erroPing=null,pdfAberto=null,revisaoAcesso=0;const envios=new Map();
 const canal='BroadcastChannel'in window?new BroadcastChannel('clinica-tablet-bloqueio'):null;
 const erroHTML='<p id="erro" class="erro" role="alert"></p>';
@@ -84,7 +85,7 @@ async function executar(fn){if(estado.ocupado)return;estado.ocupado=true;avisar(
 function recibo(chave,body){const texto=JSON.stringify(body),anterior=envios.get(chave);if(anterior?.texto===texto)return anterior.pedido;const pedido={...body,idempotencia:crypto.randomUUID()};envios.set(chave,{texto,pedido});return pedido;}
 function mudanca(){estado.alterado=true;const el=document.querySelector('#situacao-gravacao');if(el)el.textContent='Alterações ainda não salvas';}
 function entrada(){
-  estado.pagina='entrada';document.body.classList.remove('portal-autenticado');document.querySelector('.topbar nav').hidden=true;document.querySelector('#nav-enfermagem').hidden=true;document.querySelector('#nav-pendencias').hidden=true;document.querySelector('#nav-pacientes').hidden=true;document.querySelector('#nav-documentos').hidden=true;document.querySelector('#nav-infusoes').hidden=true;document.querySelector('#nav-modelos').hidden=true;document.querySelector('#nav-treinamento').hidden=true;document.querySelector('#sair').hidden=true;document.querySelector('#portal-termos').hidden=true;
+  estado.pagina='entrada';document.body.classList.remove('portal-autenticado');document.querySelector('.topbar nav').hidden=true;document.querySelector('#nav-enfermagem').hidden=true;document.querySelector('#nav-pendencias').hidden=true;document.querySelector('#nav-pacientes').hidden=true;document.querySelector('#nav-documentos').hidden=true;document.querySelector('#nav-infusoes').hidden=true;document.querySelector('#nav-modelos').hidden=true;document.querySelector('#nav-treinamento').hidden=true;document.querySelector('#sair').hidden=true;document.querySelector('#meu-certificado').hidden=true;estado.a1=null;document.querySelector('#portal-termos').hidden=true;
   montar(`<section class="folha entrada"><span class="selo">Acesso do profissional</span><h1>Seu consultório, onde você atende.</h1><p class="suave">Entre com seu usuário do sistema Clínica.</p><form id="login"><label for="usuario">Usuário</label><input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" required maxlength="80"><label for="senha">Senha</label><input id="senha" name="senha" type="password" autocomplete="current-password" required maxlength="200"><details><summary>Primeiro acesso neste tablet</summary><label for="codigo">Código de cadastro do tablet</label><input id="codigo" type="password" autocomplete="off" maxlength="200"><p class="suave">O administrador da clínica fornece este código.</p></details>${erroHTML}<button type="submit">Entrar no consultório</button></form><p class="rodape-nota">Acesso individual aos seus atendimentos. Ao terminar, use Sair.</p></section>`);
   document.querySelector('#login').onsubmit=e=>{e.preventDefault();executar(async()=>{estado.csrf=(await api('/sessao')).csrf;await api('/entrar',{login:document.querySelector('#usuario').value,senha:document.querySelector('#senha').value,codigoTablet:document.querySelector('#codigo').value});canal?.postMessage('revalidar');await iniciar();});};
 }
@@ -92,10 +93,8 @@ async function iniciar(){
   const s=await api('/sessao');estado.csrf=s.csrf;estado.sessao=s;document.querySelector('#demo').hidden=!s.demo&&!s.homologacao;if(s.homologacao)document.querySelector('#demo').textContent='Homologação · pacientes fictícios · não usar para assistência';
   if(s.modo!=='equipe'||!s.atendimento){entrada();if(s.modo==='paciente')avisar('Este tablet está com o paciente. Entre novamente para retomar como profissional.');else if(s.modo==='equipe')avisar('Seu usuário precisa estar vinculado a um profissional ativo e ter permissão para atender.');return;}
   estado.permissoes=await api('/clinico/acesso');document.querySelector('#sair').hidden=false;document.querySelector('#portal-termos').hidden=!s.coleta;
-  estado.safeid=(await api('/clinico/safeid')).habilitado;
-  const assinatura=new URL(location.href).searchParams.get('assinatura');
-  if(assinatura){history.replaceState(null,'',location.pathname);await retomarAssinatura(assinatura);}
-  else if(estado.permissoes.sessoesEnfermagem)await posto.sessoesEnfermagem();else if(estado.permissoes.enfermagem&&!estado.permissoes.atender)await posto.fila();else await agenda();posto.nav();ultimoPing=0;atividade();
+  await a1.carregar();
+  if(estado.permissoes.sessoesEnfermagem)await posto.sessoesEnfermagem();else if(estado.permissoes.enfermagem&&!estado.permissoes.atender)await posto.fila();else await agenda();posto.nav();ultimoPing=0;atividade();
 }
 const iconesAtalho={
   fila:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2.8 4.1 6 7.2 6 11a6 6 0 0 1-12 0c0-3.8 3.2-6.9 6-11Z"/><path d="M9 16a3 3 0 0 0 3 3"/></svg>',
@@ -124,7 +123,7 @@ function conteudoAba(){
   if(estado.aba==='historico')return `<div class="linha"><h2>Evoluções anteriores</h2><span class="suave">${r.historico.length} registros recentes</span></div>${r.historico.map(h=>`<article class="historico-item"><span class="selo">${dia(h.data)}</span><h3>${esc(h.profissional||'Profissional não informado')}</h3><p class="texto">${esc([h.textoEvolucao,...campos.map(([k,t])=>h[k]?t+':\n'+h[k]:null),h.cidSessao?'CID: '+h.cidSessao:null].filter(Boolean).join('\n\n'))}</p>${!ro?`<div class="acoes"><button class="secundario" data-acao="copiar-evolucao" data-id="${h.id}">Copiar para esta sessão</button>${h.temMapa?`<button class="discreto" data-acao="copiar-mapa" data-id="${h.id}">Copiar mapa corporal</button>`:''}</div>`:''}</article>`).join('')}${!r.historico.length?'<p class="vazio">Este paciente ainda não tem evoluções anteriores.</p>':''}`;
   if(estado.aba==='documentos'){
     const docs=[...r.documentos.filter(d=>['Receita','Atestado','PedidoExame','Comparecimento','RelatorioEvolucao','Anamnese'].includes(d.tipo)).map(d=>({...d,classe:'documento'})),...r.infusoes.map(d=>({...d,tipo:'Infusão',classe:'infusao',assinadoEm:d.assinadaEm}))].sort((a,b)=>b.data.localeCompare(a.data)||b.id-a.id);
-    return `<div class="linha"><div><h2>Prescrições e documentos</h2><p class="suave">Texto livre. Copie, revise e assine com seu certificado.</p></div>${!ro&&r.podePrescrever?'<button class="direita" data-acao="novo-documento">Nova prescrição</button>':''}</div>${!estado.safeid?'<p class="rodape-nota">A assinatura SafeID no tablet aguarda habilitação da clínica. Cada documento exibe sua situação de assinatura.</p>':''}${docs.map(d=>`<article class="documento-linha"><div><span class="selo">${esc(d.tipo)} · ${esc(d.numero)}</span><h3>${dia(d.data)} · ${d.situacao==='Devolvida'?'Devolvida à enfermagem':d.assinadoEm?'Assinado':'Não assinado'}</h3><p class="texto">${esc(textoDocumento(d))}</p>${d.motivoDevolucao?`<p class="alergias">Motivo da devolução: ${esc(d.motivoDevolucao)}</p>`:''}${d.classe==='infusao'?assinaturasInfusao(d,esc,dia,hora):''}</div><div class="acoes"><button class="secundario" data-acao="abrir-pdf" data-id="${d.id}" data-tipo="${d.classe}">${d.classe==='infusao'?rotuloPrescricao(d):'Abrir PDF'}</button>${d.proprio&&!d.assinadoEm&&!d.pacienteAssinadoEm&&(d.classe!=='infusao'||d.situacao==='Rascunho')&&r.podePrescrever?`<button class="secundario" data-editar-ficha="rascunho" data-id="${d.id}" data-tipo="${d.classe}">Corrigir rascunho</button><button class="discreto" data-editar-ficha="cancelar-rascunho" data-id="${d.id}" data-tipo="${d.classe}">Cancelar rascunho</button>`:''}${!ro&&r.podePrescrever?`<button class="discreto" data-acao="copiar-documento" data-id="${d.id}" data-tipo="${d.classe}">Copiar</button>`:''}${d.proprio&&d.agendamentoId===r.agendamento.id&&!d.assinadoEm&&d.situacao!=='Devolvida'&&r.podePrescrever?`<button data-acao="assinar" data-id="${d.id}" data-tipo="${d.classe}" ${!estado.safeid||(d.origemEnfermagem&&!d.assinaturas?.some(a=>a.papel==='Executante'&&a.registroArquivado))?'disabled':''}>${d.origemEnfermagem?'Validar e assinar como médico':'Assinar com SafeID'}</button>`:''}</div></article>`).join('')}${!docs.length?'<div class="vazio"><h3>Nenhuma prescrição registrada.</h3><p>Crie uma receita, uma infusão, um atestado ou um pedido de exame.</p></div>':''}`;
+    return `<div class="linha"><div><h2>Prescrições e documentos</h2><p class="suave">Texto livre. Copie, revise e assine com seu certificado.</p></div>${!ro&&r.podePrescrever?'<button class="direita" data-acao="novo-documento">Nova prescrição</button>':''}</div>${!estado.a1?.habilitado?'<p class="rodape-nota">A assinatura digital no portal aguarda habilitação da clínica. Cada documento exibe sua situação de assinatura.</p>':''}${docs.map(d=>`<article class="documento-linha"><div><span class="selo">${esc(d.tipo)} · ${esc(d.numero)}</span><h3>${dia(d.data)} · ${d.situacao==='Devolvida'?'Devolvida à enfermagem':d.assinadoEm?'Assinado':'Não assinado'}</h3><p class="texto">${esc(textoDocumento(d))}</p>${d.motivoDevolucao?`<p class="alergias">Motivo da devolução: ${esc(d.motivoDevolucao)}</p>`:''}${d.classe==='infusao'?assinaturasInfusao(d,esc,dia,hora):''}</div><div class="acoes"><button class="secundario" data-acao="abrir-pdf" data-id="${d.id}" data-tipo="${d.classe}">${d.classe==='infusao'?rotuloPrescricao(d):'Abrir PDF'}</button>${d.proprio&&!d.assinadoEm&&!d.pacienteAssinadoEm&&(d.classe!=='infusao'||d.situacao==='Rascunho')&&r.podePrescrever?`<button class="secundario" data-editar-ficha="rascunho" data-id="${d.id}" data-tipo="${d.classe}">Corrigir rascunho</button><button class="discreto" data-editar-ficha="cancelar-rascunho" data-id="${d.id}" data-tipo="${d.classe}">Cancelar rascunho</button>`:''}${!ro&&r.podePrescrever?`<button class="discreto" data-acao="copiar-documento" data-id="${d.id}" data-tipo="${d.classe}">Copiar</button>`:''}${d.proprio&&d.agendamentoId===r.agendamento.id&&!d.assinadoEm&&d.situacao!=='Devolvida'&&r.podePrescrever?`<button data-acao="assinar" data-id="${d.id}" data-tipo="${d.classe}" ${!estado.a1?.habilitado||(d.origemEnfermagem&&!d.assinaturas?.some(a=>a.papel==='Executante'&&a.registroArquivado))?'disabled':''}>${d.origemEnfermagem?'Validar e assinar como médico':'Assinar documento'}</button>`:''}</div></article>`).join('')}${!docs.length?'<div class="vazio"><h3>Nenhuma prescrição registrada.</h3><p>Crie uma receita, uma infusão, um atestado ou um pedido de exame.</p></div>':''}`;
   }
   return conteudoMapa();
 }
@@ -262,11 +261,11 @@ async function abrirPdf(tipo,id,url=null){
   }catch(e){if(pdfAberto===tarefa)throw new Error('Não foi possível visualizar esta via. Feche e tente novamente.');}
 }
 function assinar(tipo,id){
-  abrirDialogo('Assinar com SafeID',`<p>Confira o PDF antes de autorizar. O SafeID solicitará a confirmação com o certificado do profissional conectado.</p><p class="alergias"><strong>Alergias no cadastro:</strong> ${estado.registro.alertas.alergias.length?estado.registro.alertas.alergias.map(esc).join(" · "):"Nenhuma cadastrada. Confira com o paciente."}</p>${tipo==='documento'?'<div id="endereco-assinatura"><p>Conferindo os dados da receita…</p></div>':''}<label class="check"><input id="confirmar-prescricao" type="checkbox">${tipo==='execucao'?'Revisei a execução registrada e confirmo minha assinatura.':'Revisei o conteúdo e as alergias registradas e confirmo esta prescrição.'}</label>`,'<button class="secundario" data-fechar>Voltar</button><button id="autorizar-safeid">Autorizar no SafeID</button>');
-  const autorizar=document.querySelector('#autorizar-safeid');
+  abrirDialogo('Assinar documento',`<p>Confira o PDF antes de autorizar. A assinatura será feita com seu certificado A1.</p><p class="alergias"><strong>Alergias no cadastro:</strong> ${estado.registro.alertas.alergias.length?estado.registro.alertas.alergias.map(esc).join(" · "):"Nenhuma cadastrada. Confira com o paciente."}</p>${tipo==='documento'?'<div id="endereco-assinatura"><p>Conferindo os dados da receita…</p></div>':''}<label class="check"><input id="confirmar-prescricao" type="checkbox">${tipo==='execucao'?'Revisei a execução registrada e confirmo minha assinatura.':'Revisei o conteúdo e as alergias registradas e confirmo esta prescrição.'}</label>`,'<button class="secundario" data-fechar>Voltar</button><button id="autorizar-a1">Continuar assinatura</button>');
+  const autorizar=document.querySelector('#autorizar-a1');
   if(tipo==='documento'){
     const area=document.querySelector('#endereco-assinatura');
-    const caminho=`/clinico/atendimentos/${estado.registro.agendamento.id}/documento/${id}/safeid/endereco`;
+    const caminho=`/clinico/atendimentos/${estado.registro.agendamento.id}/documento/${id}/assinatura/endereco`;
     autorizar.disabled=true;
     api(caminho).then(r=>{
       if(!area.isConnected)return;
@@ -289,14 +288,9 @@ function assinar(tipo,id){
       });
     }).catch(e=>{if(area.isConnected)avisar(e.message);});
   }
-  document.querySelector('#autorizar-safeid').onclick=()=>executar(async()=>{if(!document.querySelector('#confirmar-prescricao').checked)throw new Error('Confirme a revisão antes de continuar.');if(estado.alterado)throw new Error('Salve a evolução antes de sair para o SafeID.');const r=await api(`/clinico/atendimentos/${estado.registro.agendamento.id}/${tipo}/${id}/safeid`,{confirmouAlergia:true});const url=new URL(r.url);if(url.protocol!=='https:'||!['pscsafeweb.safewebpss.com.br','pscsafeweb-homologacao.safewebpss.com.br'].includes(url.hostname))throw new Error('Endereço de autorização indisponível.');location.assign(url.href);});
+  document.querySelector('#autorizar-a1').onclick=()=>executar(async()=>{if(!document.querySelector('#confirmar-prescricao').checked)throw new Error('Confirme a revisão antes de continuar.');if(estado.alterado)throw new Error('Salve a evolução antes de assinar.');await a1.assinar(tipo,id,estado.registro.agendamento.id);});
 }
-async function retomarAssinatura(id){
-  const a=await api('/clinico/safeid/'+encodeURIComponent(id));
-  const reabrir=async()=>{if(a.agendamento>0){await abrir(a.agendamento);estado.aba='documentos';renderAtendimento();}else if(a.tipo==='execucao')await posto.infusao(a.documento);else await posto.ficha(a.pacienteId,0,'documentos');};
-  await reabrir();if(a.situacao==='concluido'){await posto.atualizarContadores(true);toast('Documento assinado e arquivado.',true);return;}if(a.situacao!=='autorizado'){avisar('A autorização não foi concluída ou expirou. Confira os documentos antes de repetir.');return;}
-  confirmar('Confirmar assinatura','A autorização do SafeID foi recebida. Confirme para assinar e arquivar o documento.',async()=>{await api('/clinico/safeid/'+encodeURIComponent(id)+'/concluir',{});await reabrir();await posto.atualizarContadores(true);toast('Documento assinado e arquivado.',true);},'Assinar e arquivar');
-}
+
 function conteudoMapa(){
   const m=estado.rascunho.mapa||{pontos:[],observacoes:''},ro=estado.registro.agendamento.finalizado;
   // Geometria fornecida pelo domínio: a mesma definição do desktop e do PDF.
@@ -391,5 +385,13 @@ document.querySelector('#retomar').onclick=()=>revalidar();
 window.addEventListener('beforeunload',e=>{if(estado.alterado){e.preventDefault();e.returnValue='';}});
 // Renova apenas enquanto o profissional está usando a tela visível.
 setInterval(()=>{if(!document.hidden&&estado.pagina!=='entrada'&&Date.now()-ultimaInteracao<65000)revalidar(false);},60000);
-iniciar().catch(e=>{entrada();avisar(e.message);});
 
+
+const a1=criarA1({api,dialogo:abrirDialogo,executar,esc,dia,toast,estado:()=>estado,concluido:async(tipo,id,agendaId)=>{
+  if(agendaId>0){await abrir(agendaId);estado.aba='documentos';renderAtendimento();}
+  else if(tipo==='execucao'||tipo==='infusao')await posto.infusao(id);
+  if(agendaId===0&&tipo==='documento'&&estado.ficha)await posto.ficha(estado.ficha.paciente.id,0,'documentos');
+  await posto.atualizarContadores(true);
+}});
+document.querySelector('#meu-certificado').onclick=()=>executar(()=>a1.gerenciar());
+iniciar().catch(e=>{entrada();avisar(e.message);});

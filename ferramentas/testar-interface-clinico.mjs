@@ -29,7 +29,7 @@ await page.route('**/api/**',async route=>{
   else if(url.pathname==='/api/sair'){saidas++;modo='entrada';}
   else if(url.pathname==='/api/clinico/atividade'){atividadePings++;assert.equal(req.headers()['x-csrf-token'],'ficticio');if(bloquearAtividade)await new Promise(resolve=>liberarAtividade=resolve);}
   else if(url.pathname==='/api/clinico/acesso')json={nome:'Profissional fictícia'};
-  else if(url.pathname==='/api/clinico/safeid')json={habilitado:false};
+  else if(url.pathname==='/api/clinico/a1')json={habilitado:false,cadastrado:false};
   else if(url.pathname==='/api/posto/modelos-documento')json=[{id:1,nome:'Modelo fictício',tipo:'Receita',corpo:'Texto de modelo fictício',itens:[]}];
   else if(url.pathname==='/api/clinico/dia')json={data:'2026-09-16',profissional:registro.profissional,horarios:[{id:registro.agendamento.id,nome:registro.paciente.nome,dataHora:registro.agendamento.dataHora,nascimento:registro.paciente.nascimento,modalidade:'AcupunturaSimples',finalizado:registro.agendamento.finalizado}]};
   else if(url.pathname.endsWith('/pdf')){await route.fulfill({contentType:'application/pdf',body:await readFile('ferramentas/fixtures/infusao-ficticia.pdf')});return;}
@@ -179,7 +179,7 @@ try{
   await page.evaluate(()=>document.documentElement.style.fontSize='');await page.setViewportSize({width:820,height:1180});
   assert.equal(await page.getByLabel('Diluente da infusão',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').waitFor();
-  assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);
+  assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar documento'}).isDisabled(),true);
   bloquearAtividade=true;await page.clock.fastForward(45001);
   await page.getByRole('button',{name:'Salvar e concluir atendimento',exact:true}).click();
   for(let i=0;i<30&&!liberarAtividade;i++)await new Promise(r=>setTimeout(r,100));
