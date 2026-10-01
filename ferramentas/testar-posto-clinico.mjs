@@ -96,7 +96,7 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/posto/infusoes'){consultasFila++;ultimaEtapaFila=u.searchParams.get('etapa');const registroPendente=enfermagem&&infusao.execucaoAssinadaEletronicamente&&!infusao.registroExecucaoArquivado;json={pagina:0,mais:false,total:1,resumo:{execucaoEnfermagem:enfermagem&&!registroPendente?1:0,assinaturaEnfermagem:enfermagem?2:0,assinaturaMedica:enfermagem?0:1,devolvidasEnfermagem:enfermagem&&infusao.devolvidaEm?1:0,registroPendente:registroPendente?1:0,rascunhosMedicos:rascunhoAntigo?1:0},itens:[{...infusao,...(!enfermagem&&!rascunhoAntigo?{situacao:'AguardaMedico',podeValidarMedico:true,origemEnfermagem:true,execucaoAssinadaEletronicamente:true,registroExecucaoArquivado:true}:{}),situacao:rascunhoAntigo?'Rascunho':infusao.devolvidaEm?'Devolvida':!enfermagem?'AguardaMedico':infusao.situacao,acaoPendente:rascunhoAntigo?'revisarRascunho':infusao.devolvidaEm?'revisarDevolucao':!enfermagem?'assinarMedico':registroPendente?'regularizarRegistro':'executar',pendentes:1}]};if(infusao.devolvidaEm&&!enfermagem||ultimaEtapaFila&&json.itens[0].acaoPendente!==ultimaEtapaFila){json.itens=[];json.total=0;}}
   else if(p==='/api/posto/infusoes/7')json=infusao;
   else if(p==='/api/posto/infusoes/7/checar'){
-    checagens.push(body);infusao.versao='checado';infusao.execucaoCompleta=true;infusao.itens[0].checagem={situacao:'Realizado',data:body.data,hora:body.hora,justificativa:body.justificativa,executanteNome:'Enfermeira fictícia',executanteConselho:'COREN fictício'};infusao.itens[0].situacao='Realizado';
+    checagens.push(body);infusao.versao='checado';infusao.execucaoCompleta=true;infusao.itens[0].checagem={situacao:body.situacao===1?'NaoRealizado':body.situacao===2?'NaoExecutavel':'Realizado',data:body.data,hora:body.hora,justificativa:body.justificativa,executanteNome:'Enfermeira fictícia',executanteConselho:'COREN fictício'};infusao.itens[0].situacao=body.situacao===1?'Não realizado':body.situacao===2?'Não executável':'Realizado';
   }
   else if(p==='/api/posto/infusoes/7/encerrar'){assert.equal(body.versao,'checado');infusao.situacao='Encerrada';}
   else if(p==='/api/posto/infusoes/7/devolver'){assert.equal(body.versao,infusao.versao);assert.ok(body.motivo.length>=5);infusao.situacao='Devolvida';infusao.devolvidaEm='2026-09-26T12:00:00';infusao.motivoDevolucao=body.motivo;infusao.podeDevolver=false;infusao.podeValidarMedico=false;infusao.podeRetificar=true;}
@@ -235,20 +235,51 @@ try{
   await page.getByRole('button',{name:'Registrar chegada',exact:true}).click();await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#en-data').inputValue(),'2026-09-16');assert.equal(await page.locator('#en-sessao').inputValue(),'101');await validar();
   await page.getByRole('button',{name:'Voltar à ficha'}).click();await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:/Fila de infusões/}).waitFor();assert.equal(await page.getByRole('button',{name:'Execução · 1'}).count(),1);await page.getByRole('button',{name:'Executar infusão',exact:true}).click();
-  await page.getByRole('heading',{name:'Como executar esta infusão'}).waitFor();await page.getByRole('button',{name:'Registrar realização',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Encerrar execução',exact:true}).isDisabled(),true);await validar();
+  await page.getByRole('heading',{name:'Como executar esta infusão'}).waitFor();await page.getByRole('button',{name:'Registrar realização',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Salvar e assinar execução',exact:true}).isDisabled(),true);await validar();
   await page.getByRole('button',{name:'Registrar realização',exact:true}).click();
   assert.equal(await page.getByLabel('Situação',{exact:true}).inputValue(),'');assert.equal(await page.getByLabel('Hora da execução').inputValue(),'');
+  assert.equal(await page.locator('#campo-checagem-justificativa').isVisible(),false,'a justificativa só aparece depois de escolher a situação');
   await page.getByRole('button',{name:'Salvar registro'}).click();assert.equal(checagens.length,0);
-  await page.getByLabel('Situação',{exact:true}).selectOption('0');await page.getByLabel('Hora da execução').fill('10:15');await page.getByLabel('Justificativa / intercorrência').fill('Intercorrência fictícia');
-  await page.getByLabel('Conferi paciente, prescrição e alergias').check();await validar();await page.getByRole('button',{name:'Salvar registro'}).click();
-  await page.getByRole('button',{name:'Retificar registro'}).waitFor();assert.equal(checagens[0].hora,'10:15:00');assert.equal(checagens[0].confirmouAlergia,true);
-  await page.getByRole('button',{name:'Retificar registro'}).click();assert.equal(await page.getByLabel('Situação',{exact:true}).inputValue(),'0');assert.equal(await page.getByLabel('Hora da execução').inputValue(),'10:15');assert.equal(await page.getByLabel('Justificativa / intercorrência').inputValue(),'Intercorrência fictícia');assert.equal(await page.getByLabel('Motivo da retificação').inputValue(),'');await page.locator('#dialogo').getByRole('button',{name:'Voltar'}).click();
-  await page.getByRole('button',{name:'Encerrar execução',exact:true}).click();await page.locator('#dialogo').getByRole('button',{name:'Encerrar execução',exact:true}).click();
+  await page.getByLabel('Situação',{exact:true}).selectOption('1');
+  assert.equal(await page.locator('#campo-checagem-justificativa').isVisible(),true,'Não realizado revela a justificativa');
+  assert.equal(await page.getByLabel('Justificativa (obrigatória para Não e Não executável)').getAttribute('required'),'','justificativa de Não realizado é obrigatória no navegador');
+  await page.getByLabel('Hora da execução').fill('10:15');await page.getByLabel('Conferi paciente, prescrição e alergias').check();
+  await page.getByRole('button',{name:'Salvar registro'}).click();assert.equal(checagens.length,0,'não envia a checagem sem justificativa');
+  assert.match(await page.locator('#erro-dialogo').innerText(),/Informe a justificativa para Não ou Não executável/);
+  for(const opcao of ['1','2']){
+    await page.getByLabel('Situação',{exact:true}).selectOption(opcao);
+    assert.equal(await page.getByLabel('Justificativa (obrigatória para Não e Não executável)').getAttribute('required'),'');
+    await page.getByLabel('Justificativa (obrigatória para Não e Não executável)').fill('   ');
+    await page.getByRole('button',{name:'Salvar registro'}).click();
+    assert.equal(checagens.length,0,'ambas as respostas negativas recusam motivo vazio');
+    assert.match(await page.locator('#erro-dialogo').innerText(),/Informe a justificativa/);
+  }
+  await page.getByLabel('Situação',{exact:true}).selectOption('2');
+  await page.getByLabel('Justificativa (obrigatória para Não e Não executável)').fill('Acesso venoso doloroso; equipe médica comunicada.');
+  await page.screenshot({path:'artifacts/infusao-justificativa-obrigatoria.png',fullPage:true});
+  await validar();await page.getByRole('button',{name:'Salvar registro'}).click();
+  await page.getByRole('button',{name:'Retificar registro'}).waitFor();assert.equal(checagens[0].situacao,2);assert.equal(checagens[0].justificativa,'Acesso venoso doloroso; equipe médica comunicada.');assert.equal(checagens[0].hora,'10:15:00');assert.equal(checagens[0].confirmouAlergia,true);
+  await page.getByRole('button',{name:'Retificar registro'}).click();assert.equal(await page.getByLabel('Situação',{exact:true}).inputValue(),'2');assert.equal(await page.getByLabel('Hora da execução').inputValue(),'10:15');assert.equal(await page.getByLabel('Justificativa (obrigatória para Não e Não executável)').inputValue(),'Acesso venoso doloroso; equipe médica comunicada.');assert.equal(await page.getByLabel('Motivo da retificação').inputValue(),'');
+  await page.getByLabel('Situação',{exact:true}).selectOption('0');
+  assert.equal(await page.locator('#campo-checagem-justificativa').isVisible(),true,'Realizado permite intercorrência opcional');
+  assert.equal(await page.getByLabel('Justificativa / intercorrência (opcional)').getAttribute('required'),null,'justificativa não é obrigatória quando realizado');
+  await page.locator('#dialogo').getByRole('button',{name:'Voltar'}).click();
+  await page.getByRole('button',{name:'Salvar e assinar execução',exact:true}).click();await page.locator('#dialogo').getByRole('button',{name:'Salvar e assinar execução',exact:true}).click();
   await page.getByRole('button',{name:'Assinar execução com SafeID'}).waitFor();assert.equal(await page.getByRole('button',{name:'Assinar execução com SafeID'}).isDisabled(),true);
   assert.equal(await page.locator('#aviso-safeid-infusao').isVisible(),true,'assinatura indisponível tem explicação na infusão');
   assert.equal(await page.locator('.paciente-cabecalho').getByText('AguardaEnfermagem').count(),0,'não expor estado interno');
   infusao.assinaturas=[{papel:'Prescritor',nomeAssinante:'Médico fictício',registroConselho:'CRM fictício',assinadoEm:'2026-09-16T09:00:00',prescricaoArquivada:true},{papel:'Executante',nomeAssinante:'Enfermeira fictícia',registroConselho:'COREN fictício',assinadoEm:'2026-09-16T10:30:00',prescricaoArquivada:true,registroArquivado:false}];infusao.execucaoAssinadaEletronicamente=true;
-  await page.locator('#nav-infusoes').click();await page.getByRole('button',{name:'Conferir arquivamento',exact:true}).click();await page.getByText('A assinatura foi recebida, mas o registro ainda não foi arquivado.',{exact:false}).waitFor();await page.getByRole('button',{name:'Prescrição com as duas assinaturas',exact:true}).waitFor();await page.getByText('A folha de checagens não tem assinatura eletrônica arquivada.',{exact:false}).waitFor();assert.equal(await page.getByRole('button',{name:'Assinar execução com SafeID'}).count(),0);await validar();
+  // Atualiza a folha sem exigir um segundo documento já aposentado.
+  await page.getByRole('button',{name:'← Fila de infusões'}).click();
+  await page.getByRole('button',{name:'Ver documento indisponível',exact:true}).click();
+  await page.getByRole('button',{name:'Prescrição com as duas assinaturas',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Infusão concluída',exact:true}).waitFor();
+  assert.equal(await page.getByText('Confirme o arquivamento da folha',{exact:true}).count(),0);
+  await page.screenshot({path:'artifacts/infusao-concluida-documento-unico.png',fullPage:true});
+  await page.getByText('A prescrição com as duas assinaturas está arquivada no prontuário.',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Folha de checagens da enfermagem',exact:true}).count(),0);
+  assert.equal(await page.getByText('A assinatura foi recebida, mas o registro ainda não foi arquivado.',{exact:false}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'Assinar execução com SafeID'}).count(),0);await validar();
   await page.getByRole('button',{name:'Ficha completa'}).click();await page.getByRole('heading',{name:ficha.paciente.nome,exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Atender agora',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Emitir documento',exact:true}).count(),0);
   await page.getByRole('tab',{name:'Enfermagem',exact:true}).click();await page.getByRole('button',{name:'Registrar evolução de enfermagem',exact:true}).click();
   await page.evaluate(()=>scrollTo(0,0));
