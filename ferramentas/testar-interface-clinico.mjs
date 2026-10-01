@@ -6,6 +6,7 @@ import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 const registro=JSON.parse(await readFile('ferramentas/fixtures/atendimento-clinico.json','utf8'));
+registro.novoBsv={podeIndicar:true,indicado:false};
 const ataque='<img src=x onerror="window.__injecaoClinica=1">';
 registro.paciente.nome+=' '+ataque;
 const server=createServer(async(req,res)=>{
@@ -18,12 +19,12 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch();const context=await browser.newContext({viewport:{width:820,height:1180},hasTouch:true});const page=await context.newPage();
 await page.clock.install();
 let modo='entrada',contexto='sessao-ficticia',perderResposta=true,sessaoConsultas=0,atividadePings=0,saidas=0,salvos=[],documentoEnviado;
-let bloquearRevalidacao=false,liberarRevalidacao,bloquearAtividade=false,liberarAtividade;
+let falharRevalidacao=false,bloquearRevalidacao=false,liberarRevalidacao,bloquearAtividade=false,liberarAtividade;
 let materiaisConsultas=0,materiaisEnviados=[],perderMateriais=true,registroMaterial=null;
 const erros=[],rastros=[];page.on('pageerror',e=>{erros.push(e.message);console.error('Erro de página:',e.message);});page.on('console',m=>{if(m.type()==='error')console.error('Console:',m.text());if(m.text().includes(ataque))rastros.push(m.text());});page.on('requestfailed',r=>console.error('Requisição falhou:',r.url(),r.failure()?.errorText));
 await page.route('**/api/**',async route=>{
   const req=route.request(),url=new URL(req.url());let json={};const body=req.method()==='POST'?req.postDataJSON():null;
-  if(url.pathname==='/api/sessao'){sessaoConsultas++;if(bloquearRevalidacao)await new Promise(resolve=>liberarRevalidacao=resolve);json={csrf:'ficticio',modo,contexto,demo:true,atendimento:modo==='equipe',coleta:true};}
+  if(url.pathname==='/api/sessao'){sessaoConsultas++;if(falharRevalidacao){await route.abort();return;}if(bloquearRevalidacao)await new Promise(resolve=>liberarRevalidacao=resolve);json={csrf:'ficticio',modo,contexto,demo:true,atendimento:modo==='equipe',coleta:true};}
   else if(url.pathname==='/api/entrar')modo='equipe';
   else if(url.pathname==='/api/sair'){saidas++;modo='entrada';}
   else if(url.pathname==='/api/clinico/atividade'){atividadePings++;assert.equal(req.headers()['x-csrf-token'],'ficticio');if(bloquearAtividade)await new Promise(resolve=>liberarAtividade=resolve);}
@@ -44,6 +45,10 @@ await page.route('**/api/**',async route=>{
         pendencia:registroMaterial&&!registroMaterial.baixado?'Saldo insuficiente. Confira o inventário.':null,
         itens:[{itemId:12,nome:'Material fictício '+ataque,codigoInterno:'MAT-12',unidade:'un',saldo:0,exigirLote:true,quantidadeUtilizada:registroMaterial?.materiais[0]?.quantidade,lote:registroMaterial?.materiais[0]?.lote}]};
     }
+  }
+  else if(url.pathname.endsWith('/novo-bsv')){
+    assert.equal(req.headers()['x-csrf-token'],'ficticio');
+    registro.novoBsv={podeIndicar:true,indicado:true};json=registro.novoBsv;
   }
   else if(url.pathname.endsWith('/salvar')){
     salvos.push(body);registro.evolucao={...body.evolucao,id:8,versao:'salva'};registro.agendamento.finalizado=body.concluirAoSalvar;
@@ -69,12 +74,12 @@ async function responsivo(){
 }
 async function acessivel(){const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();assert.deepEqual(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[]);}
 async function alternar(){
-  const consultas=sessaoConsultas;
+  const consultas=sessaoConsultas;const resposta=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/sessao');
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
-  assert.equal(await page.locator('#protecao').isVisible(),true);
+  assert.equal(await page.locator('#protecao').isVisible(),false);
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
   await page.waitForFunction(()=>!document.body.classList.contains('protegido'));
-  assert.ok(sessaoConsultas>consultas);
+  await resposta;assert.ok(sessaoConsultas>consultas);
 }
 try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);await page.locator('#login').waitFor();await responsivo();await acessivel();
@@ -111,6 +116,12 @@ try{
   await page.getByRole('tab',{name:'Evolução',exact:true}).click();
   await page.setViewportSize({width:820,height:1180});
   await page.getByLabel('EVA antes, de zero a dez').fill('6');
+  const rascunhoBsv=await page.locator('textarea[data-campo=textoEvolucao]').inputValue();
+  await page.getByRole('button',{name:'Novo paciente de BSV',exact:true}).click();
+  await page.getByRole('button',{name:'Em acompanhamento BSV',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Em acompanhamento BSV',exact:true}).isDisabled(),true);
+  assert.equal(await page.locator('textarea[data-campo=textoEvolucao]').inputValue(),rascunhoBsv,'Indicar BSV preserva o rascunho clínico');
+  assert.equal(await page.getByLabel('EVA antes, de zero a dez').inputValue(),'6');
   await page.getByLabel('EVA antes, de zero a dez').press('ArrowRight');
   assert.equal(await page.getByLabel('EVA antes, de zero a dez').evaluate(el=>document.activeElement===el),true);
   bloquearRevalidacao=true;const consultasAntes=sessaoConsultas;
@@ -122,6 +133,20 @@ try{
   liberarRevalidacao();bloquearRevalidacao=false;
   await page.waitForFunction(()=>!document.body.classList.contains('protegido'));
   await alternar();assert.equal(await page.getByLabel('EVA antes, de zero a dez').inputValue(),'6');
+  bloquearRevalidacao=true;liberarRevalidacao=null;
+  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
+  for(let i=0;i<30&&!liberarRevalidacao;i++)await new Promise(r=>setTimeout(r,100));
+  assert.equal(typeof liberarRevalidacao,'function');
+  assert.equal(await page.locator('#protecao').isVisible(),false,'Retorno não bloqueia com servidor lento');
+  assert.equal(await page.getByLabel('EVA antes, de zero a dez').inputValue(),'6');
+  liberarRevalidacao();bloquearRevalidacao=false;
+  falharRevalidacao=true;
+  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
+  await page.getByText('Não foi possível atualizar a conexão. Seu preenchimento permanece nesta tela.',{exact:true}).waitFor();
+  assert.equal(await page.locator('#protecao').isVisible(),false,'Falha de rede não cobre o rascunho');
+  assert.equal(await page.locator('textarea[data-campo=textoEvolucao]').inputValue(),rascunhoBsv);
+  falharRevalidacao=false;await alternar();
+
   await page.getByRole('tab',{name:'Mapa corporal',exact:true}).click();await page.getByText('Adicionar ponto pelo teclado',{exact:true}).click();
   await page.getByLabel('Ponto (opcional)',{exact:true}).fill('IG4');await page.getByRole('button',{name:'Adicionar ponto',exact:true}).click();
   assert.equal(await page.locator('circle.ponto').count(),1);await responsivo();await acessivel();
@@ -136,7 +161,7 @@ try{
   await page.locator('[data-acao=copiar-documento][data-id="42"]').click();
   assert.equal(await page.locator('#tipo-documento').inputValue(),'infusao');
   assert.equal(await page.getByLabel('Via de administração').inputValue(),'2');
-  assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'');
+  assert.equal(await page.getByLabel('Diluente da infusão',{exact:true}).inputValue(),'');
   assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'');
   assert.equal(await page.getByText(/Os itens suspensos na prescrição anterior não foram copiados/).isVisible(),true);
   assert.equal((await page.locator('#texto-documento').inputValue()).includes('Item suspenso fictício'),false);
@@ -152,7 +177,7 @@ try{
   await page.locator('#data-prescricao').scrollIntoViewIfNeeded();
   await page.screenshot({path:'artifacts/prescricao-fonte-ampliada-celular.png'});
   await page.evaluate(()=>document.documentElement.style.fontSize='');await page.setViewportSize({width:820,height:1180});
-  assert.equal(await page.getByLabel('Diluente',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
+  assert.equal(await page.getByLabel('Diluente da infusão',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar com SafeID'}).isDisabled(),true);
   bloquearAtividade=true;await page.clock.fastForward(45001);

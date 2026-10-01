@@ -8,7 +8,7 @@
 - Registro PJ no CREMERJ: 1206893-RJ, informado pelo solicitante em 14/09/2026
   e explicitamente identificado como pessoa jurídica. O CRM individual do
   médico permanece CRM-RJ 52-990914.
-- Contato: contato@clinicasemdor.com.br (grafia preservada).
+- Contato: contato@semdorclinica.com.br (grafia preservada).
 - Maps: https://share.google/917RfsL9sAeewtNC8
 - Estacionamento e acessibilidade: existentes. Não foram inventados preço, vagas,
   elevador, dimensões, gratuidade ou nome do edifício.

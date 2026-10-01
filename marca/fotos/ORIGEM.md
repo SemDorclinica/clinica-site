@@ -1,13 +1,7 @@
 # Retratos usados
 
-Recuperados em 14/09/2026 do site público da própria clínica, onde acompanham a
-apresentação do Dr. Gustavo Lacerda. O histórico do projeto já registra confirmação
-dos retratos pela clínica, e o solicitante confirmou os itens validados nesta entrega.
-Não houve geração nem alteração do rosto. Enquadramento é feito por CSS.
+Foto fornecida pelo solicitante em 28/09/2026 para substituir o retrato do Dr. Gustavo Lacerda na página inicial e na ficha do médico.
 
-- Home: https://framerusercontent.com/images/sME9sFB95uFHiTiuE7YKNwYe2VY.webp
-- Ficha: https://framerusercontent.com/images/Mj3BcTiltANXZGm2Oe6rGm8Vmg.webp
-
-Os WebP têm 896×1152 e cerca de 90 KB cada. Cópias são servidas pelo novo domínio;
-nenhum visitante depende de requisição ao Framer. Os originais em alta resolução
-continuam sendo úteis para impressos e recortes futuros.
+Original recebido: `codex-clipboard-8300f6d8-31a8-4632-a4e8-ec5488768e6a.png` (1122 × 1402).
+Conversão para WebP sem alterar rosto ou enquadramento; metadados não foram transferidos.
+As cópias `medico-home.webp` e `medico-ficha.webp` são servidas pelo próprio site.

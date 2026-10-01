@@ -98,7 +98,7 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 @media(min-width:1100px){.enfermagem-editor .en-vitais{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:600px){#en-painel-evolucao{padding-top:var(--space-6)}.en-fases{width:100%}.en-fases button{flex:1;padding-inline:var(--space-2)}.en-complemento{padding:var(--space-4)}}
 
-/* Somente o PDF explicitamente preparado pode sair na impressão. */
+/* Somente o PDF preparado ou a folha de enfermagem aberta podem ser impressos. */
 #impressao-pdf{display:none}
 @media print{
  @page{size:auto;margin:0}
@@ -152,3 +152,55 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 .fila-infusao-item .selo{display:block;margin-bottom:4px}
 @media(max-width:900px){.topbar{padding:12px 24px 0}.topbar .produto{display:block;border-left:1px solid var(--borda)}.topbar nav{width:100%;padding:0}.nav-grupo+.nav-grupo{padding-left:12px}.nav-grupo-titulo{display:none}}
 @media(max-width:600px){.topbar{grid-template-columns:auto 1fr auto;gap:8px;padding:8px 16px 0}.topbar nav{order:initial;width:100%;margin:0;padding:0;flex-wrap:wrap;overflow:visible;gap:0}.nav-grupo{width:100%;min-height:48px;flex-wrap:wrap;gap:0}.nav-grupo+.nav-grupo{border-left:0;border-top:1px solid var(--borda);padding-left:0}.nav-item{min-height:48px;font-size:.8125rem;padding:8px 6px}.topbar .produto{display:none}}
+
+/* Feedback de infusão: o diálogo nativo bloqueia repetição por toque e teclado. */
+#progresso-infusao{width:min(420px,calc(100% - 32px));padding:28px;text-align:center;cursor:progress}
+#progresso-infusao p[role=status]{font-weight:600;margin:14px 0 6px}
+#progresso-infusao::backdrop{background:#11182740}
+.indicador-progresso{display:inline-block;width:32px;height:32px;border:3px solid var(--borda);border-top-color:var(--acento);border-radius:50%;animation:infusao-girar .9s linear infinite}
+#mensagem.confirmado{background:#14532d;color:white;animation:infusao-confirmar .18s ease-out}
+#mensagem.confirmado>span{display:inline-block;font-weight:700;margin-right:6px}
+@keyframes infusao-girar{to{transform:rotate(360deg)}}
+@keyframes infusao-confirmar{from{bottom:18px}to{bottom:24px}}
+@media(prefers-reduced-motion:reduce){.indicador-progresso,#mensagem.confirmado{animation:none}}
+
+.legenda-etapas{color:#536175;margin:12px 0;font-size:.8125rem}
+.fila-infusao-item>div{flex:1;min-width:0}
+.etapas-fila-infusao{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:16px 0 0}
+.etapas-fila-infusao li{flex:1 1 180px;display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--borda);border-radius:8px;background:#f8fafc;color:#536175}
+.etapas-fila-infusao strong{font-size:.8125rem;line-height:1.4;display:block}
+.etapas-fila-infusao small{display:block;margin-top:4px;font-size:.75rem;color:inherit}
+.etapas-fila-infusao .concluida{background:#edf8f0;color:#14532d;border-color:#badfc5}
+.etapas-fila-infusao .atual{border:2px solid var(--acento);background:#eff5ff;color:#17377e;padding:9px}
+.etapas-fila-infusao .atencao{border-color:#a65a07;background:#fff7e8;color:#783b0c}
+.marcador-etapa{width:22px;flex:none;text-align:center;font-weight:700}
+.etapas-fila-infusao .atual .marcador-etapa{animation:etapa-em-andamento 1.8s ease-in-out infinite}
+@keyframes etapa-em-andamento{50%{transform:scale(1.2)}}
+@media(prefers-reduced-motion:reduce){.etapas-fila-infusao .atual .marcador-etapa{animation:none}}
+@media(max-width:600px){.etapas-fila-infusao{display:grid;grid-template-columns:1fr}.etapas-fila-infusao li{min-width:0}}
+
+.diluicao-total,.execucao-direta{padding:20px;background:#edf7f6;border:1px solid #b8d7d2;border-radius:12px;margin:18px 0}
+.execucao-direta .campo{max-width:220px}.execucao-linha{display:flex;gap:24px;align-items:end;flex-wrap:wrap;padding-top:12px}.hora-item{width:150px}.execucao-opcoes{border:0;margin:0;padding:0;display:flex;gap:12px;flex-wrap:wrap}.execucao-opcoes legend{font-weight:600;margin-bottom:8px}.execucao-opcoes label{display:flex;align-items:center;gap:8px;min-height:48px;border:1px solid #adbec9;border-radius:8px;padding:8px 14px;background:#fff;cursor:pointer}.execucao-opcoes input{width:20px;height:20px;accent-color:#146b65}.execucao-opcoes label:has(input:focus-visible){outline:3px solid #2263a6;outline-offset:2px}@media(max-width:600px){.execucao-linha{gap:12px}.execucao-opcoes{gap:8px}.execucao-opcoes label{padding:8px 10px}}
+
+.termos-na-evolucao{padding:24px}.termos-na-evolucao iframe{display:block;width:100%;height:820px;min-height:480px;border:0;background:white}.en-secoes{padding:0 24px;border-bottom:1px solid #dfe5ef}.en-secoes .aba{font-size:16px}.enfermagem-editor>[hidden]{display:none!important}.execucao-linha input[readonly]{background:#edf2f6;color:#394e61}
+
+#folha-enfermagem{max-width:900px;margin:20px auto;padding:36px;background:#fff;color:#182c38}
+.en-papel-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:2px solid #176b65;padding-bottom:20px}
+.en-papel-cabecalho h1{font-size:1.5rem;margin:0}.en-papel-cabecalho img{object-fit:contain;flex-shrink:0}
+.en-papel-paciente{padding:16px 0;border-bottom:1px solid #ccd6dd;margin-bottom:24px}
+#folha-enfermagem .texto{white-space:pre-wrap;overflow-wrap:anywhere}#folha-enfermagem .historico-item{break-inside:auto}
+@media(max-width:600px){#folha-enfermagem{padding:20px}.en-papel-cabecalho{align-items:start;flex-direction:column}}
+@media print{
+ @page enfermagem{size:A4;margin:15mm}
+ body:has(#folha-enfermagem):has(#protecao[hidden]):not(.imprimindo-pdf){display:block!important;background:#fff!important;color:#000}
+ body:has(#folha-enfermagem):not(.imprimindo-pdf)>*:not(#conteudo){display:none!important}
+ body:has(#folha-enfermagem):not(.imprimindo-pdf) #conteudo{max-width:none;width:auto;margin:0;padding:0}
+ body:has(#folha-enfermagem):not(.imprimindo-pdf) #conteudo>*:not(#folha-enfermagem){display:none!important}
+ #folha-enfermagem{page:enfermagem;max-width:none;width:auto;margin:0;padding:0;box-shadow:none;border:0;border-radius:0;font-size:10pt}
+ #folha-enfermagem h1{font-size:16pt}#folha-enfermagem h2{font-size:13pt}#folha-enfermagem h3{font-size:11pt;break-after:avoid}
+ #folha-enfermagem .historico-item{padding:10px 0;margin:0;break-inside:avoid}
+ #folha-enfermagem h3{margin:6px 0}#folha-enfermagem p{margin:5px 0;line-height:1.35}
+ #folha-enfermagem .ficha-dados:empty{display:none}
+ #folha-enfermagem p{orphans:3;widows:3}#folha-enfermagem .en-papel-cabecalho{flex-direction:row;align-items:center;break-inside:avoid}
+ #folha-enfermagem .en-papel-paciente{break-inside:avoid}#folha-enfermagem button{display:none!important}
+}

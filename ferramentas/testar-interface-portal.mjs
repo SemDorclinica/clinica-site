@@ -25,6 +25,7 @@ await page.route('**/api/**',async route=>{
   else if(url.pathname==='/api/pacientes/1')json=paciente;
   else if(url.pathname==='/api/pacientes')json=[paciente];
   else if(url.pathname==='/api/preparar')modo='paciente';
+  else if(url.pathname==='/api/retornar-equipe'){modo='equipe';contexto='sessao-2';json={modo};}
   else if(url.pathname==='/api/coletas')json=[{id:'00000000-0000-0000-0000-000000000001',estado:arquivada?'arquivado':enviada?'recebido':'preparado',conteudoHash:'hash-teste',expiraEm:Date.now()+240000,documento:enviada?null:documento,titulo:documento.titulo,numero:documento.numero,recebidoEm:enviada?Date.now():null}];
   else if(url.pathname.endsWith('/assinar')){submissao=route.request().postDataJSON();enviada=true;}
   await route.fulfill({json});
@@ -34,11 +35,11 @@ async function largura(){for(const width of [320,820,1280]){await page.setViewpo
 // eventos reais da página, mantendo a verificação de sessão pelo contrato HTTP.
 async function alternar(){
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
-  assert.ok(await page.locator('body').evaluate(b=>b.classList.contains('privado')));
-  const antes=sessoes;
+  assert.equal(await page.locator('body').evaluate(b=>b.classList.contains('privado')),false);
+  const antes=sessoes;const resposta=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/sessao');
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
   await page.waitForFunction(()=>!document.body.classList.contains('privado'));
-  assert.ok(sessoes>antes,'Retorno verifica a sessão no servidor');
+  await resposta;assert.ok(sessoes>antes,'Retorno verifica a sessão no servidor');
 }
 try {
   await page.goto(`http://127.0.0.1:${server.address().port}`);await page.locator('#login').waitFor();await largura();
@@ -68,9 +69,11 @@ try {
   await page.locator('[name=confirmo]').check();assert.equal(await page.locator('#enviar').isDisabled(),false);
   const y=await page.evaluate(()=>scrollY);await alternar();
   assert.equal(await canvas.evaluate(c=>c.toDataURL()),imagem,'Troca de aba preserva rubrica');assert.equal(await page.locator('[name=confirmo]').isChecked(),true);assert.equal(await page.evaluate(()=>scrollY),y,'Preserva rolagem');
+  const consultasAtividade=sessoes;await page.evaluate(()=>{const canal=new BroadcastChannel('clinica-tablet-bloqueio');canal.postMessage({tipo:'atividade'});setTimeout(()=>canal.close(),0);});
+  await page.getByLabel('Não',{exact:true}).focus();assert.equal(await page.locator('#protecao').isVisible(),false);assert.equal(sessoes,consultasAtividade,'Atividade da equipe não bloqueia nem recarrega a coleta');
   semRede=true;
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
-  await page.getByRole('button',{name:'Tentar novamente'}).waitFor();semRede=false;await page.getByRole('button',{name:'Tentar novamente'}).click();await page.waitForFunction(()=>!document.body.classList.contains('privado'));
+  await page.getByText('Não foi possível atualizar a conexão. Seu preenchimento permanece nesta tela.',{exact:true}).waitFor();assert.equal(await page.locator('#protecao').isVisible(),false);semRede=false;await alternar();
   assert.equal(await canvas.evaluate(c=>c.toDataURL()),imagem,'Queda de conexão na volta preserva rubrica');
   await page.getByLabel('Sim',{exact:true}).check();assert.equal(await page.locator('#enviar').isDisabled(),true,'Mudar resposta apaga rubrica e aceite');
   await canvas.scrollIntoViewIfNeeded();const box2=await canvas.boundingBox();await page.mouse.move(box2.x+30,box2.y+30);await page.mouse.down();await page.mouse.move(box2.x+180,box2.y+80,{steps:15});await page.mouse.up();
@@ -78,10 +81,10 @@ try {
   assert.equal(await page.getByRole('heading',{name:'Assinado e arquivado',exact:true}).count(),0,'Recebimento não confirma arquivamento');
   arquivada=true;await alternar();await page.getByRole('heading',{name:'Assinado e arquivado',exact:true}).waitFor();await largura();
   assert.equal(submissao.respostas['1'],'Sim');assert.equal(submissao.confirmo,true);assert.ok(submissao.tracoPng.length>100);
-  await page.getByRole('button',{name:'Retornar à equipe'}).click();await page.locator('#login').waitFor();
+  await page.getByRole('button',{name:'Retornar à equipe'}).click();await page.locator('[data-paciente]').waitFor();assert.equal(await page.locator('#login').count(),0);assert.equal(entradas,1);
   paciente.termos=[{modeloId:1,nome:'TCLE',diario:false,estado:'arquivado',documentoId:1,assinadoEm:'2026-09-15T14:20:00',arquivado:true}];
   paciente.modelos[0].coberto=true;
-  await page.getByLabel('Usuário',{exact:true}).fill('demo');await page.getByLabel('Senha',{exact:true}).fill('ficticia');await page.getByRole('button',{name:'Entrar com segurança'}).click();
+  await alternar();await page.reload();
   await page.locator('.paciente .selo.sucesso').waitFor();await page.locator('[data-paciente]').click();await page.getByRole('heading',{name:'Termos assinados',exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'Abrir via assinada'}).count(),1);await largura();
   contexto='outra-sessao';modo='entrada';await alternar();await page.locator('#login').waitFor();assert.equal(await page.locator('[name=nascimento]').count(),0,'Troca de acesso remove a ficha anterior');

@@ -29,9 +29,11 @@ jobs:
       - run: node ferramentas/testar-portal-safeid-endereco.mjs
       - name: Validar sintaxe dos módulos ES do consultório
         run: for arquivo in portal/profissional/*.js; do node --input-type=module --check < "$arquivo" || exit 1; done
+      - run: node ferramentas/testar-execucao-direta.mjs
       - run: node ferramentas/testar-posto-clinico.mjs
       - run: node ferramentas/testar-modelos-formatados.mjs
       - run: node ferramentas/testar-treinamento.mjs
+      - run: python ferramentas/verificar-treinamento-desktop.py
       - run: python ferramentas/empacotar-portal.py
       - run: python ferramentas/verificar_pacote_portal.py
       - name: Registrar escopo verificado

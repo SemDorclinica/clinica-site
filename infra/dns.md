@@ -22,7 +22,7 @@ O site antigo permanece no ar enquanto o novo servidor é preparado e conferido.
   contratados; não copiar uma lista presumida ou proibir wildcard sem inventário.
 - SPF/DKIM/DMARC dependem do provedor de e-mail; não usar política de rejeição antes
   de validar todos os emissores legítimos. O e-mail confirmado usa outro domínio:
-  `contato@clinicasemdor.com.br`.
+  `contato@semdorclinica.com.br`.
 - HSTS começa com um dia; preload/includeSubDomains não são ativados nesta entrega.
 
 Após a mudança, testar resolução externa, HTTPS, redirecionamento sem loop, entrega

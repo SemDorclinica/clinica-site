@@ -50,7 +50,7 @@ Não prometemos posição, indexação ou rich results: são decisões do Google
    separado do CRM do diretor. Conferir a identificação com o certificado atual
    do estabelecimento na revisão de lançamento; não houve validação independente
    pelo cadastro público, cuja busca exigiu CAPTCHA.
-6. Conferir a entrega no e-mail `contato@clinicasemdor.com.br`: ele foi informado
+6. Conferir a entrega no e-mail `contato@semdorclinica.com.br`: ele foi informado
    pelo solicitante e tem domínio diferente do site. Não o “corrigir” por suposição.
 7. Conferir política revisada e infraestrutura realmente configurada. Não afirmar
    localização de todo tratamento apenas pela localização do banco principal.
