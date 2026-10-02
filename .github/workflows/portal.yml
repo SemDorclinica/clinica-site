@@ -35,6 +35,8 @@ jobs:
       - run: node ferramentas/testar-execucao-direta.mjs
       - run: node ferramentas/testar-posto-clinico.mjs
       - run: node ferramentas/testar-modelos-formatados.mjs
+      - run: node ferramentas/testar-grupos-infusao.mjs
+      - run: node ferramentas/testar-continuidade-sem-a1.mjs
       - run: node ferramentas/testar-treinamento.mjs
       - run: python ferramentas/verificar-treinamento-desktop.py
       - run: python ferramentas/empacotar-portal.py
