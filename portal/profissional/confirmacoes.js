@@ -7,8 +7,12 @@ export function estadoAssinaturas(p){
   const a=p.assinaturas||[],medica=a.find(a=>a.papel==='Prescritor'),enfermagem=a.find(a=>a.papel==='Executante');
   return {medica,enfermagem,dupla:!!(medica?.prescricaoArquivada&&enfermagem?.prescricaoArquivada),registro:!!enfermagem?.registroArquivado};
 }
-export function rotuloPrescricao(p){if(p.origemEnfermagem)return estadoAssinaturas(p).dupla?'Infusão com as duas assinaturas':'Registro da infusão em PDF';return estadoAssinaturas(p).dupla?'Prescrição com as duas assinaturas':'Prescrição em PDF';}
+export function rotuloPrescricao(p){if(p.modoSemAssinatura)return "Infusão em PDF · sem assinatura digital";if(p.origemEnfermagem)return estadoAssinaturas(p).dupla?'Infusão com as duas assinaturas':'Registro da infusão em PDF';return estadoAssinaturas(p).dupla?'Prescrição com as duas assinaturas':'Prescrição em PDF';}
 export function assinaturasInfusao(p,esc,dia,hora){
+  if(p.modoSemAssinatura){
+    const autor=(titulo,a)=>`<div><h3>${titulo}</h3><p>${esc(a?.nome||'Identificação disponível no PDF')}</p>${a?`<p>${esc(a.conselho||'Conselho não informado')}<br>CPF: ${esc(a.cpf||'Não informado')}</p>`:''}</div>`;
+    return `<section class="assinaturas" aria-label="Responsáveis pela infusão"><h2>Responsáveis pela infusão</h2><div class="assinaturas-par">${autor(p.origemEnfermagem&&!p.liberadaSemAssinaturaEm?'Médico informado · avaliação pendente':'Médico responsável',p.responsavelMedico)}${p.responsaveisEnfermagem?.length?p.responsaveisEnfermagem.map(a=>autor('Execução · enfermagem',a)).join(''):autor('Execução · enfermagem')}</div><p>Registro sem assinatura digital. A identificação dos responsáveis não substitui a assinatura.</p></section>`;
+  }
   const {medica,enfermagem,dupla,registro}=estadoAssinaturas(p);
   const cartao=(titulo,a)=>`<div><h3>${titulo}</h3><p>${a?`${esc(a.nomeAssinante)}${a.registroConselho?' · '+esc(a.registroConselho):''}`:'Assinatura ainda não registrada'}</p>${a?`<p>${dia(a.assinadoEm)} às ${hora(a.assinadoEm)}</p>`:''}</div>`;
   const arquivado=!!enfermagem?.prescricaoArquivada;

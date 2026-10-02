@@ -247,9 +247,9 @@ button.acesso-rapido-item:hover{border-color:#a8b9ea;background:#f7f9ff}
  body.portal-autenticado .topbar{width:224px;padding:24px 14px 16px;background:#fff;border-right:1px solid #e2e7f0;color:#34445f}
  body.portal-autenticado .topbar>a{justify-content:flex-start;margin:0 0 12px;padding:0 8px;background:transparent}
  body.portal-autenticado .topbar img{width:150px;height:48px}
- body.portal-autenticado .topbar .produto{padding:0 12px 20px;color:#6a7891;font-size:.6875rem;letter-spacing:.1em}
+ body.portal-autenticado .topbar .produto{padding:0 12px 20px;color:#596a83;font-size:.6875rem;letter-spacing:.1em}
  body.portal-autenticado .topbar nav{gap:22px;padding-top:20px;border-color:#e8ecf3}
- body.portal-autenticado .topbar .nav-grupo-titulo{color:#8a97aa}
+ body.portal-autenticado .topbar .nav-grupo-titulo{color:#596a83}
  body.portal-autenticado .topbar .nav-item{color:#4c5a70;border:0;border-radius:8px}
  body.portal-autenticado .topbar .nav-item:hover{background:#f5f7fc;color:#163ba0}
  body.portal-autenticado .topbar .nav-item[aria-current="page"],body.portal-autenticado .topbar .nav-item[aria-current="page"]:hover{background:#edf1ff;color:#123a9e;border:0}
