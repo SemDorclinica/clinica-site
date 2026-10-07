@@ -330,8 +330,6 @@ try{
   await page.getByRole('button',{name:/Marina Exemplo/}).click();
   await page.getByRole('heading',{name:paciente.nome}).waitFor();
   await capturarTela('termos-paciente');
-  await page.locator('#preparar input[name="nascimento"]').fill(paciente.dataNascimento);
-  await page.locator('#preparar input[name="identidade"]').fill('Documento fictício conferido');
   await page.locator('#preparar input[name="modelos"]').check();
   await page.locator('#entregar').click();
   await page.getByRole('heading',{name:'Termo de demonstração'}).waitFor();

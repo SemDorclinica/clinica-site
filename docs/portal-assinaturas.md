@@ -16,8 +16,10 @@ o paciente rubrica os termos preparados, sem criar conta ou senha própria.
    também exige o código de cadastro definido pelo administrador.
 2. A agenda e a busca mostram a situação de cada termo (pendente, recebido,
    assinado ou arquivado), considerando a validade diária do BSV. Seleciona o
-   paciente, confere a confirmação com data e acesso à via, nascimento e
-   documento presencialmente, escolhe os termos pendentes e entrega o tablet.
+   paciente, confere se a ficha corresponde ao atendimento, escolhe os termos
+   pendentes e entrega o tablet. Na evolução, utiliza o paciente da sessão.
+   Não é necessário solicitar ou redigitar CPF, documento ou data de nascimento
+   para preparar a coleta; a identificação visual usa os dados já cadastrados.
 3. O paciente lê o texto completo, responde todas as declarações, incluindo
    alergias, e faz uma rubrica própria para cada documento. Alterar respostas ou
    relato de alergias apaga a rubrica e exige nova confirmação.
@@ -48,7 +50,8 @@ python ferramentas/empacotar-portal.py
 ```
 
 - `testar-interface-portal.mjs`: contrato **simulado**, executável sozinho e no CI.
-  Cobre respostas obrigatórias, nova rubrica após edição, rotação, reentrada,
+  Cobre coleta direta e dentro da evolução sem redigitar dados cadastrais,
+  seleção obrigatória de termos, respostas obrigatórias, nova rubrica após edição, rotação, reentrada,
   texto escapado e fontes em 200% nas larguras 320, 820 e 1280.
 - `testar-portal.mjs`: exige **API de demonstração real** em banco novo. Confirma
   `demo=true` e endereço local antes de agir. Assina TCLE/BSV do paciente fictício 2,
