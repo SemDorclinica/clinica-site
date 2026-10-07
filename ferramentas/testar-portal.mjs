@@ -21,8 +21,9 @@ try {
   }
   await page.setViewportSize({width:820,height:1180});await entrar();
   await page.getByRole('button',{name:/Paciente fictício 2/}).click();
-  await page.locator('input[name=nascimento]').fill('1980-01-15');
-  await page.getByLabel('Documento conferido presencialmente').fill('Documento fictício conferido');
+  await page.locator('input[name=modelos]:not(:disabled)').first().waitFor();
+  assert.equal(await page.locator('#preparar input:not([name=modelos])').count(),0,'Coleta dispensa redigitar dados cadastrais');
+  await page.screenshot({path:'artifacts/portal/coleta-sem-cpf-nascimento.png'});
   for(const checkbox of await page.locator('input[name=modelos]:not(:disabled)').all())await checkbox.check();
   await page.getByRole('button',{name:'Entregar tablet ao paciente'}).click();
   await page.locator('#canvas').waitFor();
@@ -37,8 +38,9 @@ try {
       const isAllergy=(await f.locator('legend').innerText()).includes('Você tem alguma alergia conhecida?');
       if(!isAllergy)await f.getByLabel('Sim',{exact:true}).check();
     }
-    assert.equal(await page.locator('#canvas').getAttribute('aria-disabled'),'true','Alergia vazia bloqueia a rubrica');
     const allergy=page.locator('fieldset').filter({hasText:'Você tem alguma alergia conhecida?'});
+    if(n===0)assert.equal(await page.locator('#canvas').getAttribute('aria-disabled'),'true','Alergia vazia bloqueia a rubrica');
+    else assert.equal(await allergy.getByLabel('Não',{exact:true}).isChecked(),true,'Segundo termo reaproveita a resposta de alergia já informada');
     await allergy.getByLabel(n===0?'Não':'Sim',{exact:true}).check();
     if(n===1)await page.getByLabel('Quais alergias? (opcional)').fill('Alergia fictícia para teste');
     assert.equal(await page.locator('#canvas').getAttribute('aria-disabled'),'false');
@@ -58,7 +60,8 @@ try {
   }
   await page.getByRole('heading',{name:'Assinado e arquivado',exact:true}).waitFor({timeout:60000});
   await page.screenshot({path:'artifacts/portal/arquivado.png'});
-  await page.getByRole('button',{name:'Retornar à equipe'}).click();await entrar();
+  await page.getByRole('button',{name:'Retornar à equipe'}).click();
+  await page.getByRole('heading',{name:'Termos de hoje',exact:true}).waitFor();
   await page.getByRole('button',{name:/Paciente fictício 2/}).click();
   const links=page.getByRole('link',{name:'Abrir via assinada'});await links.first().waitFor();assert.equal(await links.count(),2);
   const hashes=[];
