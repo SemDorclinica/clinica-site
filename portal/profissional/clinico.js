@@ -1,3 +1,4 @@
+import {criarPlanejamentoEnfermagem} from './planejamento-enfermagem.js';
 import {criarContinuidade,botaoLiberacao,continuidadeAtiva} from './continuidade.js';
 import {criarA1} from './a1.js';
 import {criarProgressoInfusao,textoProgressoInfusao} from './progresso-infusao.js';
@@ -44,7 +45,7 @@ matchMedia('(max-width: 600px)').addEventListener('change',fecharMenuAreas);
 function limpar(){geracao++;progressoInfusao.limpar();clearTimeout(inatividade);inatividade=undefined;pingPendente=null;erroPing=null;ultimaTentativaPing=0;limparPdf();posto.limparContadores();clearTimeout(ocultarTimer);ocultarTimer=undefined;const mensagem=document.querySelector('#mensagem');mensagem.textContent='';mensagem.hidden=true;estado.registro=null;estado.rascunho=null;estado.ficha=null;estado.infusao=null;estado.alterado=false;envios.clear();if(dialog.open)dialog.close();dialog.replaceChildren();}
 function atualizarSelecaoNavegacao(){
   const pagina=estado.pagina;
-  const selecionado=({agenda:'meu-dia',atendimento:'meu-dia','sessoes-enfermagem':'nav-enfermagem',infusoes:'nav-infusoes',infusao:'nav-infusoes',pendencias:'nav-pendencias',documentos:'nav-documentos',pacientes:'nav-pacientes',ficha:'nav-pacientes',modelos:'nav-modelos'})[pagina];
+  const selecionado=({agenda:'meu-dia',atendimento:'meu-dia','planejamento-enfermagem':'nav-planejamento','sessoes-enfermagem':'nav-enfermagem',infusoes:'nav-infusoes',infusao:'nav-infusoes',pendencias:'nav-pendencias',documentos:'nav-documentos',pacientes:'nav-pacientes',ficha:'nav-pacientes',modelos:'nav-modelos'})[pagina];
   document.querySelectorAll('.topbar .nav-item').forEach(item=>{
     if(item.id===selecionado)item.setAttribute('aria-current','page');
     else item.removeAttribute('aria-current');
@@ -321,6 +322,9 @@ const posto=criarPosto({estado:()=>estado,api,esc,dia,hora,montar,executar,recib
 criarContinuidade({estado:()=>estado,api,recibo,esc,dialogo:abrirDialogo,executar,toast,recarregar:id=>posto.infusao(id)});
 const biblioteca=criarBibliotecaModelos({estado:()=>estado,api,esc,montar,executar,recibo,limparRecibo:chave=>envios.delete(chave),toast,sairDaTela,confirmar,vias});
 document.querySelector('#nav-pendencias').onclick=()=>sairDaTela(()=>posto.pendencias());
+const planejamento=criarPlanejamentoEnfermagem({estado:()=>estado,api,esc,dia,hora,montar,executar,recibo,toast,dialogo:abrirDialogo,nav:()=>posto.nav()});
+document.querySelector('#nav-planejamento').onclick=()=>sairDaTela(()=>planejamento.abrir());
+
 document.querySelector('#nav-enfermagem').onclick=()=>sairDaTela(()=>posto.sessoesEnfermagem());
 document.querySelector('#nav-pacientes').onclick=()=>sairDaTela(posto.buscarTela);
 document.querySelector('#nav-documentos').onclick=()=>sairDaTela(()=>posto.documentos());

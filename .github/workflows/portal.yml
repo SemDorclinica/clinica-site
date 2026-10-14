@@ -1,7 +1,7 @@
 name: Portal de assinaturas
 on:
   push:
-    paths: ['portal/**', 'ferramentas/*portal*', 'ferramentas/*clinico*', 'ferramentas/*materiais*', 'ferramentas/fixtures/**', 'ferramentas/baixar-fontes.py', 'estatico/fontes/**', 'estatico/img/logo.png', 'estatico/css/marca.css', '.github/workflows/portal.yml', 'package*.json']
+    paths: ['portal/**', 'ferramentas/*portal*', 'ferramentas/*clinico*', 'ferramentas/*materiais*', 'ferramentas/*planejamento*', 'ferramentas/fixtures/**', 'ferramentas/baixar-fontes.py', 'estatico/fontes/**', 'estatico/img/logo.png', 'estatico/css/marca.css', '.github/workflows/portal.yml', 'package*.json']
   workflow_dispatch:
 permissions: {contents: read}
 concurrency:
@@ -34,6 +34,7 @@ jobs:
         run: for arquivo in portal/profissional/*.js; do node --input-type=module --check < "$arquivo" || exit 1; done
       - run: node ferramentas/testar-execucao-direta.mjs
       - run: node ferramentas/testar-posto-clinico.mjs
+      - run: node ferramentas/testar-planejamento-enfermagem.mjs
       - run: node ferramentas/testar-modelos-formatados.mjs
       - run: node ferramentas/testar-grupos-infusao.mjs
       - run: node ferramentas/testar-continuidade-sem-a1.mjs
