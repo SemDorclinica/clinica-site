@@ -319,7 +319,7 @@ try{
   assert.equal(await page.locator('#en-fase-chegada').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#en-temperatura').count(),0);assert.equal(await page.locator('#en-dor').count(),0);
   assert.equal(await page.getByRole('tab',{name:'Modelos de enfermagem'}).count(),0);
-  assert.deepEqual(await page.locator('#nav-areas .nav-item:visible').evaluateAll(es=>es.map(e=>e.id)),['nav-enfermagem','nav-infusoes']);
+  assert.deepEqual(await page.locator('#nav-areas .nav-item:visible').evaluateAll(es=>es.map(e=>e.id)),['nav-enfermagem','nav-planejamento','nav-infusoes']);
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');await page.waitForFunction(()=>!document.querySelector('#en-texto').readOnly);
   await page.locator('#en-texto').fill('Observação preservada durante a coleta');
   await page.locator('#en-colher-termos').click();
@@ -482,7 +482,7 @@ try{
   await validar();
   await page.locator('#sair').click();permissoesAdicionais=true;await entrar();
   await page.getByRole('heading',{name:/^Sessões (de hoje|anteriores)$/}).waitFor();
-  assert.deepEqual(await page.locator('.nav-item:visible').evaluateAll(els=>els.map(el=>el.id)),['nav-enfermagem','nav-infusoes'],'perfil de enfermagem mantém duas áreas mesmo com permissões adicionais');
+  assert.deepEqual(await page.locator('.nav-item:visible').evaluateAll(els=>els.map(el=>el.id)),['nav-enfermagem','nav-planejamento','nav-infusoes'],'perfil de enfermagem mantém somente as áreas autorizadas, inclusive planejamento de leitura');
   assert.equal(await page.locator('#nav-enfermagem').innerText(),'Agenda');
   assert.match(await page.locator('#nav-infusoes .nav-rotulo').innerText(),/^Execução de enfermagem(?: · [0-9]+)?$/);
   await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/menu-enfermagem-corrigido.png',fullPage:true});
