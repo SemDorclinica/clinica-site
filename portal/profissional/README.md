@@ -119,3 +119,13 @@ antigo e novo antes do empacotamento.
 Para usar a demonstração real, executar `tools/iniciar-demo-tablet.ps1 -Site ...`
 no Clinica e entrar em `/profissional/` com `medica.demo` / `TabletDemo#2026`.
 Essas credenciais só são criadas no modo Development com banco fictício isolado.
+
+## Documento pelo WhatsApp (@SemDor, out/2026)
+
+`assinar.html` é a página do link de uso único que a ponte manda ao médico quando ele escreve
+"atestado Maria Silva 2 dias" ao número da clínica. Requer a API com
+`Portal:LinkWhatsApp:Habilitado=true` (rotas `/api/link/*`, cookie próprio, 15 minutos) e a migration
+`20261022192147_DocumentoPeloWhatsApp`. O token vem depois do `#` e sai da barra de endereço; a
+página revisa o texto, emite, assina com o A1 já cadastrado em **Meu certificado** (ou conclui sem
+assinatura digital) e põe o PDF na fila do WhatsApp da clínica. A senha do A1 só é digitada aqui.
+Verificar com `node ferramentas/testar-portal-link-whatsapp.mjs` (contrato simulado).
