@@ -1,0 +1,11 @@
+/* O documento pedido pelo WhatsApp (@SemDor fase 4): uma coluna, pensada para o celular. */
+.link-documento{max-width:640px;margin:0 auto}
+.link-documento .cabeca{margin-bottom:1rem}
+.link-documento .cabeca h1{margin-bottom:.3rem}
+.link-documento .paciente-link{font-weight:600}
+.link-documento .dias{max-width:9rem}
+.link-documento .passo{border-top:1px solid var(--line);padding-top:1.2rem;margin-top:1.2rem}
+.link-documento .passo h2{font-size:1.1rem;margin-bottom:.6rem}
+.link-documento .acoes button{flex:1 1 14rem}
+.link-documento .feito{border-left:4px solid var(--accent);padding-left:.9rem}
+.logo-clinica{height:auto;max-width:44vw}
