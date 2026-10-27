@@ -26,6 +26,11 @@ jobs:
         with: {python-version: '3.12'}
       - uses: actions/setup-node@v4
         with: {node-version: '24', cache: npm}
+      - name: Baixar a imagem do Playwright em segundo plano
+        # Navegadores e bibliotecas de sistema prontos na imagem oficial da MESMA versão do
+        # package.json: sem o `apt` do `--with-deps`, que levava de 6 a 35 minutos.
+        run: nohup docker pull -q "$PW_IMAGE" > /tmp/pw-pull.log 2>&1 &
+        env: {PW_IMAGE: 'mcr.microsoft.com/playwright:v1.63.0-noble'}
       - name: Fontes com integridade verificada
         run: python ferramentas/baixar-fontes.py
       - name: Build, regressões e SEO
@@ -87,17 +92,14 @@ jobs:
           if docker exec clinica-site nc -z -w 3 "$gateway" 45432; then echo 'ERRO: site alcançou o host'; exit 1; fi
           if docker exec clinica-site nc -z -w 3 1.1.1.1 443; then echo 'ERRO: site tem saída'; exit 1; fi
           docker exec clinica-site sh -c 'test ! -e /srv/site/.git && test ! -e /var/backups/clinica'
-      - name: Navegador desktop e celular sobre Nginx
-        env: {BASE: 'http://127.0.0.1:8080'}
+      - name: Navegador desktop e celular, responsividade em três motores, texto ampliado e toque
+        # Os três roteiros correm JUNTOS, cada um num contêiner da imagem do Playwright com a rede
+        # do runner (alcança o Nginx em 8080 e o proxy TLS em 8443). A responsividade divide os
+        # tamanhos entre abas e roda os três motores ao mesmo tempo (ABAS_POR_MOTOR).
+        timeout-minutes: 10
+        env: {PW_IMAGE: 'mcr.microsoft.com/playwright:v1.63.0-noble', ABAS_POR_MOTOR: '3'}
         run: |
           npm ci
-          npx playwright install --with-deps chromium firefox webkit
-          node ferramentas/acessibilidade.mjs
-          node ferramentas/movimento-seguranca.mjs
-      - name: Responsividade em três motores, texto ampliado e toque
-        timeout-minutes: 15
-        env: {BASE: 'https://127.0.0.1:8443', TEST_TLS: '1'}
-        run: |
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' -keyout "$RUNNER_TEMP/site-test.key" -out "$RUNNER_TEMP/site-test.crt" 2>/dev/null
           python ferramentas/proxy-https-teste.py --socket "$SITE_SOCKET_DIR/nginx.sock" --certificate "$RUNNER_TEMP/site-test.crt" --key "$RUNNER_TEMP/site-test.key" > /tmp/site-test-tls.log 2>&1 &
           for i in $(seq 10); do curl --cacert "$RUNNER_TEMP/site-test.crt" -fsS https://127.0.0.1:8443/robots.txt && break; sleep 1; done
@@ -114,7 +116,25 @@ jobs:
                       assert secured.headers['Content-Security-Policy'] == origin.headers['Content-Security-Policy']
           print('TLS: preconexão ociosa não bloqueia; certificado, corpo e CSP conferidos')
           PY
-          node ferramentas/responsividade.mjs
+          docker pull -q "$PW_IMAGE"
+          pw() {
+            docker run --rm --init --network host --ipc host -u "$(id -u):$(id -g)" -e HOME=/tmp \
+              -e BASE -e TEST_TLS -e ABAS_POR_MOTOR \
+              -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" "$PW_IMAGE" node "$@"
+          }
+          mkdir -p artifacts
+          BASE=http://127.0.0.1:8080 pw ferramentas/acessibilidade.mjs > artifacts/log-acessibilidade.txt 2>&1 & a=$!
+          BASE=http://127.0.0.1:8080 pw ferramentas/movimento-seguranca.mjs > artifacts/log-movimento.txt 2>&1 & m=$!
+          BASE=https://127.0.0.1:8443 TEST_TLS=1 pw ferramentas/responsividade.mjs > artifacts/log-responsividade.txt 2>&1 & r=$!
+          falhou=0
+          for par in "acessibilidade:$a" "movimento:$m" "responsividade:$r"; do
+            nome=${par%%:*}; pid=${par##*:}
+            if wait "$pid"; then echo "OK  $nome"; else echo "FALHOU $nome"; falhou=1; fi
+          done
+          for f in artifacts/log-acessibilidade.txt artifacts/log-movimento.txt; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+          # O resumo da responsividade (o JSON final) fica visível mesmo com a cota de artefatos cheia.
+          echo "::group::artifacts/log-responsividade.txt"; tail -n 200 artifacts/log-responsividade.txt; echo "::endgroup::"
+          exit $falhou
       - name: Evidências
         if: always()
         continue-on-error: true

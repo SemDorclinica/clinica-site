@@ -92,26 +92,30 @@ async function inspect(page) {
   });
 }
 
+let screenshotSeq = 0;
 async function audit(page, engine, mode, width, height, route) {
-  const before = failures.length;
+  // Falhas LOCAIS: as auditorias correm em várias abas ao mesmo tempo, e contar pela lista global
+  // atribuiria a falha de uma aba à outra.
+  const minhas = [];
   const key = `${engine}/${mode}/${width}x${height}${route}`;
   if (mode !== 'normal') console.log(JSON.stringify({ checking: key }));
   try {
     await prepare(page, route, mode);
     const issues = await inspect(page);
     if (mode !== 'normal') console.log(JSON.stringify({ inspected: key, issues: issues.length }));
-    failures.push(...issues.map(issue => ({ key, issue })));
+    minhas.push(...issues.map(issue => ({ key, issue })));
     // Opening every answer must also preserve layout and content.
     if (await page.locator('details').count()) {
       await page.locator('details').evaluateAll(els => els.forEach(el => el.open = true));
-      failures.push(...(await inspect(page)).map(issue => ({ key, issue: `FAQ aberta: ${issue}` })));
+      minhas.push(...(await inspect(page)).map(issue => ({ key, issue: `FAQ aberta: ${issue}` })));
     }
-    if (failures.length > before) await page.screenshot({ path: `artifacts/responsividade/falha-${results.length}.png`, fullPage: true });
+    if (minhas.length) await page.screenshot({ path: `artifacts/responsividade/falha-${++screenshotSeq}.png`, fullPage: true });
     else if (mode === 'normal' && [320,768,1366].includes(width) && ['/','/a-clinica/','/atendimento/'].includes(route)) {
       await page.screenshot({ path: `artifacts/responsividade/${engine}-${width}-${route.replaceAll('/','') || 'inicio'}.png`, fullPage: true });
     }
-  } catch (error) { failures.push({ key, issue: error.message }); }
-  results.push({ engine, mode, width, height, route, passed: failures.length === before });
+  } catch (error) { minhas.push({ key, issue: error.message }); }
+  failures.push(...minhas);
+  results.push({ engine, mode, width, height, route, passed: minhas.length === 0 });
 }
 
 async function reachable(link) {
@@ -183,50 +187,72 @@ async function interactions(browser, engine, options, name, mode = 'normal') {
   await context.close();
 }
 
-for (const [engine, launcher] of Object.entries(engines)) {
-  if (process.env.ENGINE && process.env.ENGINE !== engine) continue;
+// Abas por motor: os tamanhos são independentes, e em fila os três motores levavam ~8 min no CI.
+const ABAS = Number(process.env.ABAS_POR_MOTOR ?? 3);
+
+/** Distribui as tarefas entre `n` trabalhadores; cada um pega a próxima da fila. */
+async function emParalelo(tarefas, n, trabalhar) {
+  let proxima = 0;
+  await Promise.all(Array.from({ length: Math.min(n, tarefas.length) }, async (_, i) => {
+    const estado = await trabalhar.abrir(i);
+    try { while (proxima < tarefas.length) await trabalhar.fazer(estado, tarefas[proxima++]); }
+    finally { await trabalhar.fechar(estado); }
+  }));
+}
+
+async function motor(engine, launcher) {
   const browser = await launcher.launch();
   versions[engine] = browser.version();
   const context = await browser.newContext({ reducedMotion: 'reduce', ignoreHTTPSErrors: localTestTLS });
   await isolarAnalytics(context);
-  const page = await context.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(20000);
-  page.on('pageerror', error => failures.push({ key: `${engine}:${page.url()}`, issue: error.message }));
-  for (const [width, height] of sizes) {
-    await page.setViewportSize({ width, height });
-    for (const route of routes) await audit(page, engine, 'normal', width, height, route);
-    console.log(JSON.stringify({ engine, viewport: `${width}x${height}`, completed: results.length, failures: failures.length }));
-  }
-  for (const mode of ['texto-200','raiz-200','espacamento']) {
-    for (const [width, height] of stressSizes) {
+  const tarefas = [
+    ...sizes.map(([width, height]) => ({ mode: 'normal', width, height })),
+    ...['texto-200','raiz-200','espacamento'].flatMap(mode => stressSizes.map(([width, height]) => ({ mode, width, height }))),
+  ];
+  await emParalelo(tarefas, ABAS, {
+    abrir: async () => {
+      const page = await context.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(20000);
+      page.on('pageerror', error => failures.push({ key: `${engine}:${page.url()}`, issue: error.message }));
+      return page;
+    },
+    fazer: async (page, { mode, width, height }) => {
       await page.setViewportSize({ width, height });
       for (const route of routes) await audit(page, engine, mode, width, height, route);
-    }
-  }
+      if (mode === 'normal') console.log(JSON.stringify({ engine, viewport: `${width}x${height}`, completed: results.length, failures: failures.length }));
+    },
+    fechar: async page => page.close(),
+  });
   await context.close();
-  for (const [width, height] of [[320,568],[768,1024],[1024,600],[1366,768],[844,390]]) {
-    await interactions(browser, engine, { viewport: { width, height } }, `${width}x${height}`);
-  }
-  await interactions(browser, engine, { viewport: { width: 390, height: 844 }, javaScriptEnabled: false }, 'sem-javascript');
-  for (const mode of ['texto-200','raiz-200','espacamento']) {
-    for (const [width,height] of stressSizes) {
-      await interactions(browser, engine, { viewport: { width,height } }, `${mode}-${width}x${height}`, mode);
-    }
-  }
+  // Cada interação e cada dispositivo abre o PRÓPRIO contexto: correm em paralelo, como as abas acima.
+  const fluxos = [
+    ...[[320,568],[768,1024],[1024,600],[1366,768],[844,390]].map(([width, height]) =>
+      () => interactions(browser, engine, { viewport: { width, height } }, `${width}x${height}`)),
+    () => interactions(browser, engine, { viewport: { width: 390, height: 844 }, javaScriptEnabled: false }, 'sem-javascript'),
+    ...['texto-200','raiz-200','espacamento'].flatMap(mode => stressSizes.map(([width, height]) =>
+      () => interactions(browser, engine, { viewport: { width, height } }, `${mode}-${width}x${height}`, mode))),
+  ];
   if (engine !== 'firefox') {
     for (const device of ['iPhone 13','iPhone 13 landscape','Pixel 7','iPad (gen 7)','iPad (gen 7) landscape']) {
       const config = devices[device];
       if (!config) throw Error(`Dispositivo desconhecido: ${device}`);
-      const mobileContext = await browser.newContext({ ...config, reducedMotion: 'reduce', ignoreHTTPSErrors: localTestTLS });
-      await isolarAnalytics(mobileContext);
-      const mobilePage = await mobileContext.newPage();
-      for (const route of routes) await audit(mobilePage, engine, device, config.viewport.width, config.viewport.height, route);
-      await mobileContext.close();
-      await interactions(browser, engine, config, device);
+      fluxos.push(async () => {
+        const mobileContext = await browser.newContext({ ...config, reducedMotion: 'reduce', ignoreHTTPSErrors: localTestTLS });
+        await isolarAnalytics(mobileContext);
+        const mobilePage = await mobileContext.newPage();
+        for (const route of routes) await audit(mobilePage, engine, device, config.viewport.width, config.viewport.height, route);
+        await mobileContext.close();
+        await interactions(browser, engine, config, device);
+      });
     }
   }
+  await emParalelo(fluxos, ABAS, { abrir: async () => null, fazer: async (_, fluxo) => fluxo(), fechar: async () => {} });
   await browser.close();
   console.log(JSON.stringify({ engine, checks: results.filter(r => r.engine === engine).length, failures: failures.length }));
 }
+
+await Promise.all(Object.entries(engines)
+  .filter(([engine]) => !process.env.ENGINE || process.env.ENGINE === engine)
+  .map(([engine, launcher]) => motor(engine, launcher)));
 const report = { base: BASE, localTestTLS, pages: routes.length, versions, sizes, stressSizes, checks: results.length, flowChecks: flows.length, failures, results, flows };
 await writeFile('artifacts/auditoria-responsividade.json', JSON.stringify(report, null, 2));
 // Logs survive even when GitHub's optional artifact quota is full.
