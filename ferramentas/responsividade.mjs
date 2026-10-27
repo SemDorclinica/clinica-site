@@ -189,6 +189,10 @@ async function interactions(browser, engine, options, name, mode = 'normal') {
 
 // Abas por motor: os tamanhos são independentes, e em fila os três motores levavam ~8 min no CI.
 const ABAS = Number(process.env.ABAS_POR_MOTOR ?? 3);
+// PARTE=k/n: esta execução faz só a k-ésima de n fatias (o CI roda as fatias em máquinas separadas).
+const [PARTE, PARTES] = (process.env.PARTE ?? '1/1').split('/').map(Number);
+if (!(PARTES >= 1 && PARTE >= 1 && PARTE <= PARTES)) throw Error(`PARTE inválida: ${process.env.PARTE}`);
+const daParte = (_, i) => i % PARTES === PARTE - 1;
 
 /** Distribui as tarefas entre `n` trabalhadores; cada um pega a próxima da fila. */
 async function emParalelo(tarefas, n, trabalhar) {
@@ -208,7 +212,7 @@ async function motor(engine, launcher) {
   const tarefas = [
     ...sizes.map(([width, height]) => ({ mode: 'normal', width, height })),
     ...['texto-200','raiz-200','espacamento'].flatMap(mode => stressSizes.map(([width, height]) => ({ mode, width, height }))),
-  ];
+  ].filter(daParte);
   await emParalelo(tarefas, ABAS, {
     abrir: async () => {
       const page = await context.newPage(); page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(20000);
@@ -245,7 +249,7 @@ async function motor(engine, launcher) {
       });
     }
   }
-  await emParalelo(fluxos, ABAS, { abrir: async () => null, fazer: async (_, fluxo) => fluxo(), fechar: async () => {} });
+  await emParalelo(fluxos.filter(daParte), ABAS, { abrir: async () => null, fazer: async (_, fluxo) => fluxo(), fechar: async () => {} });
   await browser.close();
   console.log(JSON.stringify({ engine, checks: results.filter(r => r.engine === engine).length, failures: failures.length }));
 }
@@ -253,7 +257,7 @@ async function motor(engine, launcher) {
 await Promise.all(Object.entries(engines)
   .filter(([engine]) => !process.env.ENGINE || process.env.ENGINE === engine)
   .map(([engine, launcher]) => motor(engine, launcher)));
-const report = { base: BASE, localTestTLS, pages: routes.length, versions, sizes, stressSizes, checks: results.length, flowChecks: flows.length, failures, results, flows };
+const report = { base: BASE, localTestTLS, parte: `${PARTE}/${PARTES}`, motor: process.env.ENGINE ?? 'todos', pages: routes.length, versions, sizes, stressSizes, checks: results.length, flowChecks: flows.length, failures, results, flows };
 await writeFile('artifacts/auditoria-responsividade.json', JSON.stringify(report, null, 2));
 // Logs survive even when GitHub's optional artifact quota is full.
 console.log(JSON.stringify({ pages: routes.length, versions, checks: results.length, flowChecks: flows.length, failures }, null, 2));

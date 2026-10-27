@@ -12,25 +12,23 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+env:
+  # Navegadores e bibliotecas de sistema prontos na imagem oficial da MESMA versão do
+  # package.json: sem o `apt` do `--with-deps`, que levava de 6 a 35 minutos.
+  PW_IMAGE: mcr.microsoft.com/playwright:v1.63.0-noble
 jobs:
   verificar:
     name: Qualidade técnica
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       portao: ${{ steps.portao.outcome }}
-    permissions: {contents: write}
+      manifesto: ${{ steps.manifesto.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - uses: actions/setup-node@v4
-        with: {node-version: '24', cache: npm}
-      - name: Baixar a imagem do Playwright em segundo plano
-        # Navegadores e bibliotecas de sistema prontos na imagem oficial da MESMA versão do
-        # package.json: sem o `apt` do `--with-deps`, que levava de 6 a 35 minutos.
-        run: nohup docker pull -q "$PW_IMAGE" > /tmp/pw-pull.log 2>&1 &
-        env: {PW_IMAGE: 'mcr.microsoft.com/playwright:v1.63.0-noble'}
       - name: Fontes com integridade verificada
         run: python ferramentas/baixar-fontes.py
       - name: Build, regressões e SEO
@@ -40,6 +38,9 @@ jobs:
           python verificar.py
           python seo.py
           python -m unittest discover -s tests -v
+      - name: Identidade do pacote testado
+        id: manifesto
+        run: echo "sha256=$(sha256sum manifesto-site.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Pendências de publicação
         id: portao
         continue-on-error: true
@@ -52,32 +53,7 @@ jobs:
             echo 'Consultar saída do portão. Testes aprovados não significam site publicado.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Preparar Nginx sem rede e socket Unix
-        run: |
-          mkdir -p "$RUNNER_TEMP/site-www/releases/seed"
-          cp -r publico/. "$RUNNER_TEMP/site-www/releases/seed/"
-          # Arquivos sentinela só no ambiente descartável, fora de publico/.
-          # Os testes precisam provar 404 mesmo quando o arquivo existe.
-          for interno in .env .git/config dados/clinica.py docs/interno.html interno.js site.css.map manifesto-site.json arquivo.zip; do
-            mkdir -p "$(dirname "$RUNNER_TEMP/site-www/releases/seed/$interno")"
-            printf 'ARQUIVO-INTERNO-DE-TESTE' > "$RUNNER_TEMP/site-www/releases/seed/$interno"
-          done
-          ln -s releases/seed "$RUNNER_TEMP/site-www/current"
-          chmod -R a+rX "$RUNNER_TEMP/site-www"
-          echo "SITE_WWW=$RUNNER_TEMP/site-www" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/site-socket"
-          sudo chown 101:101 "$RUNNER_TEMP/site-socket"
-          sudo chmod 755 "$RUNNER_TEMP/site-socket"
-          echo "SITE_SOCKET_DIR=$RUNNER_TEMP/site-socket" >> "$GITHUB_ENV"
-          SITE_WWW="$RUNNER_TEMP/site-www" SITE_SOCKET_DIR="$RUNNER_TEMP/site-socket" docker compose -f infra/compose.yml up -d
-          sudo apt-get update -qq
-          sudo apt-get install -y socat
-          socat TCP-LISTEN:8080,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:"$RUNNER_TEMP/site-socket/nginx.sock" > /tmp/site-socat.log 2>&1 &
-          for i in $(seq 30); do
-            curl -fsS http://127.0.0.1:8080/robots.txt && break
-            sleep 1
-          done
-          docker exec clinica-site nginx -t
-          curl -fsS http://127.0.0.1:8080/robots.txt
+        run: bash ferramentas/ci-preparar-nginx.sh
       - name: HTTP, atualização e reversão
         run: |
           python ferramentas/testar-http.py
@@ -92,57 +68,8 @@ jobs:
           if docker exec clinica-site nc -z -w 3 "$gateway" 45432; then echo 'ERRO: site alcançou o host'; exit 1; fi
           if docker exec clinica-site nc -z -w 3 1.1.1.1 443; then echo 'ERRO: site tem saída'; exit 1; fi
           docker exec clinica-site sh -c 'test ! -e /srv/site/.git && test ! -e /var/backups/clinica'
-      - name: Navegador desktop e celular, responsividade em três motores, texto ampliado e toque
-        # Os três roteiros correm JUNTOS, cada um num contêiner da imagem do Playwright com a rede
-        # do runner (alcança o Nginx em 8080 e o proxy TLS em 8443). A responsividade divide os
-        # tamanhos entre abas e roda os três motores ao mesmo tempo (ABAS_POR_MOTOR).
-        timeout-minutes: 10
-        env: {PW_IMAGE: 'mcr.microsoft.com/playwright:v1.63.0-noble', ABAS_POR_MOTOR: '3'}
-        run: |
-          npm ci
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' -keyout "$RUNNER_TEMP/site-test.key" -out "$RUNNER_TEMP/site-test.crt" 2>/dev/null
-          python ferramentas/proxy-https-teste.py --socket "$SITE_SOCKET_DIR/nginx.sock" --certificate "$RUNNER_TEMP/site-test.crt" --key "$RUNNER_TEMP/site-test.key" > /tmp/site-test-tls.log 2>&1 &
-          for i in $(seq 10); do curl --cacert "$RUNNER_TEMP/site-test.crt" -fsS https://127.0.0.1:8443/robots.txt && break; sleep 1; done
-          curl --cacert "$RUNNER_TEMP/site-test.crt" -fsS https://127.0.0.1:8443/robots.txt
-          TEST_CERT="$RUNNER_TEMP/site-test.crt" python - <<'PY'
-          import os, socket, ssl
-          from urllib.request import urlopen
-          # An idle preconnection must not block another browser request.
-          with socket.create_connection(('127.0.0.1', 8443), timeout=3) as idle:
-              context = ssl.create_default_context(cafile=os.environ['TEST_CERT'])
-              with urlopen('https://127.0.0.1:8443/robots.txt', context=context, timeout=3) as secured:
-                  with urlopen('http://127.0.0.1:8080/robots.txt', timeout=3) as origin:
-                      assert secured.read() == origin.read()
-                      assert secured.headers['Content-Security-Policy'] == origin.headers['Content-Security-Policy']
-          print('TLS: preconexão ociosa não bloqueia; certificado, corpo e CSP conferidos')
-          PY
-          docker pull -q "$PW_IMAGE"
-          pw() {
-            docker run --rm --init --network host --ipc host -u "$(id -u):$(id -g)" -e HOME=/tmp \
-              -e BASE -e TEST_TLS -e ABAS_POR_MOTOR \
-              -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" "$PW_IMAGE" node "$@"
-          }
-          mkdir -p artifacts
-          BASE=http://127.0.0.1:8080 pw ferramentas/acessibilidade.mjs > artifacts/log-acessibilidade.txt 2>&1 & a=$!
-          BASE=http://127.0.0.1:8080 pw ferramentas/movimento-seguranca.mjs > artifacts/log-movimento.txt 2>&1 & m=$!
-          BASE=https://127.0.0.1:8443 TEST_TLS=1 pw ferramentas/responsividade.mjs > artifacts/log-responsividade.txt 2>&1 & r=$!
-          falhou=0
-          for par in "acessibilidade:$a" "movimento:$m" "responsividade:$r"; do
-            nome=${par%%:*}; pid=${par##*:}
-            if wait "$pid"; then echo "OK  $nome"; else echo "FALHOU $nome"; falhou=1; fi
-          done
-          for f in artifacts/log-acessibilidade.txt artifacts/log-movimento.txt; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
-          # O resumo da responsividade (o JSON final) fica visível mesmo com a cota de artefatos cheia.
-          echo "::group::artifacts/log-responsividade.txt"; tail -n 200 artifacts/log-responsividade.txt; echo "::endgroup::"
-          exit $falhou
-      - name: Evidências
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: evidencias
-          path: artifacts/
-          retention-days: 14
+      - name: Proxy TLS do teste não bloqueia e preserva corpo e CSP
+        run: CONFERIR=1 bash ferramentas/ci-proxy-tls.sh
       - name: Pacote exato testado
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -156,31 +83,137 @@ jobs:
       - name: Resumo verificável
         if: always()
         run: |
-          if [ -f artifacts/auditoria-responsividade.json ]; then
-            echo '### Responsividade' >> "$GITHUB_STEP_SUMMARY"
-            node -e 'const r=require("./artifacts/auditoria-responsividade.json"); console.log(JSON.stringify({pages:r.pages,checks:r.checks,flowChecks:r.flowChecks,failures:r.failures},null,2))' >> "$GITHUB_STEP_SUMMARY"
-          fi
           if [ -f artifacts/auditoria-seo.json ]; then
             echo '### Auditoria de SEO' >> "$GITHUB_STEP_SUMMARY"
             echo '```json' >> "$GITHUB_STEP_SUMMARY"
             cat artifacts/auditoria-seo.json >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ -f artifacts/auditoria-browser.json ]; then
-            echo '### Auditoria de navegador' >> "$GITHUB_STEP_SUMMARY"
-            echo '```json' >> "$GITHUB_STEP_SUMMARY"
-            cat artifacts/auditoria-browser.json >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Logs e encerramento
+        if: always()
+        run: |
+          docker compose -f infra/compose.yml logs --tail 50
+          docker compose -f infra/compose.yml down
+
+  navegador:
+    # Cada fatia numa máquina própria: em uma só, os três motores disputavam 4 núcleos e a etapa
+    # levava de 8 a 55 minutos. Mesmo Nginx e mesmo pacote (o manifesto é conferido no publicar).
+    name: Navegador (${{ matrix.nome }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {nome: 'acessibilidade e movimento', roteiro: acessibilidade}
+          - {nome: 'webkit 1/2', roteiro: responsividade, motor: webkit, parte: '1/2'}
+          - {nome: 'webkit 2/2', roteiro: responsividade, motor: webkit, parte: '2/2'}
+          - {nome: 'chromium 1/2', roteiro: responsividade, motor: chromium, parte: '1/2'}
+          - {nome: 'chromium 2/2', roteiro: responsividade, motor: chromium, parte: '2/2'}
+          - {nome: 'firefox 1/2', roteiro: responsividade, motor: firefox, parte: '1/2'}
+          - {nome: 'firefox 2/2', roteiro: responsividade, motor: firefox, parte: '2/2'}
+    outputs:
+      manifesto: ${{ steps.manifesto.outputs.sha256 }}
+    steps:
+      - name: Baixar a imagem do Playwright em segundo plano
+        run: nohup docker pull -q "$PW_IMAGE" > /tmp/pw-pull.log 2>&1 &
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm}
+      - name: Fontes e build
+        run: |
+          python ferramentas/baixar-fontes.py
+          python construir.py --limpar
+      - name: Identidade do pacote testado
+        id: manifesto
+        run: echo "sha256=$(sha256sum manifesto-site.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Preparar Nginx sem rede e socket Unix
+        run: bash ferramentas/ci-preparar-nginx.sh
+      - name: Proxy TLS do teste
+        if: matrix.roteiro == 'responsividade'
+        run: bash ferramentas/ci-proxy-tls.sh
+      - name: Testes no navegador
+        env:
+          MOTOR: ${{ matrix.motor }}
+          PARTE: ${{ matrix.parte }}
+          ROTEIRO: ${{ matrix.roteiro }}
+        run: |
+          npm ci
+          docker pull -q "$PW_IMAGE"
+          pw() {
+            docker run --rm --init --network host --ipc host -u "$(id -u):$(id -g)" -e HOME=/tmp \
+              -e BASE -e TEST_TLS -e ENGINE -e PARTE -e ABAS_POR_MOTOR \
+              -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" "$PW_IMAGE" node "$@"
+          }
+          mkdir -p artifacts
+          if [ "$ROTEIRO" = acessibilidade ]; then
+            BASE=http://127.0.0.1:8080 pw ferramentas/acessibilidade.mjs > artifacts/log-acessibilidade.txt 2>&1 & a=$!
+            BASE=http://127.0.0.1:8080 pw ferramentas/movimento-seguranca.mjs > artifacts/log-movimento.txt 2>&1 & m=$!
+            falhou=0
+            wait $a || { echo 'FALHOU acessibilidade'; falhou=1; }
+            wait $m || { echo 'FALHOU movimento'; falhou=1; }
+            cat artifacts/log-acessibilidade.txt artifacts/log-movimento.txt
+            exit $falhou
           fi
-          if [ -f artifacts/auditoria-movimento-seguranca.json ]; then
-            echo '### Movimento e segurança' >> "$GITHUB_STEP_SUMMARY"
-            echo '```json' >> "$GITHUB_STEP_SUMMARY"
-            cat artifacts/auditoria-movimento-seguranca.json >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          BASE=https://127.0.0.1:8443 TEST_TLS=1 ENGINE="$MOTOR" ABAS_POR_MOTOR=3 pw ferramentas/responsividade.mjs
+      - name: Evidências
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-${{ strategy.job-index }}
+          path: artifacts/
+          retention-days: 14
+      - name: Resumo verificável
+        if: always()
+        run: |
+          if [ -f artifacts/auditoria-responsividade.json ]; then
+            echo '### Responsividade (${{ matrix.nome }})' >> "$GITHUB_STEP_SUMMARY"
+            node -e 'const r=require("./artifacts/auditoria-responsividade.json"); console.log(JSON.stringify({parte:r.parte,motor:r.motor,pages:r.pages,checks:r.checks,flowChecks:r.flowChecks,failures:r.failures},null,2))' >> "$GITHUB_STEP_SUMMARY"
           fi
-          echo 'Uploads de evidências são opcionais. A cota de artefatos não controla a publicação do pacote testado neste mesmo job.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Publicar o conteúdo testado, sem reconstruir
-        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.portao.outcome == 'success'
+          for f in auditoria-browser auditoria-movimento-seguranca; do
+            if [ -f "artifacts/$f.json" ]; then
+              echo "### $f" >> "$GITHUB_STEP_SUMMARY"
+              echo '```json' >> "$GITHUB_STEP_SUMMARY"
+              cat "artifacts/$f.json" >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          echo 'Uploads de evidências são opcionais: a cota de artefatos não controla a publicação.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Logs e encerramento
+        if: always()
+        run: |
+          docker compose -f infra/compose.yml logs --tail 50
+          docker compose -f infra/compose.yml down
+
+  publicar:
+    # Só depois de TODOS os jobs aprovarem. Reconstrói e exige o MESMO manifesto (hash de cada
+    # arquivo) que a verificação e os navegadores testaram: publica o pacote testado, sem desvio.
+    name: Publicar o conteúdo testado
+    needs: [verificar, navegador]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.verificar.outputs.portao == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Reconstruir e conferir o manifesto testado
+        env:
+          TESTADO: ${{ needs.verificar.outputs.manifesto }}
+          NAVEGADOR: ${{ needs.navegador.outputs.manifesto }}
+        run: |
+          python ferramentas/baixar-fontes.py
+          python construir.py --limpar
+          atual=$(sha256sum manifesto-site.json | cut -d' ' -f1)
+          test -n "$TESTADO" && test "$atual" = "$TESTADO" && test "$NAVEGADOR" = "$TESTADO" \
+            || { echo "Pacote diferente do testado ($atual / $TESTADO / $NAVEGADOR)"; exit 1; }
+      - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -202,24 +235,21 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Publicar ${GITHUB_SHA}"
           git push origin publicado
-      - name: Logs e encerramento
-        if: always()
-        run: |
-          docker compose -f infra/compose.yml logs --tail 50
-          docker compose -f infra/compose.yml down
+
   prontidao:
     name: Prontidão para publicação
-    needs: verificar
+    needs: [verificar, navegador]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Exigir qualidade e identificação completas
         env:
           QUALIDADE: ${{ needs.verificar.result }}
+          NAVEGADOR: ${{ needs.navegador.result }}
           PORTAO: ${{ needs.verificar.outputs.portao }}
         run: |
-          if [ "$QUALIDADE" != success ]; then
-            echo 'Publicação bloqueada: a verificação técnica não foi concluída com sucesso.' >> "$GITHUB_STEP_SUMMARY"
+          if [ "$QUALIDADE" != success ] || [ "$NAVEGADOR" != success ]; then
+            echo 'Publicação bloqueada: a verificação técnica ou os navegadores não foram concluídos com sucesso.' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           if [ "$PORTAO" != success ]; then
@@ -227,4 +257,4 @@ jobs:
             echo 'Testes técnicos aprovados não liberam conteúdo com identificação incompleta.' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo 'Qualidade técnica e dados obrigatórios aprovados. Este resultado não comprova implantação na VPS, revisão por conselho ou indexação no Google.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Qualidade técnica, navegadores e dados obrigatórios aprovados. Este resultado não comprova implantação na VPS, revisão por conselho ou indexação no Google.' >> "$GITHUB_STEP_SUMMARY"
