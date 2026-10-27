@@ -13,7 +13,7 @@ const infusao={id:602,numero:'FICTICIO/602',data:'2026-10-27',situacao:'Rascunho
 registro.documentos=[receita];registro.infusoes=[infusao];registro.podePrescrever=true;
 const idAutorizacao='0f5b7c1e-3a2d-4c6b-9e8f-1a2b3c4d5e6f';
 let a1={habilitado:true,cadastrado:true,titular:'Profissional fictícia',validoAte:'2027-01-01'},safeid=200,situacao='autorizado',enderecoAutorizacao='https://evil.example/autorizar';
-const erros=[],inesperadas=[],pedidos=[],concluidos=[],externos=[];
+const erros=[],inesperadas=[],pedidos=[],concluidos=[],externos=[],emitidos=[];
 const server=createServer(async(req,res)=>{
   const u=new URL(req.url,'http://localhost');const arquivo=u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname;
   if(!/^\/(profissional\/|marca\/)[\w/.-]+$/.test(arquivo)){res.writeHead(404).end();return;}
@@ -38,7 +38,9 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/posto/infusoes')json={pagina:0,mais:false,total:0,itens:[],resumo:{}};
   else if(p==='/api/posto/pendencias')json={sessoes:[],documentos:[],recepcao:[]};
   else if(p.endsWith('/assinatura/endereco'))json={precisaEndereco:false};
-  else if(p===`/api/clinico/atendimentos/${agenda}/documento/601/safeid`&&b){pedidos.push(b);json={id:idAutorizacao,url:enderecoAutorizacao};}
+  else if(p==='/api/posto/modelos-documento')json=[];
+  else if(p===`/api/clinico/atendimentos/${agenda}/documentos`&&b){const id=603+emitidos.length;emitidos.push(b);registro.documentos.push({id,numero:'FICTICIO/'+id,tipo:'Receita',data:'2026-10-27',agendamentoId:agenda,proprio:true,corpo:b.texto,itens:[],assinadoEm:null});json={id,tipo:b.tipo==='infusao'?'infusao':'documento',numero:'FICTICIO/'+id};}
+  else if(/^\/api\/clinico\/atendimentos\/\d+\/documento\/\d+\/safeid$/.test(p)&&p.startsWith(`/api/clinico/atendimentos/${agenda}/`)&&b){pedidos.push({...b,documento:Number(p.split('/')[6])});json={id:idAutorizacao,url:enderecoAutorizacao};}
   else if(p===`/api/clinico/safeid/${idAutorizacao}`&&situacao==='expirada'){await route.fulfill({status:404,json:{erro:'Registro indisponível para este acesso.'}});return;}
   else if(p===`/api/clinico/safeid/${idAutorizacao}`)json={id:idAutorizacao,agendamento:agenda,documento:601,tipo:'documento',situacao,pacienteId:registro.paciente.id};
   else if(p===`/api/clinico/safeid/${idAutorizacao}/concluir`&&b){concluidos.push(b);receita.assinadoEm='2026-10-27T12:00:00';situacao='concluido';json={estado:'concluido',documento:601,tipo:'documento'};}
@@ -71,8 +73,30 @@ try {
   // Endereço fora da Safeweb nunca é aberto.
   await page.locator('#confirmar-prescricao').check();await page.locator('#autorizar-safeid').click();
   await page.getByText('Endereço de autorização indisponível.',{exact:true}).waitFor();
-  assert.equal(pedidos.length,1);assert.equal(pedidos[0].confirmouAlergia,true);assert.equal(new URL(page.url()).hostname,'127.0.0.1');
+  assert.equal(pedidos.length,1);assert.equal(pedidos[0].confirmouAlergia,true);assert.equal(pedidos[0].documento,601);assert.equal(new URL(page.url()).hostname,'127.0.0.1');
   await page.getByRole('button',{name:'Fechar',exact:true}).click();await page.locator('#dialogo').waitFor({state:'hidden'});
+  // "Emitir e assinar" no pop-up de emissão: emite e já abre a assinatura do documento novo.
+  await page.getByRole('button',{name:'Nova prescrição'}).click();
+  await page.locator('#emitir-assinar').waitFor();
+  assert.equal(await page.locator('#emitir-documento').getAttribute('class'),'secundario');
+  await page.locator('#texto-documento-editor').fill('Receita fictícia emitida e assinada no mesmo passo.');
+  await page.locator('#emitir-assinar').click();
+  await page.getByRole('heading',{name:'Assinar documento'}).waitFor();await page.locator('#autorizar-safeid:not([disabled])').waitFor();
+  assert.equal(emitidos.length,1);assert.equal(emitidos[0].tipo,'receita');
+  await page.locator('#confirmar-prescricao').check();await page.locator('#autorizar-safeid').click();
+  await page.getByText('Endereço de autorização indisponível.',{exact:true}).waitFor();
+  assert.equal(pedidos.length,2);assert.equal(pedidos[1].documento,603,'o pedido saiu para o documento recém-emitido, não para a receita antiga');
+  await page.getByRole('button',{name:'Fechar',exact:true}).click();await page.locator('#dialogo').waitFor({state:'hidden'});
+  // Sem A1, a infusão não tem como ser assinada: o pop-up esconde "Emitir e assinar" para ela.
+  a1={habilitado:false,cadastrado:false};
+  await page.goto(`${base}/profissional/`);await abrirDocumentos();
+  await page.getByRole('button',{name:'Nova prescrição'}).click();await page.locator('#tipo-documento').waitFor();
+  assert.equal(await page.locator('#emitir-assinar').isVisible(),true);
+  await page.locator('#tipo-documento').selectOption('infusao');
+  assert.equal(await page.locator('#emitir-assinar').isVisible(),false);assert.equal(await page.locator('#emitir-documento').getAttribute('class'),'');
+  await page.getByRole('button',{name:'Fechar',exact:true}).click();await page.locator('#dialogo').waitFor({state:'hidden'});
+  a1={habilitado:true,cadastrado:true,titular:'Profissional fictícia',validoAte:'2027-01-01'};
+  await page.goto(`${base}/profissional/`);await abrirDocumentos();
   // Infusão continua só com A1.
   await page.locator('[data-acao="assinar"][data-id="602"]').click();
   await page.locator('#autorizar-a1').waitFor();assert.equal(await page.locator('#autorizar-safeid').count(),0);
@@ -83,7 +107,7 @@ try {
   enderecoAutorizacao='https://pscsafeweb-homologacao.safewebpss.com.br/autorizacao-ficticia?state=ficticio';
   await page.locator('[data-acao="assinar"][data-id="601"]').click();await page.locator('#autorizar-safeid:not([disabled])').waitFor();
   await page.locator('#confirmar-prescricao').check();await page.locator('#autorizar-safeid').click();
-  await page.waitForURL(/pscsafeweb-homologacao/);assert.equal(externos.length,1);assert.equal(pedidos.length,2);
+  await page.waitForURL(/pscsafeweb-homologacao/);assert.equal(externos.length,1);assert.equal(pedidos.length,3);
   await page.goto(`${base}/profissional/?assinatura=${idAutorizacao}`);
   await page.getByRole('heading',{name:'Confirmar assinatura'}).waitFor();
   assert.equal(new URL(page.url()).search,'','o identificador sai da barra de endereço');
@@ -116,5 +140,5 @@ try {
   await page.locator('[data-acao="assinar"][data-id="601"]').click();await page.locator('#autorizar-a1:not([disabled])').waitFor();
   assert.equal(await page.locator('#autorizar-safeid').count(),0);assert.equal(await page.locator('#autorizar-a1').innerText(),'Continuar assinatura');
   assert.deepEqual(inesperadas,[]);assert.deepEqual(erros,[]);
-  console.log('SafeID: escolha ao lado do A1 em receitas, infusão só com A1, endereço da Safeweb conferido, retorno com confirmação explícita, recusa, autorização desconhecida sem derrubar o acesso, só SafeID, API sem rota, 320–1280 px e WCAG passaram.');
+  console.log('SafeID: Emitir e assinar no pop-up, escolha ao lado do A1 em receitas, infusão só com A1, endereço da Safeweb conferido, retorno com confirmação explícita, recusa, autorização desconhecida sem derrubar o acesso, só SafeID, API sem rota, 320–1280 px e WCAG passaram.');
 } finally {await browser.close();server.close();}
