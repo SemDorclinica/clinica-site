@@ -28,6 +28,7 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/clinico/atividade'){}
   else if(p==='/api/clinico/acesso')json={nome:'Profissional fictícia',prescrever:true,atender:true};
   else if(p==='/api/clinico/a1')json={habilitado:true,cadastrado,titular:'Nome fictício <img src=x onerror=alert(1)>',validoAte:'2027-01-01'};
+  else if(p==='/api/clinico/safeid')json={habilitado:false};
   else if(p==='/api/clinico/a1/cadastrar'){assert.equal(b.senha,'senha-ficticia');assert.equal(b.consentiu,true);assert.equal(Buffer.from(b.arquivo,'base64').toString(),'arquivo-ficticio');cadastrado=true;cadastros++;}
   else if(p==='/api/clinico/a1/remover'){cadastrado=false;remocoes++;}
   else if(p==='/api/clinico/dia')json={data:'2026-10-01',profissional:'Profissional fictícia',horarios:[{id:registro.agendamento.id,nome:registro.paciente.nome,dataHora:registro.agendamento.dataHora,nascimento:registro.paciente.nascimento,modalidade:'AcupunturaSimples'}]};

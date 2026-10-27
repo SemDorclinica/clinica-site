@@ -23,6 +23,7 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/clinico/acesso')json={nome:'Enfermagem fictícia',enfermagem:true,sessoesEnfermagem:true,atender:false,prescrever:false,modalidades:[]};
   else if(p==='/api/clinico/atividade')json={};
   else if(p==='/api/clinico/a1')json={habilitado:false};
+  else if(p==='/api/clinico/safeid')json={habilitado:false};
   else if(p==='/api/posto/infusoes')json={itens:[],total:0,mais:false,resumo:{}};
   else if(p==='/api/posto/enfermagem/sessoes/buscar')json={itens:[],mais:false};
   else if(p==='/api/posto/enfermagem/planejamento/semana')json=Array.from({length:7},(_,i)=>{const total=somar(body.inicio,i)===dia?6:[14,12,9,4,8,0,0][i];return {dia:somar(body.inicio,i),total,bsv:Math.max(0,total-2),bsvAcupuntura:total?1:0,bloqueios:0};});
