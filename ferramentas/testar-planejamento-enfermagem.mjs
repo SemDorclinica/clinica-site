@@ -61,8 +61,15 @@ try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);
   await page.locator('#nav-planejamento').click();
   await page.getByRole('heading',{name:'Planejamento',exact:true}).waitFor();
-  await page.getByLabel('Ir para o dia',{exact:true}).fill(dia);
-  await page.locator(`[data-en-dia="${dia}"][aria-pressed=true]`).waitFor();
+  // Abrir o Planejamento carrega a semana e o dia com a tela ocupada, e a página ignora a troca
+  // de dia nesse intervalo (executar sai calado). Repete a escolha até ela ser aceita.
+  const escolhido=page.locator(`[data-en-dia="${dia}"][aria-pressed=true]`);
+  for(let i=0;i<40&&!await escolhido.count();i++){
+    await page.getByLabel('Ir para o dia',{exact:true}).fill('');
+    await page.getByLabel('Ir para o dia',{exact:true}).fill(dia);
+    await page.waitForTimeout(250);
+  }
+  await escolhido.waitFor();
   await page.getByText('Paciente fictício <script>alert(1)</script>',{exact:true}).waitFor();
   testarEscape=false;
   await page.getByRole('button',{name:'Atualizar agenda e avisos'}).click();
