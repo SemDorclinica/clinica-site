@@ -1,6 +1,8 @@
 // O progresso acompanha a requisição real; nunca simula percentual de conclusão.
 export function textoProgressoInfusao(path, body) {
   if (/\/a1\/.+\/assinar$/.test(path)) return 'Assinando e arquivando documento…';
+  if (/\/safeid\/.+\/concluir$/.test(path)) return 'Assinando e arquivando documento…';
+  if (/\/safeid$/.test(path) && body !== undefined) return 'Preparando autorização da assinatura…';
   if (body?.tipo === 'infusao') return 'Salvando prescrição de infusão…';
   if (/\/infusoes-externas$/.test(path)) return 'Registrando infusão realizada…';
   if (/\/infusoes(?:\/|\?|$)/.test(path)) {

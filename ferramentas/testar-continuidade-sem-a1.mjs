@@ -25,6 +25,7 @@ await page.route('**/api/**',async route=>{
  else if(r==='/api/clinico/atividade'){}
  else if(r==='/api/clinico/acesso')json={nome:enfermagem?'Enfermeira fictícia':'Médico fictício',atender:!enfermagem,prescrever:!enfermagem,enfermagem,continuidadeSemAssinatura:true};
  else if(r==='/api/clinico/a1')json={habilitado:false,cadastrado:false};
+ else if(r==='/api/clinico/safeid')json={habilitado:false};
  else if(r==='/api/clinico/dia')json={profissional:'Médico fictício',horarios:[]};
  else if(r==='/api/posto/pendencias')json={itens:[],total:0};
  else if(r==='/api/posto/infusoes')json={itens:p.situacao==='Encerrada'?[]:[{...p,acaoPendente:'executar'}],total:p.situacao==='Encerrada'?0:1,resumo:{execucaoEnfermagem:p.situacao==='Liberada'?1:0}};

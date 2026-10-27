@@ -14,8 +14,16 @@ Modelos de pontos cadastrados aqui ficam vinculados ao paciente.
 Com `Portal:A1:Habilitado=true` na API, **Meu certificado** permite cadastrar,
 substituir e remover o e-CPF A1 individual (.pfx/.p12, até 128 KB). O portal guarda
 o arquivo cifrado e solicita a senha a cada assinatura; não usa storage do navegador
-para a credencial. A assinatura usa exclusivamente esse A1 após a revisão do PDF.
-Remover a credencial preserva os PDFs assinados.
+para a credencial. Remover a credencial preserva os PDFs assinados.
+
+**SafeID (de volta em 27/10/2026).** Com `Portal:SafeId:Habilitado=true` na API
+(`GET /api/clinico/safeid`), receitas e documentos clínicos podem ser assinados com o
+SafeID, ao lado do A1: o médico escolhe no diálogo de assinatura. Infusão (prescrição,
+folha de execução e enfermagem) continua só com A1. Somente a URL de autorização da
+Safeweb (domínios `pscsafeweb` e `pscsafeweb-homologacao`) e um identificador opaco chegam
+ao navegador; a volta (`/profissional/?assinatura=<id>`) exige a sessão original e a
+confirmação explícita **Assinar e arquivar**. Sem a rota na API, o portal mostra só o A1.
+Verificar com `node ferramentas/testar-portal-safeid.mjs` (contrato simulado, sem Safeweb).
 
 Publicar primeiro a API com a migration `20261001140452_CertificadosA1Profissionais`.
 Os requisitos de cadeia ICP-Brasil, chaveiro persistente e homologação estão no
@@ -103,7 +111,7 @@ sem iframe, aba avulsa, scripts do PDF ou download automático. Fechar o diálog
 ou mudar o acesso elimina o visualizador e seus dados da interface. Texto extraído
 fica disponível para leitura acessível.
 
-A1: a assinatura fica desativada até a configuração e homologação no backend.
+A1 e SafeID: cada método fica desativado até a configuração e homologação no backend.
 Nenhuma assinatura simulada é apresentada como válida. Os PDFs arquivados,
 inclusive os produzidos em versões anteriores, continuam acessíveis sem
 regravação ou necessidade de cadastrar outro certificado para consultá-los.
