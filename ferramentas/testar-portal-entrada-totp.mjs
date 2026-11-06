@@ -24,7 +24,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base=`http://127.0.0.1:${server.address().port}`;
 const ataque='<img src=x onerror="window.__injecao=1">';
 const qrMalicioso=`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="29" height="29" onload="window.__qr=1" style="background:red"><script>window.__qr=2</script><foreignObject width="10" height="10"><div xmlns="http://www.w3.org/1999/xhtml"><img src="x" onerror="window.__qr=3"/></div></foreignObject><a xlink:href="javascript:window.__qr=4"><rect width="29" height="29"/></a><rect x="0" y="0" width="29" height="29" fill="#ffffff"/><path d="M1 1h7v7H1z" fill="#000000" onclick="window.__qr=5"/><rect x="21" y="1" width="7" height="7" fill="url(javascript:alert(1))"/><image href="/marca/logo.png" width="5" height="5"/></svg>`;
-const recuperacao=['abcd-efgh','ijkl-mnop','qrst-uvwx','yz12-3456','7890-abcd','efgh-ijkl','mnop-qrst','uvwx-yz12','3456-7890','zyxw-vuts'];
+const recuperacao=['k3m7q-x2zpa','b4n6r-t7ycd','e2f5g-h3jkm','p6q2r-s7tuv','w3x4y-z5abc','d6e7f-g2hij','k4l5m-n6opq','r7s2t-u3vwx','y4z5a-b6cde','f7g2h-i3jkl'];
 
 const browser=await chromium.launch();
 const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
@@ -160,11 +160,16 @@ try{
   await passo('Use um código de recuperação.');
   assert.equal(await focado(),'codigo-verificacao');
   await cabe('Recuperação');await wcag('Recuperação');
-  await page.getByLabel('Código de recuperação',{exact:true}).fill(' ABCD EFGH ');
+  assert.ok(Number(await page.getByLabel('Código de recuperação',{exact:true}).getAttribute('maxlength'))>=20,'Cabe o código com hífen e espaços');
+  await page.getByLabel('Código de recuperação',{exact:true}).fill(' K3M7Q X2ZPA ');
   await page.getByLabel('Confiar neste dispositivo por 30 dias').check();
   await page.getByRole('button',{name:'Confirmar e entrar'}).click();
   await passo('Meu dia');
-  assert.deepEqual(corpos.find(c=>c.p==='/api/entrar/recuperacao').corpo,{codigo:'abcd-efgh',confiar:true});
+  const enviado=corpos.find(c=>c.p==='/api/entrar/recuperacao').corpo;
+  assert.equal(enviado.confiar,true);
+  assert.equal(enviado.codigo.replace(/[^a-z0-9]/gi,''),'k3m7qx2zpa','Normaliza como o servidor (só letras e números)');
+  assert.equal(enviado.codigo,enviado.codigo.toLowerCase(),'Minúsculas');
+  assert.ok(!enviado.codigo.includes('-'),'Sem hífen inventado pela tela');
 
   // 6. Primeiro acesso: QR limpo, chave, ativação e códigos de recuperação mostrados uma vez.
   await abrir();
@@ -225,6 +230,12 @@ try{
   roteiro={'/api/entrar':[{json:{modo:'equipe',destinos:['gestao']}}]};
   await Promise.all([page.waitForURL(base+'/gestao/'),senha()]);
 
+  // 7b. Só gestão abrindo /profissional/ com a sessão já aberta: vai para /gestao/, sem o aviso de vínculo.
+  modo='equipe';destinosSessao=['gestao'];roteiro={};
+  await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/')]);
+  await passo('Gestão fictícia');
+  modo='entrada';destinosSessao=null;
+
   // 8. Posto primeiro e gestão em seguida: o item Gestão aparece e sobrevive ao recarregar.
   await abrir();
   roteiro={'/api/entrar':[{json:{modo:'equipe',destinos:['posto','gestao']}}]};
@@ -258,7 +269,7 @@ try{
   // 10. Nada do antigo código do tablet, e nenhum segredo em URL.
   assert.ok(corpos.length>10);
   for(const {p,corpo} of corpos)assert.ok(!('codigoTablet' in corpo),'Corpo sem codigoTablet: '+p);
-  for(const u of urls)assert.ok(!/senha|codigo=|\d{6}|abcd-efgh/i.test(new URL(u).search+new URL(u).hash),'Sem segredo na URL: '+u);
+  for(const u of urls)assert.ok(!/senha|codigo=|\d{6}|k3m7q/i.test(new URL(u).search+new URL(u).hash),'Sem segredo na URL: '+u);
   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0,'Nada no armazenamento do navegador');
   assert.deepEqual(erros,[],'Sem erro de página');
   console.log('Entrada com autenticador: código, primeiro acesso, recuperação, falhas, 410, destinos, QR limpo, 320–820 px com fonte 200% e WCAG passaram.');

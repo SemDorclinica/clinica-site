@@ -102,6 +102,8 @@ function entrada(){
 }
 async function iniciar(){
   const s=await api('/sessao');estado.csrf=s.csrf;estado.sessao=s;document.querySelector('#demo').hidden=!s.demo&&!s.homologacao;if(s.homologacao)document.querySelector('#demo').textContent='Homologação · pacientes fictícios · não usar para assistência';
+  // Só gestão, sem posto: a página certa é /gestao/, não o aviso de vínculo profissional.
+  if(s.modo==='equipe'&&Array.isArray(s.destinos)&&!s.destinos.includes('posto')&&s.destinos.includes('gestao')){location.replace('/gestao/');return;}
   if(s.modo!=='equipe'||!s.atendimento){entrada();if(s.modo==='paciente')avisar('Este tablet está com o paciente. Entre novamente para retomar como profissional.');else if(s.modo==='equipe')avisar('Seu usuário precisa estar vinculado a um profissional ativo e ter permissão para atender.');return;}
   estado.permissoes=await api('/clinico/acesso');document.querySelector('#sair').hidden=false;document.querySelector('#portal-termos').hidden=!s.coleta;
   await a1.carregar();await safeid.carregar();

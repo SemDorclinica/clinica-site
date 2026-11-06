@@ -57,11 +57,12 @@ export function normalizarCodigo(valor){
   return /^\d{6}$/.test(limpo)?limpo:null;
 }
 
-// "ABCD EFGH", " abcd-efgh " → "abcd-efgh". A API também deve normalizar.
+// O servidor emite 10 caracteres em dois grupos de 5 ("k3m7q-x2zpa") e descarta tudo o que
+// não é letra ou número antes de comparar. Aqui só se apara e passa a minúsculas: o código vai
+// como foi digitado, com ou sem hífen e espaços. Vazio (ou sem letra/número) não sai da tela.
 export function normalizarRecuperacao(valor){
-  let limpo=String(valor??'').trim().toLowerCase().replace(/\s+/g,'');
-  if(/^[a-z0-9]{8}$/.test(limpo))limpo=limpo.slice(0,4)+'-'+limpo.slice(4);
-  return /^[a-z0-9]{4,}(-[a-z0-9]{4,})*$/.test(limpo)&&limpo.length<=40?limpo:null;
+  const limpo=String(valor??'').trim().toLowerCase();
+  return /[a-z0-9]/.test(limpo)&&limpo.length<=40?limpo:null;
 }
 
 export function criarEntrada({
@@ -200,7 +201,7 @@ export function criarEntrada({
 
   function passoRecuperacao(){
     montar(cartao('Verificação em duas etapas','Use um código de recuperação.',`<p id="texto-passo" class="${classes.suave}">Digite um dos códigos que você guardou ao ativar o autenticador. Cada código vale uma única vez. Depois de entrar, peça à direção para ativar o autenticador no celular novo.</p><form id="verificacao" class="entrada-form" novalidate><label for="codigo-verificacao">Código de recuperação</label><input id="codigo-verificacao" class="entrada-codigo" name="codigo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" aria-describedby="texto-passo">${confiarHTML}${erroHTML}<button type="submit">Confirmar e entrar</button><div class="entrada-links"><button type="button" class="entrada-acao-link" id="usar-autenticador">Usar o código do autenticador</button><button type="button" class="entrada-acao-link" id="voltar-entrada">Voltar</button></div>${statusHTML}</form>${rodapeHTML}`));
-    prepararVerificacao({caminho:'/entrar/recuperacao',ler:normalizarRecuperacao,invalido:'Digite o código de recuperação como foi entregue, por exemplo abcd-efgh.',aposSucesso:seguir});
+    prepararVerificacao({caminho:'/entrar/recuperacao',ler:normalizarRecuperacao,invalido:'Digite o código de recuperação como foi entregue, por exemplo k3m7q-x2zpa.',aposSucesso:seguir});
     $('#usar-autenticador').onclick=()=>{if(!ocupado)passoCodigo();};
     focar('#codigo-verificacao');
   }
