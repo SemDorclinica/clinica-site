@@ -1,3 +1,4 @@
+import {criarEntrada} from '/profissional/entrada-dois-fatores.js';
 const app = document.querySelector('#app');
 const embutida=document.body.dataset.coletaEmbutida==='true';
 const origemColeta=new URL(location.href).searchParams;
@@ -20,15 +21,17 @@ const canal = 'BroadcastChannel' in window ? new BroadcastChannel('clinica-table
 function aviso(text) { const el = document.querySelector('#erro'); if(el){el.textContent = text; el.scrollIntoView({block:'nearest'});} }
 function montar(html, nome) { clearTimeout(timer); clearInterval(prazoTimer); atualizarPainel=null; vista++; pagina=nome; if(nome==='entrada'||nome==='bloqueado'||nome==='paciente')document.querySelector('#acesso-clinico').hidden=true; app.innerHTML=html; if(!document.hidden){app.focus({preventScroll:true});window.scrollTo(0,0);} }
 const erro = '<p id="erro" class="erro" role="alert"></p>';
-async function api(path, body) {
+// opcoes.entrada: nas rotas de login, 401/410 são resposta do passo (senha ou código errado), não bloqueio da sessão.
+async function api(path, body, opcoes = {}) {
   const versao=geracao;
   if(embutida&&tokenColeta&&path==='/sessao')path='/coleta-sessao';
   const response = await fetch('/api'+path, {method:body === undefined ? 'GET':'POST', credentials:'same-origin',cache:'no-store',headers:{...(body===undefined?{}:{'Content-Type':'application/json','X-CSRF-TOKEN':csrf}),...(embutida&&tokenColeta?{'X-Coleta-Token':tokenColeta}:{})},body:body === undefined ? undefined : JSON.stringify(body)});
   if(versao!==geracao)throw new Error('O acesso mudou. Aguarde a tela atual.');
   if(!response.ok) {
     const message = await response.json().catch(()=>({}));
-    if(response.status===401 || response.status===403){ geracao++;coletas=[]; assinatura=null; montar('<div class="card entrada"><h1>Acesso protegido</h1><p>Entre novamente com a conta da equipe.</p><button id="reentrar">Entrar</button></div>','bloqueado');document.querySelector('#reentrar').onclick=()=>iniciar(true); }
-    throw new Error(message.erro || (response.status===429 ? 'Muitas tentativas. Aguarde um minuto antes de tentar novamente.':'Não foi possível concluir. Confira a conexão e tente novamente.'));
+    if(!opcoes.entrada && (response.status===401 || response.status===403)){ geracao++;coletas=[]; assinatura=null; montar('<div class="card entrada"><h1>Acesso protegido</h1><p>Entre novamente com a conta da equipe.</p><button id="reentrar">Entrar</button></div>','bloqueado');document.querySelector('#reentrar').onclick=()=>iniciar(true); }
+    const falha=new Error(message.erro || (response.status===429 ? 'Muitas tentativas. Aguarde um minuto antes de tentar novamente.':'Não foi possível concluir. Confira a conexão e tente novamente.'));
+    falha.status=response.status;falha.servidor=typeof message.erro==='string'?message.erro:undefined;throw falha;
   }
   return response.status===204 ? null : response.json().catch(()=>null);
 }
@@ -67,6 +70,8 @@ async function iniciar(forcarEntrada=false) {
 // se a sessão é a mesma e se ainda pode exibir os dados.
 async function revalidar(exibirProtecao=true) {
   if(document.hidden)return;
+  // Convite ou ativação do segundo fator na tela: a pessoa foi ao autenticador e voltou.
+  if(entradaEquipe.emFluxo())return;
   const tentativa=++retorno,g=geracao;
   const bloquear=exibirProtecao||!protecao.hidden||document.body.classList.contains('privado');
   if(bloquear){protecao.hidden=false;protecao.innerHTML='<p role="status">Conferindo acesso…</p>';}
@@ -100,9 +105,17 @@ function situacao(p){
 function historico(documentos){
   return documentos.length?documentos.map(d=>{const estado=d.canceladoEm?'encerrado':d.pacienteRecusouEm?'recusado':d.arquivado&&d.pacienteAssinadoEm?'arquivado':d.coleta?.estado|| (d.pacienteAssinadoEm?'assinado':'pendente');return `<article><h3>${esc(d.titulo)}</h3><p class="muted">${esc(d.numero)} · ${esc(data(d.data))}</p><span class="selo ${tom(estado)}">${esc(d.canceladoEm?'Cancelado':rotulo[estado]||'Conferir termo')}</span>${d.pacienteAssinadoEm?`<p class="muted">Assinado em ${esc(momento(d.pacienteAssinadoEm))}</p>`:''}${d.alerta?'<p class="aviso">Resposta requer avaliação da equipe. A assinatura não libera o procedimento.</p>':''}${d.arquivado?`<p><a href="/api/documentos/${d.id}/via" target="_blank" rel="noopener">Abrir via assinada</a></p>`:''}${d.coleta?.estado==='falha'?`<button type="button" class="secundario" data-retomar="${esc(d.coleta.id)}">Retomar arquivamento</button>`:''}</article>`;}).join(''):'<p class="muted">Nenhum termo emitido.</p>';
 }
+const entradaEquipe=criarEntrada({
+  esc,montar:html=>montar(html,'entrada'),
+  classes:{cartao:'card entrada',sobre:'sobre',suave:'muted'},
+  abertura:()=>({sobre:'Termos e assinaturas',titulo:'Portal do paciente',texto:'A equipe entra com seu usuário e senha do sistema Clinica para selecionar o paciente e preparar os termos.',botao:'Entrar com segurança',aviso:sessao?.demo?'<p class="aviso">Demonstração local · somente pacientes fictícios.</p>':''}),
+  api:(caminho,corpo)=>api(caminho,corpo,{entrada:true}),
+  renovarCsrf:async()=>{const atual=await api('/sessao',undefined,{entrada:true});csrf=atual.csrf;},
+  aoPosto:async()=>{avisarBloqueio();await iniciar();},
+  sessaoPerdida:()=>iniciar(true)
+});
 function entrada() {
-  montar(`<section class="card entrada"><p class="sobre">Termos e assinaturas</p><h1>Portal do paciente</h1><p class="muted">A equipe entra com seu usuário e senha do sistema Clinica para selecionar o paciente e preparar os termos.</p>${sessao.demo?'<p class="aviso">Demonstração local · somente pacientes fictícios.</p>':''}<form id="login" class="pilha">${erro}<label>Usuário<input name="login" autocomplete="username" required minlength="3" maxlength="80"></label><label>Senha<input name="senha" type="password" autocomplete="current-password" required maxlength="200"></label>${sessao.demo?'':'<label>Código de cadastro do tablet<input name="codigo" type="password" autocomplete="off"><small>Necessário apenas no primeiro acesso ou após renovação do cadastro.</small></label>'}<button>Entrar com segurança</button></form></section>`,'entrada');
-  document.querySelector('#login').onsubmit=executar(async e=>{const form=e.currentTarget;const f=new FormData(form);await api('/entrar',{login:f.get('login'),senha:f.get('senha'),codigoTablet:f.get('codigo')});form.reset();avisarBloqueio();await iniciar();});
+  entradaEquipe.mostrar();
 }
 async function dia() {
   const d=await api('/dia');

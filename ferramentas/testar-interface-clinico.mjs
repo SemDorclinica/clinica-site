@@ -25,7 +25,7 @@ const erros=[],rastros=[];page.on('pageerror',e=>{erros.push(e.message);console.
 await page.route('**/api/**',async route=>{
   const req=route.request(),url=new URL(req.url());let json={};const body=req.method()==='POST'?req.postDataJSON():null;
   if(url.pathname==='/api/sessao'){sessaoConsultas++;if(falharRevalidacao){await route.abort();return;}if(bloquearRevalidacao)await new Promise(resolve=>liberarRevalidacao=resolve);json={csrf:'ficticio',modo,contexto,demo:true,atendimento:modo==='equipe',coleta:true};}
-  else if(url.pathname==='/api/entrar')modo='equipe';
+  else if(url.pathname==='/api/entrar'){assert.ok(!('codigoTablet' in body),'Sem código compartilhado do tablet');modo='equipe';json={modo:'equipe',destinos:['posto']};}
   else if(url.pathname==='/api/sair'){saidas++;modo='entrada';}
   else if(url.pathname==='/api/clinico/atividade'){atividadePings++;assert.equal(req.headers()['x-csrf-token'],'ficticio');if(bloquearAtividade)await new Promise(resolve=>liberarAtividade=resolve);}
   else if(url.pathname==='/api/clinico/acesso')json={nome:'Profissional fictícia'};
@@ -84,7 +84,7 @@ async function alternar(){
 }
 try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);await page.locator('#login').waitFor();await responsivo();await acessivel();
-  await page.getByLabel('Usuário',{exact:true}).fill('profissional.ficticia');await page.getByLabel('Senha',{exact:true}).fill('senha-ficticia');await page.getByRole('button',{name:'Entrar no consultório'}).click();
+  await page.getByLabel('Usuário',{exact:true}).fill('profissional.ficticia');await page.getByLabel('Senha',{exact:true}).fill('senha-ficticia');await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.getByRole('button',{name:'Atender'}).waitFor();await responsivo();await acessivel();
   await mkdir('artifacts',{recursive:true});
   await page.setViewportSize({width:820,height:900});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
@@ -238,10 +238,10 @@ try{
   await page.getByText('Sessão salva e concluída. 1 guia(s) aplicável(is).',{exact:true}).waitFor();
   assert.equal(salvos.at(-1).finalizar,false);
   assert.equal(salvos.at(-1).houveEnfermagem,null);assert.equal(salvos.at(-1).concluirAoSalvar,true);assert.equal(registro.agendamento.finalizado,true);await page.getByText(registro.pendenciaConclusao,{exact:true}).waitFor();
-  modo='paciente';await alternar();await page.getByRole('button',{name:'Entrar no consultório'}).waitFor();
+  modo='paciente';await alternar();await page.getByRole('button',{name:'Entrar',exact:true}).waitFor();
   assert.equal(await page.getByText(registro.paciente.nome,{exact:true}).count(),0);assert.equal(await page.locator('textarea').count(),0);assert.equal(await page.locator('canvas').count(),0);
   assert.ok(atividadePings>0,'Gesto real renova a atividade clínica pela rota dedicada');
-  modo='entrada';await page.getByLabel('Usuário',{exact:true}).fill('profissional.ficticia');await page.getByLabel('Senha',{exact:true}).fill('senha-ficticia');await page.getByRole('button',{name:'Entrar no consultório'}).click();
+  modo='entrada';await page.getByLabel('Usuário',{exact:true}).fill('profissional.ficticia');await page.getByLabel('Senha',{exact:true}).fill('senha-ficticia');await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.getByRole('button',{name:'Ver atendimento'}).waitFor();
   await page.clock.fastForward(14*60*1000);
   await page.evaluate(()=>{const outraAba=new BroadcastChannel('clinica-tablet-bloqueio');outraAba.postMessage({tipo:'atividade'});outraAba.close();});
@@ -251,7 +251,7 @@ try{
   await page.clock.fastForward(900001);
   await page.getByText('Sessão encerrada por inatividade. Entre novamente.',{exact:true}).waitFor();
   assert.equal(saidas,1,'Timeout revoga a sessão no backend');
-  await page.reload();await page.getByRole('button',{name:'Entrar no consultório'}).waitFor();
+  await page.reload();await page.getByRole('button',{name:'Entrar',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Atender'}).count(),0,'Refresh após timeout não reabre prontuário');
   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.deepEqual(erros,[]);assert.deepEqual(rastros,[]);
   console.log('Consultório: cópia, mapa, modelo, emissão, reenvio, conclusão, privacidade, 320–1180 px, fonte 200% e WCAG passaram.');

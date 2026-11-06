@@ -8,9 +8,9 @@
     "passos": [
       {
         "titulo": "Entrar no consultório",
-        "detalhe": "Informe seu usuário e senha individuais. No primeiro acesso do tablet, use o código fornecido pela clínica.",
-        "tela": "Acesso do profissional",
-        "acao": "Entrar no consultório"
+        "detalhe": "Informe seu usuário e senha individuais e, em seguida, os 6 números do aplicativo autenticador do seu celular. No primeiro acesso, o sistema mostra o QR code para ativar o autenticador e os códigos de recuperação para guardar.",
+        "tela": "Acesso da equipe",
+        "acao": "Entrar"
       },
       {
         "titulo": "Abrir Áreas no celular",

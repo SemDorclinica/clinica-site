@@ -20,7 +20,7 @@ await page.route('**/api/**',async route=>{
  const req=route.request(),u=new URL(req.url()),r=u.pathname,b=req.method()==='POST'?req.postDataJSON():null;let json={};
  if(b)assert.equal(req.headers()['x-csrf-token'],'ficticio');
  if(r==='/api/sessao')json={csrf:'ficticio',modo,contexto:'ficticio',demo:true,atendimento:modo==='equipe',coleta:false};
- else if(r==='/api/entrar')modo='equipe';
+ else if(r==='/api/entrar'){modo='equipe';json={modo:'equipe',destinos:['posto']};}
  else if(r==='/api/sair')modo='entrada';
  else if(r==='/api/clinico/atividade'){}
  else if(r==='/api/clinico/acesso')json={nome:enfermagem?'Enfermeira fictícia':'Médico fictício',atender:!enfermagem,prescrever:!enfermagem,enfermagem,continuidadeSemAssinatura:true};
@@ -37,7 +37,7 @@ await page.route('**/api/**',async route=>{
  else throw new Error('Rota inesperada: '+r);
  await route.fulfill({json});
 });
-async function abrir(){await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);if(modo==='entrada'){await page.getByLabel('Usuário',{exact:true}).fill('ficticio');await page.getByLabel('Senha',{exact:true}).fill('ficticia');await page.getByRole('button',{name:'Entrar no consultório'}).click();}await page.locator('#nav-infusoes').click();await page.locator('[data-posto="infusao"]').first().click();}
+async function abrir(){await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);if(modo==='entrada'){await page.getByLabel('Usuário',{exact:true}).fill('ficticio');await page.getByLabel('Senha',{exact:true}).fill('ficticia');await page.getByRole('button',{name:'Entrar',exact:true}).click();}await page.locator('#nav-infusoes').click();await page.locator('[data-posto="infusao"]').first().click();}
 try{
  await mkdir('artifacts/sem-a1',{recursive:true});await abrir();
  await page.getByRole('heading',{name:'Infusão 1',exact:true}).waitFor();assert.equal(await page.getByRole('heading',{name:'Infusão 1',exact:true}).count(),1);assert.equal(await page.getByRole('heading',{name:'Infusão 2',exact:true}).count(),1);assert.equal(await page.getByText('SF 0,9% · Volume total: 250 mL',{exact:true}).count(),1);

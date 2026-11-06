@@ -28,7 +28,7 @@ page.on('pageerror',e=>erros.push(e.message));
 await page.route('**/api/**',async route=>{
   const req=route.request(),u=new URL(req.url()),p=u.pathname,body=req.method()==='POST'?req.postDataJSON():null;let json={};
   if(p==='/api/sessao')json={csrf:'teste',modo,contexto:'ficticio',demo:true,atendimento:modo==='equipe',coleta:true};
-  else if(p==='/api/entrar')modo='equipe';
+  else if(p==='/api/entrar'){modo='equipe';json={modo:'equipe',destinos:['posto']};}
   else if(p==='/api/sair')modo='entrada';
   else if(p==='/api/pacientes/1')json={id:1,nome:'Paciente de demonstração',nascimento:'1980-03-12',termos:[{nome:'TCLE — BSV',diario:false,estado:'pendente'},{nome:'Termo da sessão — BSV',diario:true,estado:'pendente'}],modelos:[{id:1,nome:'TCLE — BSV',coberto:false},{id:2,nome:'Termo da sessão — BSV',diario:true,coberto:false}],documentos:[]};
   else if(p==='/api/clinico/atividade')json={};
@@ -143,7 +143,7 @@ async function capturarEnfermagem(nome){
   await page.screenshot({path:'artifacts/'+nome,fullPage:true});
   await page.evaluate(()=>{document.querySelector('.pular').style.visibility='';});
 }
-async function entrar(){await page.getByLabel('Usuário',{exact:true}).fill('ficticio');await page.getByLabel('Senha',{exact:true}).fill('ficticio');await page.getByRole('button',{name:'Entrar no consultório'}).click();}
+async function entrar(){await page.getByLabel('Usuário',{exact:true}).fill('ficticio');await page.getByLabel('Senha',{exact:true}).fill('ficticio');await page.getByRole('button',{name:'Entrar',exact:true}).click();}
 try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);await entrar();
   await page.getByRole('heading',{name:'Meu dia',exact:true}).waitFor();
