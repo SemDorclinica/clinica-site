@@ -4,7 +4,8 @@
 // o seu api(), o seu montar() e as classes do seu visual; o percurso é um só.
 //
 // Contrato da API (os POSTs levam X-CSRF-TOKEN pelo api() da página):
-//   POST /api/entrar            {login, senha}      → {etapa:'codigo'} | {etapa:'cadastro', conta, chave, qrSvg} | {modo:'equipe', destinos}
+//   POST /api/entrar            {login, senha}      → {etapa:'codigo'} | {etapa:'liberacao'} | {modo:'equipe', destinos}
+//   POST /api/entrar/liberacao  {codigo, confiar}   → {etapa:'cadastro', conta, chave, qrSvg}   (401 código errado; 410 entrada vencida)
 //   POST /api/entrar/codigo     {codigo, confiar}   → {modo:'equipe', destinos}            (401 código errado; 410 entrada vencida)
 //   POST /api/entrar/cadastro   {codigo, confiar}   → {modo:'equipe', destinos, recuperacao}
 //   POST /api/entrar/recuperacao{codigo, confiar}   → {modo:'equipe', destinos}
@@ -133,6 +134,9 @@ export function criarEntrada({
 
   async function concluirEtapa(resposta){
     if(resposta?.etapa==='codigo')return passoCodigo();
+    // Primeiro acesso: a senha sozinha não cadastra celular; antes vem o código de liberação
+    // entregue pela direção. O QR e a chave só chegam depois dele.
+    if(resposta?.etapa==='liberacao')return passoLiberacao();
     if(resposta?.etapa==='cadastro')return passoCadastro(resposta);
     return seguir(resposta);
   }
@@ -167,7 +171,7 @@ export function criarEntrada({
   }
 
   // Envio comum das três verificações de segundo fator.
-  function prepararVerificacao({caminho,ler,invalido,aposSucesso}){
+  function prepararVerificacao({caminho,ler,invalido,aposSucesso,naoConfere='Código não confere. Confira se o relógio do celular está certo e digite o código atual.'}){
     const form=$('#verificacao');
     form.onsubmit=e=>{
       e.preventDefault();
@@ -181,7 +185,7 @@ export function criarEntrada({
         catch(falha){
           if(falha?.status===410){mostrar(mensagem(falha,{410:'O tempo para concluir a entrada acabou. Entre novamente com usuário e senha.'}));return;}
           if(campo.isConnected)campo.value='';
-          erro(mensagem(falha,{401:'Código não confere. Confira se o relógio do celular está certo e digite o código atual.',429:'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.'}),['#codigo-verificacao']);
+          erro(mensagem(falha,{401:naoConfere,429:'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.'}),['#codigo-verificacao']);
           focar('#codigo-verificacao');return;
         }
         if(campo.isConnected)campo.value='';
@@ -203,6 +207,15 @@ export function criarEntrada({
     montar(cartao('Verificação em duas etapas','Use um código de recuperação.',`<p id="texto-passo" class="${classes.suave}">Digite um dos códigos que você guardou ao ativar o autenticador. Cada código vale uma única vez. Depois de entrar, peça à direção para ativar o autenticador no celular novo.</p><form id="verificacao" class="entrada-form" novalidate><label for="codigo-verificacao">Código de recuperação</label><input id="codigo-verificacao" class="entrada-codigo" name="codigo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" aria-describedby="texto-passo">${confiarHTML}${erroHTML}<button type="submit">Confirmar e entrar</button><div class="entrada-links"><button type="button" class="entrada-acao-link" id="usar-autenticador">Usar o código do autenticador</button><button type="button" class="entrada-acao-link" id="voltar-entrada">Voltar</button></div>${statusHTML}</form>${rodapeHTML}`));
     prepararVerificacao({caminho:'/entrar/recuperacao',ler:normalizarRecuperacao,invalido:'Digite o código de recuperação como foi entregue, por exemplo k3m7q-x2zpa.',aposSucesso:seguir});
     $('#usar-autenticador').onclick=()=>{if(!ocupado)passoCodigo();};
+    focar('#codigo-verificacao');
+  }
+
+  function passoLiberacao(){
+    montar(cartao('Primeiro acesso','Digite o código de liberação.',`<p id="texto-passo" class="${classes.suave}">Para proteger sua conta, o primeiro acesso ao portal precisa do código que a direção da clínica entrega pessoalmente. Ele vale uma vez.</p><form id="verificacao" class="entrada-form" novalidate><label for="codigo-verificacao">Código de liberação</label><input id="codigo-verificacao" class="entrada-codigo" name="codigo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" aria-describedby="texto-passo">${erroHTML}<button type="submit">Continuar</button><div class="entrada-links"><button type="button" class="entrada-acao-link" id="voltar-entrada">Voltar</button></div>${statusHTML}</form>${rodapeHTML}`));
+    // Sem a caixa "confiar" aqui: a confiança no dispositivo é decidida na ativação do autenticador.
+    prepararVerificacao({caminho:'/entrar/liberacao',ler:normalizarRecuperacao,invalido:'Digite o código de liberação como foi entregue, por exemplo k3m7q-x2zpa.',
+      naoConfere:'Código de liberação não confere ou venceu. Peça um novo à direção da clínica.',
+      aposSucesso:r=>r?.etapa==='cadastro'?passoCadastro(r):concluirEtapa(r)});
     focar('#codigo-verificacao');
   }
 

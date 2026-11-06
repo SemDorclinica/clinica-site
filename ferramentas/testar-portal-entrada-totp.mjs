@@ -1,5 +1,5 @@
 // Entrada da equipe com autenticador (TOTP) e "confiar neste dispositivo", com contrato simulado:
-// senha → código → posto; primeiro acesso com QR, chave e códigos de recuperação; senha e código
+// senha → código → posto; primeiro acesso com código de liberação, QR, chave e códigos de recuperação; senha e código
 // errados; entrada vencida (410); código de recuperação; destinos em ordem de prioridade (gestão
 // primeiro navega para /gestao/, posto + gestão mostra o item Gestão); nenhum corpo leva o antigo
 // código do tablet; o QR do servidor entra limpo; e cada passo cabe em 320/390/820 px com fonte 200%.
@@ -42,7 +42,7 @@ await page.route('**/api/**',async route=>{
   if(corpo!==null){corpos.push({p,corpo});assert.equal(req.headers()['x-csrf-token'],'ficticio','POST leva o CSRF');}
   let json={},status=200;
   if(p==='/api/sessao')json={csrf:'ficticio',modo,contexto:'ficticio',demo:true,atendimento:modo==='equipe',coleta:true,...(modo==='equipe'&&destinosSessao?{destinos:destinosSessao}:{})};
-  else if(['/api/entrar','/api/entrar/codigo','/api/entrar/cadastro','/api/entrar/recuperacao'].includes(p)){
+  else if(['/api/entrar','/api/entrar/codigo','/api/entrar/cadastro','/api/entrar/recuperacao','/api/entrar/liberacao'].includes(p)){
     const r=fila(p)||{status:200,json:{}};status=r.status||200;json=r.json??{};
     if(status===200&&json.modo==='equipe'){modo='equipe';destinosSessao=json.destinos;}
   }
@@ -171,12 +171,42 @@ try{
   assert.equal(enviado.codigo,enviado.codigo.toLowerCase(),'Minúsculas');
   assert.ok(!enviado.codigo.includes('-'),'Sem hífen inventado pela tela');
 
-  // 6. Primeiro acesso: QR limpo, chave, ativação e códigos de recuperação mostrados uma vez.
+  // 6. Primeiro acesso: código de liberação da direção (a senha sozinha não cadastra celular),
+  // depois QR limpo, chave, ativação e códigos de recuperação mostrados uma vez.
+  const semQr=async rotulo=>{
+    assert.equal(await page.locator('#entrada-qr, #entrada-chave, #conteudo svg[role=img]').count(),0,rotulo+': sem QR nem chave');
+    assert.ok(!(await page.textContent('#conteudo')).includes('JBSW'),rotulo+': chave ausente');
+  };
   await abrir();
-  roteiro={'/api/entrar':[{json:{etapa:'cadastro',conta:'Clínica SemDor (ana) '+ataque,chave:'JBSW Y3DP EHPK 3PXP',qrSvg:qrMalicioso}}],
+  roteiro={'/api/entrar':[{json:{etapa:'liberacao'}}],'/api/entrar/liberacao':[{status:410,json:{}}]};
+  await senha();await passo('Digite o código de liberação.');
+  await page.getByLabel('Código de liberação',{exact:true}).fill('k3m7q-x2zpa');await page.getByRole('button',{name:'Continuar',exact:true}).click();
+  await passo('Entre para trabalhar.');await alerta('O tempo para concluir a entrada acabou.');
+  await abrir();
+  roteiro={'/api/entrar':[{json:{etapa:'liberacao'}}],
+    '/api/entrar/liberacao':[{status:401,json:{erro:'Código de liberação não confere ou venceu. Peça um novo à direção da clínica.'}},{json:{etapa:'cadastro',conta:'Clínica SemDor (ana) '+ataque,chave:'JBSW Y3DP EHPK 3PXP',qrSvg:qrMalicioso}}],
     '/api/entrar/cadastro':[{status:401,json:{}},{json:{modo:'equipe',destinos:['posto'],recuperacao}}]};
   await senha();
+  await passo('Digite o código de liberação.');
+  assert.equal(await focado(),'codigo-verificacao','Foco no código de liberação');
+  assert.ok((await page.textContent('#conteudo')).includes('Para proteger sua conta, o primeiro acesso ao portal precisa do código que a direção da clínica entrega pessoalmente. Ele vale uma vez.'));
+  const liberacao=page.getByLabel('Código de liberação',{exact:true});
+  assert.equal(await liberacao.getAttribute('autocomplete'),'off');
+  assert.ok(Number(await liberacao.getAttribute('maxlength'))>=20);
+  assert.equal(await page.getByLabel('Confiar neste dispositivo por 30 dias').count(),0);
+  await semQr('Liberação');await cabe('Liberação');await wcag('Liberação');
+  await liberacao.fill('aaaaa-bbbbb');await page.getByRole('button',{name:'Continuar',exact:true}).click();
+  await alerta('Código de liberação não confere ou venceu.');
+  assert.equal(await liberacao.inputValue(),'','Código de liberação apagado após a falha');
+  assert.equal(await liberacao.getAttribute('aria-invalid'),'true');
+  assert.equal(await focado(),'codigo-verificacao');
+  await semQr('Liberação recusada');
+  await liberacao.fill(' K3M7Q X2ZPA ');await page.getByRole('button',{name:'Continuar',exact:true}).click();
   await passo('Proteja sua conta em 1 minuto.');
+  const corposLiberacao=corpos.filter(c=>c.p==='/api/entrar/liberacao').slice(-2).map(c=>c.corpo);
+  assert.deepEqual(corposLiberacao[0],{codigo:'aaaaa-bbbbb',confiar:false});
+  assert.equal(corposLiberacao[1].confiar,false);
+  assert.equal(corposLiberacao[1].codigo.replace(/[^a-z0-9]/g,''),'k3m7qx2zpa','Liberação vai aparada e em minúsculas');
   assert.equal(await focado(),'entrada-titulo','Foco no título do primeiro acesso');
   const texto=await page.textContent('#conteudo');
   assert.ok(texto.includes('Isso substitui o antigo código do tablet.'));

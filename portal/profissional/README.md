@@ -120,14 +120,15 @@ regravação ou necessidade de cadastrar outro certificado para consultá-los.
 
 O código compartilhado "Código de cadastro do tablet" saiu. A entrada da equipe é usuário e
 senha mais um segundo fator pessoal: os 6 números do Google ou Microsoft Authenticator.
-O primeiro acesso mostra o QR code e a chave para ativar o aplicativo e, depois, dez códigos
-de recuperação, exibidos uma única vez. "Confiar neste dispositivo por 30 dias" dispensa o
+O primeiro acesso pede antes o código de liberação que a direção entrega pessoalmente (a senha
+sozinha não cadastra celular); só então mostra o QR code e a chave para ativar o aplicativo e,
+depois, dez códigos de recuperação, exibidos uma única vez. "Confiar neste dispositivo por 30 dias" dispensa o
 código naquele navegador. O percurso mora em `entrada-dois-fatores.js` (estilos em
 `entrada.css`) e é o mesmo no consultório e no portal de termos (`/`).
 
-Contrato: `POST /api/entrar` `{login, senha}` responde `{etapa:"codigo"}`,
-`{etapa:"cadastro", conta, chave, qrSvg}` ou `{modo:"equipe", destinos}`; os passos seguintes
-são `/api/entrar/codigo`, `/api/entrar/cadastro` (devolve também `recuperacao`) e
+Contrato: `POST /api/entrar` `{login, senha}` responde `{etapa:"codigo"}`, `{etapa:"liberacao"}`
+ou `{modo:"equipe", destinos}`; `/api/entrar/liberacao` devolve `{etapa:"cadastro", conta, chave,
+qrSvg}`; os passos seguintes são `/api/entrar/codigo`, `/api/entrar/cadastro` (devolve também `recuperacao`) e
 `/api/entrar/recuperacao`, todos com `{codigo, confiar}`; 401 é código errado e 410 devolve ao
 passo de usuário e senha. `destinos` vem em ordem de prioridade: o primeiro decide
 (`"gestao"` navega para `/gestao/`; `"posto"` abre o consultório) e, no consultório, `"gestao"`
