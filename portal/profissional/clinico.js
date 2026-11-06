@@ -375,7 +375,7 @@ document.querySelector('#nav-modelos').onclick=()=>sairDaTela(()=>biblioteca.abr
 document.querySelector('#nav-infusoes').onclick=()=>sairDaTela(()=>posto.fila());
 document.querySelector('#meu-dia').onclick=()=>sairDaTela(estado.permissoes?.sessoesEnfermagem?()=>posto.sessoesEnfermagem():agenda);
 document.querySelector('#sair').onclick=()=>sairDaTela(async()=>{await api('/sair',{});canal?.postMessage('revalidar');limpar();entrada();});
-document.querySelector('#portal-termos').onclick=e=>{if(estado.alterado){e.preventDefault();sairDaTela(async()=>location.assign('/'));}};
+document.querySelector('#portal-termos').onclick=e=>{if(estado.alterado){e.preventDefault();sairDaTela(async()=>location.assign('/profissional/termos.html'));}};
 document.querySelector('#nav-treinamento').onclick=e=>{if(estado.alterado){e.preventDefault();sairDaTela(async()=>location.assign('/profissional/treinamento/'));}};
 async function revalidar(exibirProtecao=true){
   if(estado.pagina==='entrada'){desproteger();return;}

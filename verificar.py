@@ -201,7 +201,7 @@ REFERENCIAS_MEDICAS = (
     "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-da-mulher",
     "https://sbgg.org.br/wp-content/uploads/2023/11/1700223168_Guia_para_jornalistas_na_cobertura_do_envelhecimento.pdf",
 )
-DESTINOS_PERMITIDOS = REFERENCIAS_MEDICAS + (c.PORTAL_PACIENTE, "https://wa.me/", "https://www.google.com/maps",
+DESTINOS_PERMITIDOS = REFERENCIAS_MEDICAS + ("https://wa.me/", "https://www.google.com/maps",
                        "https://maps.google.com", "https://share.google/", "https://waze.com",
                        "https://www.instagram.com/", "https://www.facebook.com/")
 

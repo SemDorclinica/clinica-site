@@ -9,7 +9,7 @@ const server=createServer(async(req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
   if(!tipos[pathname]){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',tipos[pathname]);
-  res.end(await readFile(path.join('portal',pathname==='/'?'index.html':pathname.slice(1))));
+  res.end(await readFile(path.join('portal',pathname==='/'?'profissional/termos.html':pathname.slice(1))));
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch();const page=await browser.newPage({viewport:{width:820,height:1180},hasTouch:true});
