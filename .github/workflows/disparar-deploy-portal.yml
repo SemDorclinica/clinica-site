@@ -1,0 +1,26 @@
+name: Avisar o deploy do portal
+
+# O deploy do portal mora no repositório Clinica (.github/workflows/deploy-portal.yml): a API e as telas
+# sobem JUNTAS. Quando a main daqui muda nas telas do portal, este workflow avisa o de lá
+# (repository_dispatch), que confere, empacota os dois e publica na VPS. docs/deploy-automatico.md no Clinica.
+on:
+  push:
+    branches: [main]
+    paths: ['portal/**', 'ferramentas/empacotar-portal.py', 'ferramentas/preparar-*.py', 'package-lock.json']
+
+permissions:
+  contents: read
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar o deploy no repositório Clinica
+        env:
+          TOKEN: ${{ secrets.CLINICA_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/lucaszaous-creator/Clinica/dispatches \
+            -d "{\"event_type\":\"portal-site-main\",\"client_payload\":{\"site\":\"${GITHUB_SHA}\"}}"
