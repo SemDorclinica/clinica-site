@@ -34,4 +34,11 @@ with tempfile.TemporaryDirectory() as temp:
     second=commit('versao 2');run(cmd)
     assert os.readlink(WWW/'current')=='releases/'+second
     run(cmd+['--rollback',first]);assert os.readlink(WWW/'current')=='releases/'+first
-    print('Deploy: primeira publicação, atualização, rollback automático e manual OK')
+    # Deploy automático: o pacote chega pronto (git archive feito no GitHub), sem Git na VPS.
+    home.write_bytes(home.read_bytes()+b'\n<!-- terceira versao -->\n');third=commit('versao 3')
+    pacote=temp/'publicado.tar';run(['git','archive','-o',str(pacote),third],origin)
+    semgit=[c for c in cmd if c not in ('--repo',str(client))]
+    run(semgit+['--pacote',str(pacote),'--sha',third]);assert os.readlink(WWW/'current')=='releases/'+third
+    assert run(semgit+['--pacote',str(pacote),'--sha','x'*40],ok=False).returncode!=0
+    assert os.readlink(WWW/'current')=='releases/'+third
+    print('Deploy: primeira publicação, atualização, rollback automático e manual e pacote do deploy automático OK')
