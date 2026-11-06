@@ -118,22 +118,28 @@ regravação ou necessidade de cadastrar outro certificado para consultá-los.
 
 ## Entrada com autenticador (nov/2026)
 
-O código compartilhado "Código de cadastro do tablet" saiu. A entrada da equipe é usuário e
-senha mais um segundo fator pessoal: os 6 números do Google ou Microsoft Authenticator.
-O primeiro acesso pede antes o código de liberação que a direção entrega pessoalmente (a senha
-sozinha não cadastra celular); só então mostra o QR code e a chave para ativar o aplicativo e,
-depois, dez códigos de recuperação, exibidos uma única vez. "Confiar neste dispositivo por 30 dias" dispensa o
-código naquele navegador. O percurso mora em `entrada-dois-fatores.js` (estilos em
-`entrada.css`) e é o mesmo no consultório e no portal de termos (`/`).
+O código compartilhado "Código de cadastro do tablet" saiu. A verificação em duas etapas
+(Google ou Microsoft Authenticator) é **opcional**: quem ainda não ativou entra só com usuário e
+senha e, a cada entrada, vê o convite "Proteja sua conta" (`<dialog>` modal; "Agora não" ou Esc
+seguem para o destino — nenhuma recusa é guardada). "Ativar agora" mostra o QR code e a chave,
+pede o código de 6 números e exibe dez códigos de recuperação uma única vez. No consultório, o
+item **Ativar verificação em duas etapas** (grupo Conta) abre o mesmo percurso enquanto
+`GET /api/sessao` disser `segundoFatorAtivo:false`. Quem já ativou digita o código a cada entrada,
+salvo em dispositivo marcado como confiável por 30 dias, e pode entrar com um código de
+recuperação. O percurso mora em `entrada-dois-fatores.js` (estilos em `entrada.css`) e é o mesmo
+no consultório e no portal de termos (`/`).
 
-Contrato: `POST /api/entrar` `{login, senha}` responde `{etapa:"codigo"}`, `{etapa:"liberacao"}`
-ou `{modo:"equipe", destinos}`; `/api/entrar/liberacao` devolve `{etapa:"cadastro", conta, chave,
-qrSvg}`; os passos seguintes são `/api/entrar/codigo`, `/api/entrar/cadastro` (devolve também `recuperacao`) e
-`/api/entrar/recuperacao`, todos com `{codigo, confiar}`; 401 é código errado e 410 devolve ao
-passo de usuário e senha. `destinos` vem em ordem de prioridade: o primeiro decide
-(`"gestao"` navega para `/gestao/`; `"posto"` abre o consultório) e, no consultório, `"gestao"`
-em qualquer posição mostra o item **Gestão** no menu. Ao recarregar, vale o `destinos` de
-`GET /api/sessao`; a página não usa storage do navegador para isso.
+Contrato: `POST /api/entrar` `{login, senha}` responde `{etapa:"codigo"}` ou
+`{modo:"equipe", destinos, convidarSegundoFator}`; `/api/entrar/codigo` e
+`/api/entrar/recuperacao` recebem `{codigo, confiar}` (401 código errado; 410 volta ao usuário e
+senha). Dentro da sessão: `POST /api/conta/segundo-fator/iniciar` `{}` → `{conta, chave, qrSvg}`
+(409 já ativa: avisa e segue) e `POST /api/conta/segundo-fator/ativar` `{codigo, confiar}` →
+`{recuperacao}` (401 fica no passo e limpa o campo; 410 volta ao convite). `destinos` vem em
+ordem de prioridade: o primeiro decide (`"gestao"` navega para `/gestao/`; `"posto"` abre o
+consultório) e, no consultório, `"gestao"` em qualquer posição mostra o item **Gestão** no menu.
+Ao recarregar, valem `destinos` e `segundoFatorAtivo` de `GET /api/sessao`; a página não usa
+storage do navegador para isso. Enquanto o convite ou a ativação estão na tela, a revalidação ao
+voltar de outro aplicativo não troca a tela.
 
 O QR (`qrSvg`) é SVG gerado pela API, mas entra como dado não confiável: é lido com
 `DOMParser`, só sobrevivem elementos e atributos de desenho, e o nó limpo é inserido na

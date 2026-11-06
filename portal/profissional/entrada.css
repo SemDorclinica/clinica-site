@@ -35,3 +35,11 @@
 .entrada-2fa .entrada-acoes{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-2)}
 .entrada-2fa .entrada-acoes>button{flex:1 1 12rem;max-width:100%}
 @media(max-width:600px){.entrada-2fa .entrada-acoes>button{flex-basis:100%}}
+/* Convite ao segundo fator (dialog modal; o navegador prende o foco e Esc fecha como "Agora não"). */
+.convite-2fa{width:min(32rem,calc(100vw - 2 * var(--space-4)));max-width:100%;max-height:calc(100vh - 2 * var(--space-4));overflow:auto;padding:var(--space-6);border:1px solid var(--borda);border-radius:var(--radius-card);background:var(--superficie);color:var(--texto-primario)}
+.convite-2fa::backdrop{background:color-mix(in srgb,var(--cinza-900) 45%,transparent)}
+.convite-2fa h2{margin:0 0 var(--space-2)}
+.convite-2fa p{margin:0 0 var(--space-4)}
+.convite-2fa .erro:empty{display:none}
+.convite-2fa-acoes{display:flex;flex-wrap:wrap;gap:var(--space-3)}
+.convite-2fa-acoes>button{flex:1 1 10rem;max-width:100%}

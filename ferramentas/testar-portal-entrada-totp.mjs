@@ -1,5 +1,5 @@
 // Entrada da equipe com autenticador (TOTP) e "confiar neste dispositivo", com contrato simulado:
-// senha → código → posto; primeiro acesso com código de liberação, QR, chave e códigos de recuperação; senha e código
+// senha → código → posto; convite ao segundo fator opcional e ativação com QR, chave e códigos de recuperação; senha e código
 // errados; entrada vencida (410); código de recuperação; destinos em ordem de prioridade (gestão
 // primeiro navega para /gestao/, posto + gestão mostra o item Gestão); nenhum corpo leva o antigo
 // código do tablet; o QR do servidor entra limpo; e cada passo cabe em 320/390/820 px com fonte 200%.
@@ -35,16 +35,19 @@ page.on('pageerror',e=>erros.push(e.message));
 page.on('request',r=>urls.push(r.url()));
 
 // Estado do contrato simulado; cada cenário ajusta `roteiro`.
-let modo='entrada',destinosSessao=null,roteiro={};
+let modo='entrada',destinosSessao=null,roteiro={},ativo=true;
 const fila=nome=>{const lista=roteiro[nome];return Array.isArray(lista)?lista.shift():lista;};
 await page.route('**/api/**',async route=>{
   const req=route.request(),p=new URL(req.url()).pathname,corpo=req.method()==='POST'?req.postDataJSON():null;
   if(corpo!==null){corpos.push({p,corpo});assert.equal(req.headers()['x-csrf-token'],'ficticio','POST leva o CSRF');}
   let json={},status=200;
-  if(p==='/api/sessao')json={csrf:'ficticio',modo,contexto:'ficticio',demo:true,atendimento:modo==='equipe',coleta:true,...(modo==='equipe'&&destinosSessao?{destinos:destinosSessao}:{})};
-  else if(['/api/entrar','/api/entrar/codigo','/api/entrar/cadastro','/api/entrar/recuperacao','/api/entrar/liberacao'].includes(p)){
+  if(p==='/api/sessao')json={csrf:'ficticio',modo,contexto:'ficticio',demo:true,atendimento:modo==='equipe',coleta:true,...(modo==='equipe'?{segundoFatorAtivo:ativo}:{}),...(modo==='equipe'&&destinosSessao?{destinos:destinosSessao}:{})};
+  else if(['/api/entrar/liberacao','/api/entrar/cadastro'].includes(p))throw new Error('Rota que não existe mais: '+p);
+  else if(['/api/entrar','/api/entrar/codigo','/api/entrar/recuperacao','/api/conta/segundo-fator/iniciar','/api/conta/segundo-fator/ativar'].includes(p)){
+    if(p.startsWith('/api/conta/'))assert.equal(modo,'equipe','Ativação só dentro da sessão');
     const r=fila(p)||{status:200,json:{}};status=r.status||200;json=r.json??{};
     if(status===200&&json.modo==='equipe'){modo='equipe';destinosSessao=json.destinos;}
+    if(status===200&&p==='/api/conta/segundo-fator/ativar')ativo=true;
   }
   else if(p==='/api/sair'){modo='entrada';destinosSessao=null;}
   else if(p==='/api/clinico/acesso')json={nome:'Profissional fictícia',atender:true,prescrever:false};
@@ -59,7 +62,7 @@ await page.route('**/api/**',async route=>{
 const passo=nome=>page.getByRole('heading',{name:nome,exact:true}).waitFor();
 const alerta=texto=>page.getByRole('alert').filter({hasText:texto}).waitFor();
 async function abrir(caminho='/profissional/'){
-  modo='entrada';destinosSessao=null;roteiro={};
+  modo='entrada';destinosSessao=null;roteiro={};ativo=true;
   await page.goto(base+caminho);await page.locator('#login').waitFor();
 }
 async function senha(botao='Entrar'){
@@ -171,45 +174,49 @@ try{
   assert.equal(enviado.codigo,enviado.codigo.toLowerCase(),'Minúsculas');
   assert.ok(!enviado.codigo.includes('-'),'Sem hífen inventado pela tela');
 
-  // 6. Primeiro acesso: código de liberação da direção (a senha sozinha não cadastra celular),
-  // depois QR limpo, chave, ativação e códigos de recuperação mostrados uma vez.
+  // 6. Segundo fator opcional: quem não ativou entra só com a senha e recebe o convite em TODA entrada.
   const semQr=async rotulo=>{
     assert.equal(await page.locator('#entrada-qr, #entrada-chave, #conteudo svg[role=img]').count(),0,rotulo+': sem QR nem chave');
-    assert.ok(!(await page.textContent('#conteudo')).includes('JBSW'),rotulo+': chave ausente');
+    assert.ok(!(await page.textContent('body')).includes('JBSW'),rotulo+': chave ausente');
   };
-  await abrir();
-  roteiro={'/api/entrar':[{json:{etapa:'liberacao'}}],'/api/entrar/liberacao':[{status:410,json:{}}]};
-  await senha();await passo('Digite o código de liberação.');
-  await page.getByLabel('Código de liberação',{exact:true}).fill('k3m7q-x2zpa');await page.getByRole('button',{name:'Continuar',exact:true}).click();
-  await passo('Entre para trabalhar.');await alerta('O tempo para concluir a entrada acabou.');
-  await abrir();
-  roteiro={'/api/entrar':[{json:{etapa:'liberacao'}}],
-    '/api/entrar/liberacao':[{status:401,json:{erro:'Código de liberação não confere ou venceu. Peça um novo à direção da clínica.'}},{json:{etapa:'cadastro',conta:'Clínica SemDor (ana) '+ataque,chave:'JBSW Y3DP EHPK 3PXP',qrSvg:qrMalicioso}}],
-    '/api/entrar/cadastro':[{status:401,json:{}},{json:{modo:'equipe',destinos:['posto'],recuperacao}}]};
+  const convite=page.getByRole('dialog',{name:'Proteja sua conta'});
+  const semFator={json:{modo:'equipe',destinos:['posto'],convidarSegundoFator:true}};
+  const dadosQr={json:{conta:'Clínica SemDor (ana) '+ataque,chave:'JBSW Y3DP EHPK 3PXP',qrSvg:qrMalicioso}};
+  const itemAtivar=page.getByRole('button',{name:'Ativar verificação em duas etapas'});
+  async function verItemConta(visivel,rotulo){
+    await page.setViewportSize({width:1280,height:900});
+    assert.equal(await itemAtivar.isVisible(),visivel,rotulo);
+    if(visivel)assert.equal(await page.getByRole('group',{name:'Conta'}).isVisible(),true,'Item em grupo próprio "Conta"');
+    await page.setViewportSize({width:390,height:844});
+  }
+  await abrir();ativo=false;
+  roteiro={'/api/entrar':[semFator]};
   await senha();
-  await passo('Digite o código de liberação.');
-  assert.equal(await focado(),'codigo-verificacao','Foco no código de liberação');
-  assert.ok((await page.textContent('#conteudo')).includes('Para proteger sua conta, o primeiro acesso ao portal precisa do código que a direção da clínica entrega pessoalmente. Ele vale uma vez.'));
-  const liberacao=page.getByLabel('Código de liberação',{exact:true});
-  assert.equal(await liberacao.getAttribute('autocomplete'),'off');
-  assert.ok(Number(await liberacao.getAttribute('maxlength'))>=20);
-  assert.equal(await page.getByLabel('Confiar neste dispositivo por 30 dias').count(),0);
-  await semQr('Liberação');await cabe('Liberação');await wcag('Liberação');
-  await liberacao.fill('aaaaa-bbbbb');await page.getByRole('button',{name:'Continuar',exact:true}).click();
-  await alerta('Código de liberação não confere ou venceu.');
-  assert.equal(await liberacao.inputValue(),'','Código de liberação apagado após a falha');
-  assert.equal(await liberacao.getAttribute('aria-invalid'),'true');
-  assert.equal(await focado(),'codigo-verificacao');
-  await semQr('Liberação recusada');
-  await liberacao.fill(' K3M7Q X2ZPA ');await page.getByRole('button',{name:'Continuar',exact:true}).click();
+  await convite.waitFor();
+  assert.ok((await convite.innerText()).includes('Ative a verificação em duas etapas: além da senha, o portal vai pedir um código de 6 números do seu celular. Leva cerca de um minuto.'));
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'convite-ativar','Foco em "Ativar agora"');
+  assert.equal(await page.evaluate(()=>document.querySelector('#convite-2fa').matches(':modal')),true,'Convite modal (foco preso)');
+  await semQr('Convite');
+  const violacoesConvite=(await new AxeBuilder({page}).include('#convite-2fa').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations.map(v=>v.id);
+  assert.deepEqual(violacoesConvite,[],'Convite sem violação WCAG AA');
+  await cabe('Convite');
+  await page.getByRole('button',{name:'Agora não'}).click();
+  await passo('Meu dia');
+  assert.equal(await convite.count(),0);
+  await verItemConta(true,'Sem segundo fator: item de ativação no menu');
+  assert.equal(corpos.filter(c=>c.p.startsWith('/api/conta/')).length,0,'"Agora não" não chama a ativação');
+
+  // 6b. Nova entrada: o convite volta; "Ativar agora" → QR limpo → código errado → certo → códigos → posto.
+  await abrir();ativo=false;
+  roteiro={'/api/entrar':[semFator],'/api/conta/segundo-fator/iniciar':[dadosQr],
+    '/api/conta/segundo-fator/ativar':[{status:401,json:{erro:'Código não confere.'}},{json:{recuperacao}}]};
+  await senha();
+  await convite.waitFor();await semQr('Convite repetido');
+  await page.getByRole('button',{name:'Ativar agora'}).click();
   await passo('Proteja sua conta em 1 minuto.');
-  const corposLiberacao=corpos.filter(c=>c.p==='/api/entrar/liberacao').slice(-2).map(c=>c.corpo);
-  assert.deepEqual(corposLiberacao[0],{codigo:'aaaaa-bbbbb',confiar:false});
-  assert.equal(corposLiberacao[1].confiar,false);
-  assert.equal(corposLiberacao[1].codigo.replace(/[^a-z0-9]/g,''),'k3m7qx2zpa','Liberação vai aparada e em minúsculas');
-  assert.equal(await focado(),'entrada-titulo','Foco no título do primeiro acesso');
+  assert.deepEqual(corpos.filter(c=>c.p==='/api/conta/segundo-fator/iniciar').slice(-1)[0].corpo,{});
+  assert.equal(await focado(),'entrada-titulo','Foco no título da ativação');
   const texto=await page.textContent('#conteudo');
-  assert.ok(texto.includes('Isso substitui o antigo código do tablet.'));
   assert.ok(texto.includes('Não consegue ler? Digite a chave:'));
   assert.equal(await page.locator('#entrada-chave').innerText(),'JBSW Y3DP EHPK 3PXP');
   assert.ok(texto.includes('<img'),'Conta do servidor como texto');
@@ -224,15 +231,22 @@ try{
     desenhos:svg.querySelectorAll('rect,path').length,viewBox:svg.getAttribute('viewBox')}));
   assert.deepEqual(limpo,{proibidos:0,eventos:[],urls:false,desenhos:3,viewBox:'0 0 29 29'},'Só desenho sobrevive no QR');
   assert.equal(await page.evaluate(()=>window.__qr||window.__injecao),undefined,'Nada do QR executou');
-  await cabe('Primeiro acesso');await wcag('Primeiro acesso');
-  await page.getByLabel('Código de 6 números do aplicativo').fill('444444');await page.getByRole('button',{name:'Ativar e entrar'}).click();
+  await cabe('Ativação');await wcag('Ativação');
+  // Sair para o autenticador e voltar não troca a tela.
+  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#entrada-chave').count(),1,'Voltar do autenticador mantém a ativação');
+  await page.getByLabel('Código de 6 números do aplicativo').fill('444444');await page.getByRole('button',{name:'Ativar verificação',exact:true}).click();
   await alerta('Código não confere');
   assert.equal(await page.getByLabel('Código de 6 números do aplicativo').inputValue(),'');
-  await page.getByLabel('Código de 6 números do aplicativo').fill('555 555');await page.getByRole('button',{name:'Ativar e entrar'}).click();
+  assert.equal(await page.getByLabel('Código de 6 números do aplicativo').getAttribute('aria-invalid'),'true');
+  await page.getByLabel('Código de 6 números do aplicativo').fill('555 555');
+  await page.getByLabel('Confiar neste dispositivo por 30 dias').check();
+  await page.getByRole('button',{name:'Ativar verificação',exact:true}).click();
   await passo('Guarde seus códigos de recuperação.');
   assert.equal(await focado(),'entrada-titulo');
   assert.deepEqual(await page.locator('#codigos-recuperacao code').allInnerTexts(),recuperacao);
-  assert.deepEqual(corpos.filter(c=>c.p==='/api/entrar/cadastro').slice(-1)[0].corpo,{codigo:'555555',confiar:false});
+  assert.deepEqual(corpos.filter(c=>c.p==='/api/conta/segundo-fator/ativar').slice(-1)[0].corpo,{codigo:'555555',confiar:true});
   await cabe('Códigos de recuperação');await wcag('Códigos de recuperação');
   await page.getByRole('button',{name:'Copiar códigos'}).click();
   await page.getByText('Códigos copiados.').waitFor();
@@ -245,6 +259,52 @@ try{
   await page.getByRole('button',{name:'Já guardei, continuar'}).click();
   await passo('Meu dia');
   assert.equal(await page.locator('#codigos-recuperacao').count(),0,'Códigos somem ao continuar');
+  await verItemConta(false,'Segundo fator ativo: item de ativação some');
+
+  // 6c. /iniciar 409 (já ativo): avisa e segue para o destino.
+  await abrir();ativo=false;
+  roteiro={'/api/entrar':[semFator],'/api/conta/segundo-fator/iniciar':[{status:409,json:{erro:'A verificação em duas etapas já está ativa.'}}]};
+  await senha();await convite.waitFor();
+  await page.getByRole('button',{name:'Ativar agora'}).click();
+  await passo('Meu dia');
+  await page.getByText('A verificação em duas etapas já está ativa.').waitFor();
+  await semQr('Depois do 409');
+
+  // 6d. /ativar 410: volta ao convite com o aviso; "Voltar" na ativação também volta ao convite.
+  await abrir();ativo=false;
+  roteiro={'/api/entrar':[semFator],'/api/conta/segundo-fator/iniciar':[dadosQr,dadosQr],'/api/conta/segundo-fator/ativar':[{status:410,json:{}}]};
+  await senha();await convite.waitFor();
+  await page.getByRole('button',{name:'Ativar agora'}).click();await passo('Proteja sua conta em 1 minuto.');
+  await page.getByLabel('Código de 6 números do aplicativo').fill('666666');await page.getByRole('button',{name:'Ativar verificação',exact:true}).click();
+  await convite.waitFor();
+  await page.locator('#convite-2fa').getByRole('alert').filter({hasText:'O tempo para ativar acabou.'}).waitFor();
+  await semQr('Convite após 410');
+  await page.getByRole('button',{name:'Ativar agora'}).click();await passo('Proteja sua conta em 1 minuto.');
+  await page.getByRole('button',{name:'Voltar'}).click();await convite.waitFor();
+  await page.keyboard.press('Escape');
+  await passo('Meu dia');
+
+  // 6e. Item do menu: a mesma ativação dentro do posto.
+  await verItemConta(true,'Ainda sem segundo fator');
+  roteiro={'/api/conta/segundo-fator/iniciar':[dadosQr],'/api/conta/segundo-fator/ativar':[{json:{recuperacao}}]};
+  await page.setViewportSize({width:1280,height:900});
+  await itemAtivar.click();
+  await passo('Proteja sua conta em 1 minuto.');
+  await page.getByLabel('Código de 6 números do aplicativo').fill('777777');await page.getByRole('button',{name:'Ativar verificação',exact:true}).click();
+  await passo('Guarde seus códigos de recuperação.');
+  await page.getByRole('button',{name:'Já guardei, continuar'}).click();
+  await passo('Meu dia');
+  await page.setViewportSize({width:390,height:844});
+  await verItemConta(false,'Ativado pelo menu: item some');
+  await page.reload();await passo('Meu dia');
+  await verItemConta(false,'Depois de recarregar, /api/sessao manda');
+
+  // 6f. Destino gestão continua indo para /gestao/ depois do convite (Esc = "Agora não").
+  await abrir();ativo=false;
+  roteiro={'/api/entrar':[{json:{modo:'equipe',destinos:['gestao','posto'],convidarSegundoFator:true}}]};
+  await senha();await convite.waitFor();
+  await Promise.all([page.waitForURL(base+'/gestao/'),page.keyboard.press('Escape')]);
+  await passo('Gestão fictícia');
 
   // 7. Destino prioritário gestão: navega direto, também para quem tem os dois.
   for(const destinos of [['gestao'],['gestao','posto']]){
@@ -296,11 +356,25 @@ try{
   await page.getByLabel('Código de 6 números').fill('888888');await page.getByRole('button',{name:'Confirmar e entrar'}).click();
   await passo('Termos de hoje');
 
+  // 9b. Portal de termos: convite também aparece; voltar do autenticador não troca a tela de ativação.
+  await abrir('/');ativo=false;
+  roteiro={'/api/entrar':[{json:{modo:'equipe',destinos:['posto'],convidarSegundoFator:true}}],'/api/conta/segundo-fator/iniciar':[dadosQr]};
+  await senha('Entrar com segurança');await convite.waitFor();
+  await page.getByRole('button',{name:'Ativar agora'}).click();await passo('Proteja sua conta em 1 minuto.');
+  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('#entrada-chave').count(),1,'Portal de termos mantém a ativação ao voltar do autenticador');
+  await cabe('Portal de termos, ativação');
+  await page.getByRole('button',{name:'Voltar'}).click();await convite.waitFor();
+  await page.getByRole('button',{name:'Agora não'}).click();
+  await passo('Termos de hoje');
+
   // 10. Nada do antigo código do tablet, e nenhum segredo em URL.
   assert.ok(corpos.length>10);
   for(const {p,corpo} of corpos)assert.ok(!('codigoTablet' in corpo),'Corpo sem codigoTablet: '+p);
+  assert.ok(!urls.some(u=>/\/api\/entrar\/(liberacao|cadastro)/.test(u)),'Nenhuma chamada a liberação ou cadastro');
   for(const u of urls)assert.ok(!/senha|codigo=|\d{6}|k3m7q/i.test(new URL(u).search+new URL(u).hash),'Sem segredo na URL: '+u);
   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0,'Nada no armazenamento do navegador');
   assert.deepEqual(erros,[],'Sem erro de página');
-  console.log('Entrada com autenticador: código, primeiro acesso, recuperação, falhas, 410, destinos, QR limpo, 320–820 px com fonte 200% e WCAG passaram.');
+  console.log('Entrada com autenticador: código, convite opcional, ativação, recuperação, falhas, 409/410, destinos, QR limpo, 320–820 px com fonte 200% e WCAG passaram.');
 }finally{await browser.close();server.close();}

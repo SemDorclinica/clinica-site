@@ -4,13 +4,15 @@
 // o seu api(), o seu montar() e as classes do seu visual; o percurso é um só.
 //
 // Contrato da API (os POSTs levam X-CSRF-TOKEN pelo api() da página):
-//   POST /api/entrar            {login, senha}      → {etapa:'codigo'} | {etapa:'liberacao'} | {modo:'equipe', destinos}
-//   POST /api/entrar/liberacao  {codigo, confiar}   → {etapa:'cadastro', conta, chave, qrSvg}   (401 código errado; 410 entrada vencida)
-//   POST /api/entrar/codigo     {codigo, confiar}   → {modo:'equipe', destinos}            (401 código errado; 410 entrada vencida)
-//   POST /api/entrar/cadastro   {codigo, confiar}   → {modo:'equipe', destinos, recuperacao}
-//   POST /api/entrar/recuperacao{codigo, confiar}   → {modo:'equipe', destinos}
+//   POST /api/entrar             {login, senha}    → {etapa:'codigo'} | {modo:'equipe', destinos, convidarSegundoFator}
+//   POST /api/entrar/codigo      {codigo, confiar} → {modo:'equipe', destinos}   (401 código errado; 410 entrada vencida)
+//   POST /api/entrar/recuperacao {codigo, confiar} → {modo:'equipe', destinos}
+// O segundo fator é OPCIONAL: quem ainda não ativou entra só com a senha e recebe o convite
+// (convidarSegundoFator:true) a cada entrada, até ativar. A ativação é feita dentro da sessão:
+//   POST /api/conta/segundo-fator/iniciar {}               → {conta, chave, qrSvg}   (409 já ativa; 401 sem sessão)
+//   POST /api/conta/segundo-fator/ativar  {codigo, confiar} → {recuperacao:[...]}    (401 código errado; 410 vencida)
 // Senha e códigos ficam só nos campos e na memória do envio: nada vai para a URL,
-// para o armazenamento do navegador ou para o console.
+// para o armazenamento do navegador ou para o console. Nenhuma recusa do convite é guardada.
 
 const SVG='http://www.w3.org/2000/svg';
 const ELEMENTOS_QR=new Set(['svg','g','path','rect','polygon','polyline','circle','line','title','desc']);
@@ -74,6 +76,7 @@ export function criarEntrada({
   aoPosto,                // async ({gestao}) => segue para o fluxo atual da página
   navegar=url=>location.assign(url),
   informar,               // (texto) => aviso passageiro; sem ele, escreve na linha de status da tela
+  sessaoPerdida,          // () => a sessão acabou durante a ativação; sem ele, volta ao usuário e senha
   classes={cartao:'folha entrada',sobre:'selo',suave:'suave'},
   abertura={}             // textos do primeiro passo (objeto ou função)
 }){
@@ -86,7 +89,7 @@ export function criarEntrada({
     aviso:'',
     ...(typeof abertura==='function'?abertura():abertura)
   });
-  let ocupado=false;
+  let ocupado=false,fluxo=false;
 
   const confiarHTML=`<div class="entrada-confiar"><label for="confiar"><input id="confiar" name="confiar" type="checkbox" aria-describedby="confiar-ajuda"><span>Confiar neste dispositivo por 30 dias</span></label><small id="confiar-ajuda">Não marque em computador compartilhado ou de uso público.</small></div>`;
   const erroHTML='<p id="erro" class="erro" role="alert"></p>';
@@ -108,6 +111,7 @@ export function criarEntrada({
     if(texto)setTimeout(()=>{if(el.isConnected)el.textContent=texto;},30);
   }
   function status(texto){const el=$('#entrada-status');if(el)el.textContent=texto;}
+  const avisar=t=>{if(informar)informar(t);else status(t);};
   const mensagem=(e,padroes)=>(e?.servidor&&String(e.servidor))||padroes[e?.status]||e?.message||'Não foi possível concluir. Tente novamente.';
 
   async function enviar(form,acao){
@@ -123,29 +127,34 @@ export function criarEntrada({
     }
   }
 
-  async function seguir(resposta){
-    // destinos vem em ordem de prioridade: o primeiro decide para onde ir; os outros
-    // ficam alcançáveis (no posto, "gestao" vira o item Gestão do menu).
-    const destinos=Array.isArray(resposta?.destinos)?resposta.destinos:[];
-    if(destinos[0]==='gestao'){status('Abrindo a gestão…');navegar('/gestao/');return;}
+  // destinos vem em ordem de prioridade: o primeiro decide para onde ir; os outros
+  // ficam alcançáveis (no posto, "gestao" vira o item Gestão do menu).
+  async function rotear(destinos){
+    fluxo=false;
+    const lista=Array.isArray(destinos)?destinos:[];
+    if(lista[0]==='gestao'){status('Abrindo a gestão…');navegar('/gestao/');return;}
     // "posto" ou sem destinos (versão anterior da API): a página confere a sessão como antes.
-    await aoPosto({gestao:destinos.includes('gestao')});
+    await aoPosto({gestao:lista.includes('gestao')});
+  }
+
+  // Sessão aberta. Quem ainda não ativou o segundo fator vê o convite em toda entrada.
+  async function seguir(resposta){
+    const destinos=Array.isArray(resposta?.destinos)?[...resposta.destinos]:[];
+    if(resposta?.convidarSegundoFator===true)return convidar(destinos);
+    return rotear(destinos);
   }
 
   async function concluirEtapa(resposta){
     if(resposta?.etapa==='codigo')return passoCodigo();
-    // Primeiro acesso: a senha sozinha não cadastra celular; antes vem o código de liberação
-    // entregue pela direção. O QR e a chave só chegam depois dele.
-    if(resposta?.etapa==='liberacao')return passoLiberacao();
-    if(resposta?.etapa==='cadastro')return passoCadastro(resposta);
     return seguir(resposta);
   }
 
   function mostrar(mensagemInicial=''){
+    fluxo=false;
     const a=textosAbertura();
     montar(cartao(a.sobre,a.titulo,`<p class="${classes.suave}">${esc(a.texto)}</p>${a.aviso||''}<form id="login" class="entrada-form" novalidate><label for="usuario">Usuário</label><input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80"><label for="senha">Senha</label><input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="200">${erroHTML}<button type="submit">${esc(a.botao)}</button><div class="entrada-links"><button type="button" class="entrada-acao-link" id="esqueci-senha">Esqueci minha senha</button></div>${statusHTML}</form>${rodapeHTML}`));
     const form=$('#login');
-    $('#esqueci-senha').onclick=()=>{const t='Peça à direção da clínica para redefinir sua senha.';if(informar)informar(t);else status(t);};
+    $('#esqueci-senha').onclick=()=>avisar('Peça à direção da clínica para redefinir sua senha.');
     form.onsubmit=e=>{
       e.preventDefault();
       const login=$('#usuario').value,senha=$('#senha').value;
@@ -170,8 +179,8 @@ export function criarEntrada({
     else if(!document.activeElement||document.activeElement===document.body||document.activeElement.tagName==='MAIN')focar('#usuario');
   }
 
-  // Envio comum das três verificações de segundo fator.
-  function prepararVerificacao({caminho,ler,invalido,aposSucesso,naoConfere='Código não confere. Confira se o relógio do celular está certo e digite o código atual.'}){
+  // Envio comum das verificações de código (entrada e ativação).
+  function prepararVerificacao({caminho,ler,invalido,aposSucesso,aoExpirar,aoVoltar}){
     const form=$('#verificacao');
     form.onsubmit=e=>{
       e.preventDefault();
@@ -183,9 +192,9 @@ export function criarEntrada({
         let resposta;
         try{resposta=await api(caminho,{codigo,confiar});}
         catch(falha){
-          if(falha?.status===410){mostrar(mensagem(falha,{410:'O tempo para concluir a entrada acabou. Entre novamente com usuário e senha.'}));return;}
+          if(falha?.status===410){aoExpirar(falha);return;}
           if(campo.isConnected)campo.value='';
-          erro(mensagem(falha,{401:naoConfere,429:'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.'}),['#codigo-verificacao']);
+          erro(mensagem(falha,{401:'Código não confere. Confira se o relógio do celular está certo e digite o código atual.',429:'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.'}),['#codigo-verificacao']);
           focar('#codigo-verificacao');return;
         }
         if(campo.isConnected)campo.value='';
@@ -193,47 +202,75 @@ export function criarEntrada({
         catch(falha){erro(mensagem(falha,{}));}
       });
     };
-    $('#voltar-entrada').onclick=()=>{if(!ocupado)mostrar();};
+    $('#voltar-entrada').onclick=()=>{if(!ocupado)aoVoltar();};
   }
+  const expirouEntrada=falha=>mostrar(mensagem(falha,{410:'O tempo para concluir a entrada acabou. Entre novamente com usuário e senha.'}));
 
   function passoCodigo(){
     montar(cartao('Verificação em duas etapas','Digite o código do seu autenticador.',`<p id="texto-passo" class="${classes.suave}">Abra o Google Authenticator ou o Microsoft Authenticator no seu celular e digite os 6 números de “Clínica SemDor”.</p><form id="verificacao" class="entrada-form" novalidate>${codigoHTML('Código de 6 números','texto-passo')}${confiarHTML}${erroHTML}<button type="submit">Confirmar e entrar</button><div class="entrada-links"><button type="button" class="entrada-acao-link" id="usar-recuperacao">Perdi o celular: usar código de recuperação</button><button type="button" class="entrada-acao-link" id="voltar-entrada">Voltar</button></div>${statusHTML}</form>${rodapeHTML}`));
-    prepararVerificacao({caminho:'/entrar/codigo',ler:normalizarCodigo,invalido:'Digite os 6 números que aparecem no aplicativo.',aposSucesso:seguir});
+    prepararVerificacao({caminho:'/entrar/codigo',ler:normalizarCodigo,invalido:'Digite os 6 números que aparecem no aplicativo.',aposSucesso:seguir,aoExpirar:expirouEntrada,aoVoltar:()=>mostrar()});
     $('#usar-recuperacao').onclick=()=>{if(!ocupado)passoRecuperacao();};
     focar('#codigo-verificacao');
   }
 
   function passoRecuperacao(){
     montar(cartao('Verificação em duas etapas','Use um código de recuperação.',`<p id="texto-passo" class="${classes.suave}">Digite um dos códigos que você guardou ao ativar o autenticador. Cada código vale uma única vez. Depois de entrar, peça à direção para ativar o autenticador no celular novo.</p><form id="verificacao" class="entrada-form" novalidate><label for="codigo-verificacao">Código de recuperação</label><input id="codigo-verificacao" class="entrada-codigo" name="codigo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" aria-describedby="texto-passo">${confiarHTML}${erroHTML}<button type="submit">Confirmar e entrar</button><div class="entrada-links"><button type="button" class="entrada-acao-link" id="usar-autenticador">Usar o código do autenticador</button><button type="button" class="entrada-acao-link" id="voltar-entrada">Voltar</button></div>${statusHTML}</form>${rodapeHTML}`));
-    prepararVerificacao({caminho:'/entrar/recuperacao',ler:normalizarRecuperacao,invalido:'Digite o código de recuperação como foi entregue, por exemplo k3m7q-x2zpa.',aposSucesso:seguir});
+    prepararVerificacao({caminho:'/entrar/recuperacao',ler:normalizarRecuperacao,invalido:'Digite o código de recuperação como foi entregue, por exemplo k3m7q-x2zpa.',aposSucesso:seguir,aoExpirar:expirouEntrada,aoVoltar:()=>mostrar()});
     $('#usar-autenticador').onclick=()=>{if(!ocupado)passoCodigo();};
     focar('#codigo-verificacao');
   }
 
-  function passoLiberacao(){
-    montar(cartao('Primeiro acesso','Digite o código de liberação.',`<p id="texto-passo" class="${classes.suave}">Para proteger sua conta, o primeiro acesso ao portal precisa do código que a direção da clínica entrega pessoalmente. Ele vale uma vez.</p><form id="verificacao" class="entrada-form" novalidate><label for="codigo-verificacao">Código de liberação</label><input id="codigo-verificacao" class="entrada-codigo" name="codigo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" aria-describedby="texto-passo">${erroHTML}<button type="submit">Continuar</button><div class="entrada-links"><button type="button" class="entrada-acao-link" id="voltar-entrada">Voltar</button></div>${statusHTML}</form>${rodapeHTML}`));
-    // Sem a caixa "confiar" aqui: a confiança no dispositivo é decidida na ativação do autenticador.
-    prepararVerificacao({caminho:'/entrar/liberacao',ler:normalizarRecuperacao,invalido:'Digite o código de liberação como foi entregue, por exemplo k3m7q-x2zpa.',
-      naoConfere:'Código de liberação não confere ou venceu. Peça um novo à direção da clínica.',
-      aposSucesso:r=>r?.etapa==='cadastro'?passoCadastro(r):concluirEtapa(r)});
-    focar('#codigo-verificacao');
+  // Convite em <dialog> modal (o navegador prende o foco). Esc ou "Agora não" seguem para
+  // destinos[0]; nada é lembrado, então o convite volta na próxima entrada.
+  function convidar(destinos,aviso=''){
+    fluxo=true;
+    montar(cartao('Acesso da equipe','Acesso confirmado.',`<p class="${classes.suave}">Escolha como continuar na janela aberta.</p>${statusHTML}`));
+    document.querySelector('#convite-2fa')?.remove();
+    const d=document.createElement('dialog');
+    d.id='convite-2fa';d.className='convite-2fa';
+    d.setAttribute('aria-labelledby','convite-2fa-titulo');d.setAttribute('aria-describedby','convite-2fa-texto');
+    d.innerHTML=`<form method="dialog"><h2 id="convite-2fa-titulo">Proteja sua conta</h2><p id="convite-2fa-texto">Ative a verificação em duas etapas: além da senha, o portal vai pedir um código de 6 números do seu celular. Leva cerca de um minuto.</p><p id="convite-2fa-erro" class="erro" role="alert"></p><div class="convite-2fa-acoes"><button value="ativar" id="convite-ativar" autofocus>Ativar agora</button><button value="depois" id="convite-depois" class="secundario">Agora não</button></div></form>`;
+    document.body.append(d);
+    d.addEventListener('close',()=>{
+      const escolha=d.returnValue;d.remove();
+      if(escolha==='ativar')iniciarAtivacao({aoConcluir:()=>rotear(destinos),aoCancelar:msg=>convidar(destinos,msg)}).catch(e=>avisar(mensagem(e,{})));
+      else rotear(destinos).catch(e=>avisar(mensagem(e,{})));
+    },{once:true});
+    d.showModal();
+    if(aviso)setTimeout(()=>{const el=d.querySelector('#convite-2fa-erro');if(el)el.textContent=aviso;},30);
   }
 
-  function passoCadastro(dados){
+  // Ativação dentro da sessão: o QR e a chave só existem depois de /iniciar.
+  async function iniciarAtivacao(ctx){
+    fluxo=true;
+    let dados;
+    try{dados=await api('/conta/segundo-fator/iniciar',{});}
+    catch(falha){
+      if(falha?.status===401){fluxo=false;if(sessaoPerdida)sessaoPerdida();else mostrar('Sua sessão terminou. Entre novamente.');return;}
+      if(falha?.status===409){avisar(mensagem(falha,{409:'A verificação em duas etapas já está ativa nesta conta.'}));return ctx.aoConcluir();}
+      return ctx.aoCancelar(mensagem(falha,{}));
+    }
+    passoAtivacao(dados,ctx);
+  }
+
+  function passoAtivacao(dados,ctx){
     const conta=dados?.conta?`<p class="entrada-conta ${classes.suave}">Conta: <strong>${esc(dados.conta)}</strong></p>`:'';
-    montar(cartao('Primeiro acesso','Proteja sua conta em 1 minuto.',`<p id="texto-passo" class="${classes.suave}">A partir de agora, além da senha, o sistema pede um código que só o seu celular gera. Isso substitui o antigo código do tablet.</p><ol class="entrada-passos"><li>Instale o <strong>Google Authenticator</strong> ou o <strong>Microsoft Authenticator</strong> no seu celular.</li><li>No aplicativo, toque em <strong>+</strong> e leia o código abaixo com a câmera.</li><li>Digite o código de 6 números que aparecer no aplicativo.</li></ol><figure class="entrada-qr-bloco"><div id="entrada-qr" class="entrada-qr"></div><figcaption><span>Não consegue ler? Digite a chave:</span><code id="entrada-chave" class="entrada-chave">${esc(dados?.chave)}</code>${conta}</figcaption></figure><form id="verificacao" class="entrada-form" novalidate>${codigoHTML('Código de 6 números do aplicativo','texto-passo')}${confiarHTML}${erroHTML}<button type="submit">Ativar e entrar</button><div class="entrada-links"><button type="button" class="entrada-acao-link" id="voltar-entrada">Voltar</button></div>${statusHTML}</form>${rodapeHTML}`));
+    montar(cartao('Verificação em duas etapas','Proteja sua conta em 1 minuto.',`<p id="texto-passo" class="${classes.suave}">Além da senha, o portal vai pedir um código que só o seu celular gera.</p><ol class="entrada-passos"><li>Instale o <strong>Google Authenticator</strong> ou o <strong>Microsoft Authenticator</strong> no seu celular.</li><li>No aplicativo, toque em <strong>+</strong> e leia o código abaixo com a câmera.</li><li>Digite o código de 6 números que aparecer no aplicativo.</li></ol><figure class="entrada-qr-bloco"><div id="entrada-qr" class="entrada-qr"></div><figcaption><span>Não consegue ler? Digite a chave:</span><code id="entrada-chave" class="entrada-chave">${esc(dados?.chave)}</code>${conta}</figcaption></figure><form id="verificacao" class="entrada-form" novalidate>${codigoHTML('Código de 6 números do aplicativo','texto-passo')}${confiarHTML}${erroHTML}<button type="submit">Ativar verificação</button><div class="entrada-links"><button type="button" class="entrada-acao-link" id="voltar-entrada">Voltar</button></div>${statusHTML}</form>${rodapeHTML}`));
     const lugar=$('#entrada-qr'),svg=svgSeguro(dados?.qrSvg);
     if(svg){svg.setAttribute('aria-label','QR code para cadastrar a conta no aplicativo autenticador');lugar.append(svg);}
     else{lugar.classList.add('entrada-qr-ausente');lugar.textContent='O QR code não pôde ser exibido. Use a chave ao lado.';}
-    prepararVerificacao({caminho:'/entrar/cadastro',ler:normalizarCodigo,invalido:'Digite os 6 números que aparecem no aplicativo.',aposSucesso:r=>Array.isArray(r?.recuperacao)&&r.recuperacao.length?mostrarRecuperacao(r):seguir(r)});
+    prepararVerificacao({caminho:'/conta/segundo-fator/ativar',ler:normalizarCodigo,invalido:'Digite os 6 números que aparecem no aplicativo.',
+      aposSucesso:r=>Array.isArray(r?.recuperacao)&&r.recuperacao.length?mostrarRecuperacao(r.recuperacao,ctx.aoConcluir):ctx.aoConcluir(),
+      aoExpirar:falha=>ctx.aoCancelar(mensagem(falha,{410:'O tempo para ativar acabou. Comece de novo.'})),
+      aoVoltar:()=>ctx.aoCancelar('')});
     focar('#entrada-titulo');
   }
 
-  function mostrarRecuperacao(resposta){
-    // Só o necessário para seguir fica guardado; os códigos saem da memória ao continuar.
-    let codigos=resposta.recuperacao.map(String);const proximo={modo:resposta.modo,destinos:resposta.destinos};
-    montar(cartao('Autenticador ativado','Guarde seus códigos de recuperação.',`<p id="texto-passo" class="${classes.suave}">Se você perder ou trocar de celular, cada código abaixo permite entrar <strong>uma única vez</strong>. Eles aparecem <strong>só agora</strong>: copie e guarde em lugar seguro, fora deste dispositivo — por exemplo, no seu gerenciador de senhas ou impressos.</p><ol id="codigos-recuperacao" class="entrada-codigos" aria-label="Códigos de recuperação">${codigos.map(c=>`<li><code>${esc(c)}</code></li>`).join('')}</ol><div class="entrada-acoes"><button type="button" class="secundario" id="copiar-codigos">Copiar códigos</button><button type="button" id="continuar-entrada">Já guardei, continuar</button></div>${erroHTML}${statusHTML}${rodapeHTML}`));
-    const lista=$('#codigos-recuperacao');
+  function mostrarRecuperacao(lista,continuar){
+    // Os códigos saem da memória ao continuar.
+    let codigos=lista.map(String);
+    montar(cartao('Verificação ativada','Guarde seus códigos de recuperação.',`<p id="texto-passo" class="${classes.suave}">Se você perder ou trocar de celular, cada código abaixo permite entrar <strong>uma única vez</strong>. Eles aparecem <strong>só agora</strong>: copie e guarde em lugar seguro, fora deste dispositivo — por exemplo, no seu gerenciador de senhas ou impressos.</p><ol id="codigos-recuperacao" class="entrada-codigos" aria-label="Códigos de recuperação">${codigos.map(c=>`<li><code>${esc(c)}</code></li>`).join('')}</ol><div class="entrada-acoes"><button type="button" class="secundario" id="copiar-codigos">Copiar códigos</button><button type="button" id="continuar-entrada">Já guardei, continuar</button></div>${erroHTML}${statusHTML}${rodapeHTML}`));
+    const ol=$('#codigos-recuperacao');
     $('#copiar-codigos').onclick=async()=>{
       const texto=codigos.join('\n');
       try{
@@ -242,7 +279,7 @@ export function criarEntrada({
         status('Códigos copiados. Cole em um lugar seguro antes de continuar.');
       }catch{
         const selecao=getSelection(),faixa=document.createRange();
-        faixa.selectNodeContents(lista);selecao.removeAllRanges();selecao.addRange(faixa);
+        faixa.selectNodeContents(ol);selecao.removeAllRanges();selecao.addRange(faixa);
         status('Os códigos estão selecionados. Use Ctrl+C (ou Copiar no menu do aparelho) para copiar.');
       }
     };
@@ -250,12 +287,19 @@ export function criarEntrada({
       if(ocupado)return;
       ocupado=true;
       codigos=[];getSelection()?.removeAllRanges();
-      try{await seguir(proximo);}
+      try{await continuar();}
       catch(falha){erro(mensagem(falha,{}));}
       finally{ocupado=false;}
     };
     focar('#entrada-titulo');
   }
 
-  return {mostrar};
+  return {
+    mostrar,
+    // Item "Ativar verificação em duas etapas" do posto: o mesmo percurso, já dentro da sessão.
+    ativarSegundoFator:({aoConcluir,aoCancelar})=>iniciarAtivacao({aoConcluir:()=>{fluxo=false;return aoConcluir();},aoCancelar:msg=>{fluxo=false;if(msg)avisar(msg);return aoCancelar();}}),
+    // Convite, ativação ou códigos na tela: a revalidação da página não deve trocar a tela
+    // (no celular, a pessoa sai para o autenticador e volta).
+    emFluxo:()=>fluxo
+  };
 }

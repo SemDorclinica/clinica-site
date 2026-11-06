@@ -47,7 +47,7 @@ matchMedia('(max-width: 600px)').addEventListener('change',fecharMenuAreas);
 function limpar(){geracao++;progressoInfusao.limpar();clearTimeout(inatividade);inatividade=undefined;pingPendente=null;erroPing=null;ultimaTentativaPing=0;limparPdf();posto.limparContadores();clearTimeout(ocultarTimer);ocultarTimer=undefined;const mensagem=document.querySelector('#mensagem');mensagem.textContent='';mensagem.hidden=true;estado.registro=null;estado.rascunho=null;estado.ficha=null;estado.infusao=null;estado.alterado=false;envios.clear();if(dialog.open)dialog.close();dialog.replaceChildren();}
 function atualizarSelecaoNavegacao(){
   const pagina=estado.pagina;
-  const selecionado=({agenda:'meu-dia',atendimento:'meu-dia','planejamento-enfermagem':'nav-planejamento','sessoes-enfermagem':'nav-enfermagem',infusoes:'nav-infusoes',infusao:'nav-infusoes',pendencias:'nav-pendencias',documentos:'nav-documentos',pacientes:'nav-pacientes',ficha:'nav-pacientes',modelos:'nav-modelos'})[pagina];
+  const selecionado=({agenda:'meu-dia',atendimento:'meu-dia','planejamento-enfermagem':'nav-planejamento','sessoes-enfermagem':'nav-enfermagem',infusoes:'nav-infusoes',infusao:'nav-infusoes',pendencias:'nav-pendencias',documentos:'nav-documentos',pacientes:'nav-pacientes',ficha:'nav-pacientes',modelos:'nav-modelos',conta:'nav-segundo-fator'})[pagina];
   document.querySelectorAll('.topbar .nav-item').forEach(item=>{
     if(item.id===selecionado)item.setAttribute('aria-current','page');
     else item.removeAttribute('aria-current');
@@ -94,10 +94,11 @@ const entradaEquipe=criarEntrada({
   montar,esc,informar:t=>toast(t),
   api:(caminho,corpo)=>api(caminho,corpo,{entrada:true}),
   renovarCsrf:async()=>{estado.csrf=(await api('/sessao',undefined,{entrada:true})).csrf;},
-  aoPosto:async({gestao})=>{estado.gestao=gestao;canal?.postMessage('revalidar');await iniciar();}
+  aoPosto:async({gestao})=>{estado.gestao=gestao;canal?.postMessage('revalidar');await iniciar();},
+  sessaoPerdida:()=>{limpar();entrada();desproteger();avisar('Sua sessão terminou. Entre novamente.');}
 });
 function entrada(){
-  estado.pagina='entrada';estado.gestao=false;document.querySelector('#nav-gestao').hidden=true;document.body.classList.remove('portal-autenticado');document.querySelector('.topbar nav').hidden=true;document.querySelector('#nav-enfermagem').hidden=true;document.querySelector('#nav-pendencias').hidden=true;document.querySelector('#nav-pacientes').hidden=true;document.querySelector('#nav-documentos').hidden=true;document.querySelector('#nav-infusoes').hidden=true;document.querySelector('#nav-modelos').hidden=true;document.querySelector('#nav-treinamento').hidden=true;document.querySelector('#sair').hidden=true;document.querySelector('#meu-certificado').hidden=true;estado.a1=null;estado.safeid=false;document.querySelector('#portal-termos').hidden=true;
+  estado.pagina='entrada';estado.gestao=false;document.querySelector('#nav-gestao').hidden=true;document.querySelector('#nav-segundo-fator').hidden=true;document.body.classList.remove('portal-autenticado');document.querySelector('.topbar nav').hidden=true;document.querySelector('#nav-enfermagem').hidden=true;document.querySelector('#nav-pendencias').hidden=true;document.querySelector('#nav-pacientes').hidden=true;document.querySelector('#nav-documentos').hidden=true;document.querySelector('#nav-infusoes').hidden=true;document.querySelector('#nav-modelos').hidden=true;document.querySelector('#nav-treinamento').hidden=true;document.querySelector('#sair').hidden=true;document.querySelector('#meu-certificado').hidden=true;estado.a1=null;estado.safeid=false;document.querySelector('#portal-termos').hidden=true;
   entradaEquipe.mostrar();
 }
 async function iniciar(){
@@ -117,6 +118,8 @@ async function iniciar(){
   // /api/sessao traz os destinos e é a fonte da verdade; a memória da aba cobre a API que ainda não os envia.
   if(Array.isArray(s.destinos))estado.gestao=s.destinos.includes('gestao');
   document.querySelector('#nav-gestao').hidden=!estado.gestao;
+  // Segundo fator opcional: enquanto não estiver ativo, o menu oferece a ativação (grupo Conta).
+  document.querySelector('#nav-segundo-fator').hidden=s.segundoFatorAtivo!==false;
   posto.nav();ultimoPing=0;atividade();if(erroRetomada)avisar(erroRetomada);
 }
 const iconesAtalho={
@@ -446,4 +449,9 @@ const safeid=criarSafeId({api,confirmar,toast,avisar,estado:()=>estado,acessoAtu
   await posto.atualizarContadores(true);
 }});
 document.querySelector('#meu-certificado').onclick=()=>executar(()=>a1.gerenciar());
+const voltarAoDia=()=>estado.permissoes?.sessoesEnfermagem?posto.sessoesEnfermagem():agenda();
+document.querySelector('#nav-segundo-fator').onclick=()=>sairDaTela(()=>{estado.pagina='conta';atualizarSelecaoNavegacao();return entradaEquipe.ativarSegundoFator({
+  aoConcluir:async()=>{document.querySelector('#nav-segundo-fator').hidden=true;posto.nav();await voltarAoDia();},
+  aoCancelar:voltarAoDia
+});});
 iniciar().catch(e=>{entrada();avisar(e.message);});

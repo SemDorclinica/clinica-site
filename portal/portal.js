@@ -70,6 +70,8 @@ async function iniciar(forcarEntrada=false) {
 // se a sessão é a mesma e se ainda pode exibir os dados.
 async function revalidar(exibirProtecao=true) {
   if(document.hidden)return;
+  // Convite ou ativação do segundo fator na tela: a pessoa foi ao autenticador e voltou.
+  if(entradaEquipe.emFluxo())return;
   const tentativa=++retorno,g=geracao;
   const bloquear=exibirProtecao||!protecao.hidden||document.body.classList.contains('privado');
   if(bloquear){protecao.hidden=false;protecao.innerHTML='<p role="status">Conferindo acesso…</p>';}
@@ -109,7 +111,8 @@ const entradaEquipe=criarEntrada({
   abertura:()=>({sobre:'Termos e assinaturas',titulo:'Portal do paciente',texto:'A equipe entra com seu usuário e senha do sistema Clinica para selecionar o paciente e preparar os termos.',botao:'Entrar com segurança',aviso:sessao?.demo?'<p class="aviso">Demonstração local · somente pacientes fictícios.</p>':''}),
   api:(caminho,corpo)=>api(caminho,corpo,{entrada:true}),
   renovarCsrf:async()=>{const atual=await api('/sessao',undefined,{entrada:true});csrf=atual.csrf;},
-  aoPosto:async()=>{avisarBloqueio();await iniciar();}
+  aoPosto:async()=>{avisarBloqueio();await iniciar();},
+  sessaoPerdida:()=>iniciar(true)
 });
 function entrada() {
   entradaEquipe.mostrar();
