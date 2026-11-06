@@ -108,7 +108,7 @@ function historico(documentos){
 const entradaEquipe=criarEntrada({
   esc,montar:html=>montar(html,'entrada'),
   classes:{cartao:'card entrada',sobre:'sobre',suave:'muted'},
-  abertura:()=>({sobre:'Termos e assinaturas',titulo:'Portal do paciente',texto:'A equipe entra com seu usuário e senha do sistema Clinica para selecionar o paciente e preparar os termos.',botao:'Entrar com segurança',aviso:sessao?.demo?'<p class="aviso">Demonstração local · somente pacientes fictícios.</p>':''}),
+  abertura:()=>({sobre:'Termos e assinaturas',titulo:'Termos do paciente',texto:'A equipe entra com seu usuário e senha do sistema Clinica para selecionar o paciente e preparar os termos.',botao:'Entrar com segurança',aviso:sessao?.demo?'<p class="aviso">Demonstração local · somente pacientes fictícios.</p>':''}),
   api:(caminho,corpo)=>api(caminho,corpo,{entrada:true}),
   renovarCsrf:async()=>{const atual=await api('/sessao',undefined,{entrada:true});csrf=atual.csrf;},
   aoPosto:async()=>{avisarBloqueio();await iniciar();},

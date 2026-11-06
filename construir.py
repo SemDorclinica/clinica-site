@@ -669,7 +669,6 @@ def menu(paginas: list[Pagina], atual: Pagina) -> str:
     for p in itens:
         marca = ' aria-current="page"' if p.slug == atual.slug else (' class="secao-atual"' if p.slug == atual.pai else "")
         linhas.append(f'<li><a href="{p.caminho}"{marca}>{T(p.menu)}</a></li>')
-    linhas.append(f'<li><a class="portal-paciente" href="{T(c.PORTAL_PACIENTE)}">Portal do paciente</a></li>')
     return "\n".join(linhas)
 
 
@@ -688,7 +687,6 @@ def construir(limpar: bool = False) -> int:
         "registro_clinica": T(c.REGISTRO_CRM_PJ),
         "dominio": c.DOMINIO,
         "base": c.BASE,
-        "portal_paciente": T(c.PORTAL_PACIENTE),
         "endereco": T(endereco_linha()),
         "cep": T(c.ENDERECO["cep"]),
         "telefone": T(c.TELEFONE["exibicao"]),

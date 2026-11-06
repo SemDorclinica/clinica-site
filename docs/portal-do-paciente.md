@@ -1,3 +1,5 @@
+> **Arquivada (nov/2026):** a direção decidiu que não haverá portal de paciente. O portal é da equipe; os termos são colhidos pela enfermagem no posto (`/profissional/termos.html`). Ver README, "Portal da equipe".
+
 # Portal do paciente — proposta de integração e segurança
 
 Análise de código em 14/09/2026. Base: `lucaszaous-creator/Clinica`, branch `main`,

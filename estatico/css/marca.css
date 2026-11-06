@@ -1,5 +1,5 @@
 /* Modelo A aprovado: marca azul, superfícies claras e texto neutro.
-   Fonte comum ao site, portal do paciente e consultório.
+   Fonte comum ao site, portal da equipe e consultório.
    O pacote do portal recebe cópia idêntica em marca/cores.css. */
 :root{
  --marca-azul:#153194;--marca-azul-hover:#102571;

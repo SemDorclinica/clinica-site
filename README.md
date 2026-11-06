@@ -412,14 +412,14 @@ de teste existem na pasta servida. Nenhum segredo deve estar em recurso público
 Essas barreiras não impedem que alguém controle o próprio navegador ou copie o
 conteúdo público; não representam garantia de invulnerabilidade.
 
-## Próxima etapa: portal do paciente
+## Portal da equipe (não há portal de paciente)
 
-A análise do código do repositório `Clinica` e a proposta de integração estão em
-[`docs/portal-do-paciente.md`](docs/portal-do-paciente.md). O portal ainda não foi
-implementado. Terá identidade exclusiva de paciente, autorização por documento
-e integração privada; não reutilizar o login da equipe nem publicar prontuários
-no site estático. Preservar o SEO institucional em cada acréscimo e manter páginas
-autenticadas e documentos clínicos fora dos sitemaps e da indexação pública.
+Decisão da direção (nov/2026): **não haverá portal de paciente**. `portal.clinicasemdormacae.com.br`
+é o portal da EQUIPE: a raiz abre a entrada (`/profissional/`). Os termos de consentimento são
+colhidos pela enfermagem durante o atendimento, de dentro do posto (`/profissional/termos.html`),
+e o paciente só assina no tablet que a equipe preparou. O site institucional não tem link para o
+portal. A proposta antiga de um portal de paciente fica em
+[`docs/portal-do-paciente.md`](docs/portal-do-paciente.md) apenas como histórico.
 
 ## Diagnóstico do site anterior
 

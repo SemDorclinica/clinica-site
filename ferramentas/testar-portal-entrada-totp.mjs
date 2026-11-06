@@ -341,15 +341,17 @@ try{
   assert.equal(await gestao.isVisible(),false,'A sessão é a fonte da verdade');
   await page.setViewportSize({width:390,height:844});
 
-  // 9. Portal de termos (raiz): sem código do tablet e com o mesmo segundo fator.
-  await abrir('/');
+  // 9. A raiz é a entrada da EQUIPE (nov/2026: não há portal de paciente).
+  await Promise.all([page.waitForURL(base+'/profissional/'),page.goto(base+'/')]);
+  // 9a. Termos do paciente (dentro do posto): sem código do tablet e com o mesmo segundo fator.
+  await abrir('/profissional/termos.html');
   assert.equal(await page.locator('input[name=codigo]').count(),0);
-  await passo('Portal do paciente');
-  await cabe('Portal de termos');
+  await passo('Termos do paciente');
+  await cabe('Termos do paciente');
   roteiro={'/api/entrar':[{json:{etapa:'codigo'}}],'/api/entrar/codigo':[{status:401,json:{erro:'Código não confere.'}},{json:{modo:'equipe',destinos:['posto']}}]};
   await senha('Entrar com segurança');
   await passo('Digite o código do seu autenticador.');
-  await cabe('Portal de termos, passo 2');
+  await cabe('Termos do paciente, passo 2');
   await page.getByLabel('Código de 6 números').fill('777777');await page.getByRole('button',{name:'Confirmar e entrar'}).click();
   await alerta('Código não confere.');
   await passo('Digite o código do seu autenticador.');
@@ -357,14 +359,14 @@ try{
   await passo('Termos de hoje');
 
   // 9b. Portal de termos: convite também aparece; voltar do autenticador não troca a tela de ativação.
-  await abrir('/');ativo=false;
+  await abrir('/profissional/termos.html');ativo=false;
   roteiro={'/api/entrar':[{json:{modo:'equipe',destinos:['posto'],convidarSegundoFator:true}}],'/api/conta/segundo-fator/iniciar':[dadosQr]};
   await senha('Entrar com segurança');await convite.waitFor();
   await page.getByRole('button',{name:'Ativar agora'}).click();await passo('Proteja sua conta em 1 minuto.');
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
   await page.waitForTimeout(500);
-  assert.equal(await page.locator('#entrada-chave').count(),1,'Portal de termos mantém a ativação ao voltar do autenticador');
-  await cabe('Portal de termos, ativação');
+  assert.equal(await page.locator('#entrada-chave').count(),1,'Termos do paciente mantém a ativação ao voltar do autenticador');
+  await cabe('Termos do paciente, ativação');
   await page.getByRole('button',{name:'Voltar'}).click();await convite.waitFor();
   await page.getByRole('button',{name:'Agora não'}).click();
   await passo('Termos de hoje');
