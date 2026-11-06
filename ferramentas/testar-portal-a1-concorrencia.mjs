@@ -23,7 +23,7 @@ await page.route('**/api/**',async route=>{
   let json={};
   if(b)assert.equal(req.headers()['x-csrf-token'],'ficticio');
   if(p==='/api/sessao')json={csrf:'ficticio',modo,contexto:'ficticio',demo:true,atendimento:modo==='equipe',coleta:false};
-  else if(p==='/api/entrar')modo='equipe';
+  else if(p==='/api/entrar'){modo='equipe';json={modo:'equipe',destinos:['posto']};}
   else if(p==='/api/sair')modo='entrada';
   else if(p==='/api/clinico/atividade'){}
   else if(p==='/api/clinico/acesso')json={nome:'Profissional fictícia',prescrever:true,atender:true};
@@ -43,7 +43,7 @@ await page.route('**/api/**',async route=>{
 try {
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);
   await page.getByLabel('Usuário',{exact:true}).fill('ficticia');await page.getByLabel('Senha',{exact:true}).fill('ficticia');
-  await page.getByRole('button',{name:'Entrar no consultório'}).click();
+  await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.getByRole('button',{name:'Atender'}).click();await page.locator('[data-aba="documentos"]').click();
   await page.locator('[data-acao="assinar"][data-id="501"]').click();
   await page.locator('#confirmar-prescricao').check();await page.locator('#autorizar-a1').click();await recebido;

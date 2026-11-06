@@ -116,6 +116,29 @@ Nenhuma assinatura simulada é apresentada como válida. Os PDFs arquivados,
 inclusive os produzidos em versões anteriores, continuam acessíveis sem
 regravação ou necessidade de cadastrar outro certificado para consultá-los.
 
+## Entrada com autenticador (nov/2026)
+
+O código compartilhado "Código de cadastro do tablet" saiu. A entrada da equipe é usuário e
+senha mais um segundo fator pessoal: os 6 números do Google ou Microsoft Authenticator.
+O primeiro acesso mostra o QR code e a chave para ativar o aplicativo e, depois, dez códigos
+de recuperação, exibidos uma única vez. "Confiar neste dispositivo por 30 dias" dispensa o
+código naquele navegador. O percurso mora em `entrada-dois-fatores.js` (estilos em
+`entrada.css`) e é o mesmo no consultório e no portal de termos (`/`).
+
+Contrato: `POST /api/entrar` `{login, senha}` responde `{etapa:"codigo"}`,
+`{etapa:"cadastro", conta, chave, qrSvg}` ou `{modo:"equipe", destinos}`; os passos seguintes
+são `/api/entrar/codigo`, `/api/entrar/cadastro` (devolve também `recuperacao`) e
+`/api/entrar/recuperacao`, todos com `{codigo, confiar}`; 401 é código errado e 410 devolve ao
+passo de usuário e senha. `destinos` vem em ordem de prioridade: o primeiro decide
+(`"gestao"` navega para `/gestao/`; `"posto"` abre o consultório) e, no consultório, `"gestao"`
+em qualquer posição mostra o item **Gestão** no menu. Ao recarregar, vale o `destinos` de
+`GET /api/sessao`; a página não usa storage do navegador para isso.
+
+O QR (`qrSvg`) é SVG gerado pela API, mas entra como dado não confiável: é lido com
+`DOMParser`, só sobrevivem elementos e atributos de desenho, e o nó limpo é inserido na
+página. Não se usa `<img src="data:...">` porque a CSP da API tem `img-src 'self'`.
+Verificar com `node ferramentas/testar-portal-entrada-totp.mjs` (contrato simulado).
+
 ## Verificação
 
 `node ferramentas/testar-interface-clinico.mjs` usa um contrato fictício obtido da

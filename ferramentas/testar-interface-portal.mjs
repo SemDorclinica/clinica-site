@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
-const tipos={'/':'text/html','/profissional/coleta.html':'text/html','/profissional/coleta-embutida.css':'text/css','/portal.css':'text/css','/portal.js':'text/javascript','/marca/logo.png':'image/png','/marca/plex-sans-400.woff2':'font/woff2','/marca/plex-sans-600.woff2':'font/woff2'};
+const tipos={'/':'text/html','/profissional/coleta.html':'text/html','/profissional/coleta-embutida.css':'text/css','/portal.css':'text/css','/portal.js':'text/javascript','/profissional/entrada-dois-fatores.js':'text/javascript','/profissional/entrada.css':'text/css','/profissional/tokens/colors.css':'text/css','/profissional/tokens/layout.css':'text/css','/marca/logo.png':'image/png','/marca/plex-sans-400.woff2':'font/woff2','/marca/plex-sans-600.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
   if(!tipos[pathname]){res.writeHead(404);res.end();return;}
@@ -22,7 +22,7 @@ const preparacoes=[];
 await page.route('**/api/**',async route=>{
   const url=new URL(route.request().url());let json={};
   if(url.pathname==='/api/sessao'){sessoes++;if(semRede){await route.abort();return;}json={csrf:'teste',modo,demo:true,contexto};}
-  else if(url.pathname==='/api/entrar'){entradas++;if(bloquearEntrada)await new Promise(resolve=>liberarEntrada=resolve);modo='equipe';}
+  else if(url.pathname==='/api/entrar'){entradas++;if(bloquearEntrada)await new Promise(resolve=>liberarEntrada=resolve);modo='equipe';assert.ok(!('codigoTablet' in route.request().postDataJSON()),'Sem código compartilhado do tablet');json={modo:'equipe',destinos:['posto']};}
   else if(url.pathname==='/api/dia')json={data:'2026-09-15',pacientes:[{...paciente,pacienteId:1,horario:'2026-09-15T09:00:00'}]};
   else if(url.pathname==='/api/pacientes/1')json=paciente;
   else if(url.pathname==='/api/pacientes')json=[paciente];

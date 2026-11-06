@@ -12,8 +12,9 @@ o paciente rubrica os termos preparados, sem criar conta ou senha própria.
 
 ## Percurso da enfermeira e do paciente
 
-1. A enfermeira entra com sua conta autorizada; o primeiro acesso do dispositivo
-   também exige o código de cadastro definido pelo administrador.
+1. A enfermeira entra com sua conta autorizada e o código de 6 números do seu
+   aplicativo autenticador (segundo fator pessoal, que substituiu o antigo código
+   de cadastro do tablet). Pode marcar "Confiar neste dispositivo por 30 dias".
 2. A agenda e a busca mostram a situação de cada termo (pendente, recebido,
    assinado ou arquivado), considerando a validade diária do BSV. Seleciona o
    paciente, confere se a ficha corresponde ao atendimento, escolhe os termos
@@ -102,8 +103,8 @@ O menu, o rodapé e o guia do paciente estão publicados na VPS pelo pacote
 `a6357054c986cfe9e4aad7fa7c49f5da7924f3ca`, do CI `34965408372`. A navegação pelo
 botão e o login real foram conferidos, com abertura da agenda da enfermagem.
 Confirmar Android físico e versão dos leitores desktop antes do piloto assistencial.
-O código de cadastro é entregue ao administrador
-em arquivo privado, separado do repositório.
+O antigo código de cadastro do tablet foi retirado (nov/2026): cada pessoa ativa
+o próprio autenticador no primeiro acesso e guarda seus códigos de recuperação.
 
 Ao transportar o branch `publicado` pelo Git no Windows, usar
 `git -c core.autocrlf=false archive ...` e conferir os hashes antes de enviar.

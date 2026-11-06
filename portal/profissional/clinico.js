@@ -9,6 +9,7 @@ import {criarBibliotecaModelos} from './modelos.js';
 import {criarPosto} from './posto.js';
 import {imprimirPdf,limparImpressaoPdf} from './impressao-pdf.js';
 import {resumoFaturamento,assinaturasInfusao,rotuloPrescricao} from './confirmacoes.js';
+import {criarEntrada} from './entrada-dois-fatores.js';
 const main=document.querySelector('#conteudo'), dialog=document.querySelector('#dialogo'), shield=document.querySelector('#protecao');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dia=v=>v?String(v).slice(0,10).split('-').reverse().join('/'):'Não informado';
@@ -55,7 +56,9 @@ function atualizarSelecaoNavegacao(){
 function montar(html){fecharMenuAreas();main.innerHTML=html;atualizarSelecaoNavegacao();if(!document.hidden)main.focus({preventScroll:true});}
 function proteger(t='Conferindo seu acesso…'){document.body.classList.add('protegido');shield.hidden=false;document.querySelector('#texto-protecao').textContent=t;}
 function desproteger(){document.body.classList.remove('protegido');shield.hidden=true;}
-async function api(path,body){
+// opcoes.entrada: as rotas de login respondem 401/410 como resposta do passo (senha ou código errado),
+// não como sessão perdida; o erro leva .status e .servidor para a tela de entrada decidir.
+async function api(path,body,opcoes={}){
   if(body!==undefined&&path!=='/clinico/atividade'&&/^\/(clinico|posto)\//.test(path)&&estado.pagina!=='entrada'){
     if(pingPendente)await pingPendente;
     if(erroPing&&Date.now()-ultimaTentativaPing<45000)throw erroPing;
@@ -69,7 +72,7 @@ async function api(path,body){
   catch{throw new Error('Não foi possível confirmar o envio. Confira a conexão e tente novamente; o mesmo envio será reutilizado.');}
   if(g!==geracao)throw new Error('O acesso mudou. Entre novamente.');
   const data=r.status===204?null:await r.json().catch(()=>null);
-  if(!r.ok){if(r.status===401||r.status===403){limpar();entrada();desproteger();}throw new Error(data?.erro||(r.status===429?'Aguarde um minuto antes de tentar novamente.':'Não foi possível concluir. Tente novamente.'));}
+  if(!r.ok){if(!opcoes.entrada&&(r.status===401||r.status===403)){limpar();entrada();desproteger();}const falha=new Error(data?.erro||(r.status===429?'Aguarde um minuto antes de tentar novamente.':'Não foi possível concluir. Tente novamente.'));falha.status=r.status;falha.servidor=typeof data?.erro==='string'?data.erro:undefined;throw falha;}
   return data;
   } finally { concluirProgresso(); }
 }
@@ -87,10 +90,15 @@ function renovarAtividade(){
 async function executar(fn){if(estado.ocupado)return;estado.ocupado=true;avisar('');try{await fn();}catch(e){avisar(e.message);}finally{estado.ocupado=false;}}
 function recibo(chave,body){const texto=JSON.stringify(body),anterior=envios.get(chave);if(anterior?.texto===texto)return anterior.pedido;const pedido={...body,idempotencia:crypto.randomUUID()};envios.set(chave,{texto,pedido});return pedido;}
 function mudanca(){estado.alterado=true;const el=document.querySelector('#situacao-gravacao');if(el)el.textContent='Alterações ainda não salvas';}
+const entradaEquipe=criarEntrada({
+  montar,esc,informar:t=>toast(t),
+  api:(caminho,corpo)=>api(caminho,corpo,{entrada:true}),
+  renovarCsrf:async()=>{estado.csrf=(await api('/sessao',undefined,{entrada:true})).csrf;},
+  aoPosto:async({gestao})=>{estado.gestao=gestao;canal?.postMessage('revalidar');await iniciar();}
+});
 function entrada(){
-  estado.pagina='entrada';document.body.classList.remove('portal-autenticado');document.querySelector('.topbar nav').hidden=true;document.querySelector('#nav-enfermagem').hidden=true;document.querySelector('#nav-pendencias').hidden=true;document.querySelector('#nav-pacientes').hidden=true;document.querySelector('#nav-documentos').hidden=true;document.querySelector('#nav-infusoes').hidden=true;document.querySelector('#nav-modelos').hidden=true;document.querySelector('#nav-treinamento').hidden=true;document.querySelector('#sair').hidden=true;document.querySelector('#meu-certificado').hidden=true;estado.a1=null;estado.safeid=false;document.querySelector('#portal-termos').hidden=true;
-  montar(`<section class="folha entrada"><span class="selo">Acesso do profissional</span><h1>Seu consultório, onde você atende.</h1><p class="suave">Entre com seu usuário do sistema Clínica.</p><form id="login"><label for="usuario">Usuário</label><input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" required maxlength="80"><label for="senha">Senha</label><input id="senha" name="senha" type="password" autocomplete="current-password" required maxlength="200"><details><summary>Primeiro acesso neste tablet</summary><label for="codigo">Código de cadastro do tablet</label><input id="codigo" type="password" autocomplete="off" maxlength="200"><p class="suave">O administrador da clínica fornece este código.</p></details>${erroHTML}<button type="submit">Entrar no consultório</button></form><p class="rodape-nota">Acesso individual aos seus atendimentos. Ao terminar, use Sair.</p></section>`);
-  document.querySelector('#login').onsubmit=e=>{e.preventDefault();executar(async()=>{estado.csrf=(await api('/sessao')).csrf;await api('/entrar',{login:document.querySelector('#usuario').value,senha:document.querySelector('#senha').value,codigoTablet:document.querySelector('#codigo').value});canal?.postMessage('revalidar');await iniciar();});};
+  estado.pagina='entrada';estado.gestao=false;document.querySelector('#nav-gestao').hidden=true;document.body.classList.remove('portal-autenticado');document.querySelector('.topbar nav').hidden=true;document.querySelector('#nav-enfermagem').hidden=true;document.querySelector('#nav-pendencias').hidden=true;document.querySelector('#nav-pacientes').hidden=true;document.querySelector('#nav-documentos').hidden=true;document.querySelector('#nav-infusoes').hidden=true;document.querySelector('#nav-modelos').hidden=true;document.querySelector('#nav-treinamento').hidden=true;document.querySelector('#sair').hidden=true;document.querySelector('#meu-certificado').hidden=true;estado.a1=null;estado.safeid=false;document.querySelector('#portal-termos').hidden=true;
+  entradaEquipe.mostrar();
 }
 async function iniciar(){
   const s=await api('/sessao');estado.csrf=s.csrf;estado.sessao=s;document.querySelector('#demo').hidden=!s.demo&&!s.homologacao;if(s.homologacao)document.querySelector('#demo').textContent='Homologação · pacientes fictícios · não usar para assistência';
@@ -103,6 +111,10 @@ async function iniciar(){
   let retomada=false,erroRetomada='';
   if(assinatura){const g=geracao;try{await safeid.retomar(assinatura);retomada=true;}catch(e){if(g!==geracao)throw e;erroRetomada=e.message;}}
   if(!retomada){if(estado.permissoes.sessoesEnfermagem)await posto.sessoesEnfermagem();else if(estado.permissoes.enfermagem&&!estado.permissoes.atender)await posto.fila();else await agenda();}
+  // Quem também é da gestão vê o atalho (o grupo segue o item em posto.nav()). Depois de recarregar,
+  // /api/sessao traz os destinos e é a fonte da verdade; a memória da aba cobre a API que ainda não os envia.
+  if(Array.isArray(s.destinos))estado.gestao=s.destinos.includes('gestao');
+  document.querySelector('#nav-gestao').hidden=!estado.gestao;
   posto.nav();ultimoPing=0;atividade();if(erroRetomada)avisar(erroRetomada);
 }
 const iconesAtalho={

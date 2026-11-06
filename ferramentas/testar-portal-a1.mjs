@@ -24,7 +24,7 @@ await page.route('**/api/**',async route=>{
   let json={};
   if(b)assert.equal(req.headers()['x-csrf-token'],'ficticio');
   if(p==='/api/sessao')json={csrf:'ficticio',modo,contexto:'ficticio',demo:true,atendimento:modo==='equipe',coleta:false};
-  else if(p==='/api/entrar')modo='equipe';
+  else if(p==='/api/entrar'){modo='equipe';json={modo:'equipe',destinos:['posto']};}
   else if(p==='/api/sair')modo='entrada';
   else if(p==='/api/clinico/atividade'){}
   else if(p==='/api/clinico/acesso')json={nome:'Profissional fictícia',prescrever:true,atender:true};
@@ -44,7 +44,7 @@ await page.route('**/api/**',async route=>{
 try {
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);
   await page.getByLabel('Usuário',{exact:true}).fill('ficticia');await page.getByLabel('Senha',{exact:true}).fill('ficticia');
-  await page.getByRole('button',{name:'Entrar no consultório'}).click();
+  await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.locator('#meu-certificado').click();
   await page.locator('#a1-cadastrar').click();assert.match(await page.locator('#a1-erro').innerText(),/Escolha/);
   await page.locator('#a1-arquivo').setInputFiles({name:'ficticio.pfx',mimeType:'application/x-pkcs12',buffer:Buffer.from('arquivo-ficticio')});

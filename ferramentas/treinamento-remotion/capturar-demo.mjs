@@ -38,7 +38,7 @@ await page.route('**/api/**',async route=>{
   const r=route.request(),url=new URL(r.url()),p=url.pathname;
   let resposta;
   if(p==='/api/sessao')resposta={csrf:'demo-local',modo,contexto:'treinamento-local',demo:true,atendimento:modo==='equipe',coleta:true};
-  else if(p==='/api/entrar'){modo='equipe';resposta={};}
+  else if(p==='/api/entrar'){modo='equipe';resposta={modo:'equipe',destinos:['posto']};}
   else if(p==='/api/sair'){modo='entrada';resposta={};}
   else if(p==='/api/clinico/atividade')resposta={};
   else if(p==='/api/clinico/acesso')resposta={nome:papel==='medico'?'Dr. Modelo':'Enf. Exemplo',atender:papel==='medico',prescrever:papel==='medico',enfermagem:papel==='enfermagem',sessoesEnfermagem:papel==='enfermagem',modalidades:[{codigo:4,nome:'Consulta'}]};
@@ -102,7 +102,7 @@ try{
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);
   await page.getByLabel('Usuário',{exact:true}).fill('demo');
   await page.getByLabel('Senha',{exact:true}).fill('demo');
-  await page.getByRole('button',{name:'Entrar no consultório'}).click();
+  await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.getByRole('heading',{name:'Meu dia',exact:true}).waitFor();
   await page.locator('#nav-pacientes').click();
   await page.getByRole('heading',{name:'Pacientes',exact:true}).waitFor();
@@ -131,7 +131,7 @@ try{
   await capturarTela('acesso-login');
   await page.getByLabel('Usuário',{exact:true}).fill('demo');
   await page.getByLabel('Senha',{exact:true}).fill('demo');
-  await page.getByRole('button',{name:'Entrar no consultório'}).click();
+  await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.getByRole('heading',{name:'Meu dia',exact:true}).waitFor();
   await capturarTela('meu-dia');
   await page.setViewportSize({width:390,height:780});
@@ -228,7 +228,7 @@ try{
   papel='enfermagem';
   await page.getByLabel('Usuário',{exact:true}).fill('enfermagem-demo');
   await page.getByLabel('Senha',{exact:true}).fill('demo');
-  await page.getByRole('button',{name:'Entrar no consultório'}).click();
+  await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.getByRole('heading',{name:'Sessões de hoje'}).waitFor();
   await capturarTela('agenda-enfermagem');
   await page.locator('#nav-infusoes').click();
@@ -307,7 +307,7 @@ try{
   papel='medico';
   await page.getByLabel('Usuário',{exact:true}).fill('medico-demo');
   await page.getByLabel('Senha',{exact:true}).fill('demo');
-  await page.getByRole('button',{name:'Entrar no consultório'}).click();
+  await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.getByRole('button',{name:'Atender'}).click();
   await page.locator('[data-campo="textoEvolucao"]').fill('Evolução médica fictícia para treinamento. Sem valor assistencial.');
   await page.locator('[data-campo="evaAntes"]').fill('4');
