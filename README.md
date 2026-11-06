@@ -27,7 +27,7 @@ da sessão, não monitoramento contínuo nem declaração sobre um estado futuro
 | Registro.br / DNS | Transição encerrada; Google e Cloudflare já retornavam os novos nameservers por volta das 22h31 |
 | Zona Cloudflare | Ativada; painel confirmou que o domínio estava protegido pela Cloudflare |
 | HTTPS público | **Ainda pendente às 22h33:** Universal SSL em `Pending Validation (TXT) (Managed)` |
-| Atualização automática na VPS | Ainda não instalada com deploy key, repositório de atualização e timer |
+| Atualização automática na VPS | Pelo deploy automático do Clinica (`deploy-portal.yml`): a cada 15 min, o branch `publicado` novo vai para a VPS com `infra/atualizar.py --pacote` |
 
 O conteúdo foi instalado e conferido na VPS, mas **o acesso HTTPS público completo
 ainda não foi comprovado nesta sessão**. O certificado é a próxima dependência;

@@ -72,11 +72,17 @@ def main():
     p.add_argument('--base', help='URL somente para ensaio local')
     p.add_argument('--socket', default='/var/lib/clinica-site/socket/nginx.sock')
     p.add_argument('--rollback',help='SHA completo de uma versão local já conferida')
+    # Deploy automático (Clinica, deploy-portal.yml): o GitHub entrega o `git archive` do branch
+    # publicado, já conferido por SHA-256 no clinica-deploy; a VPS não precisa de Git nem deploy key.
+    p.add_argument('--pacote',type=Path,help='tar do branch publicado (git archive)')
+    p.add_argument('--sha',help='SHA completo do commit do branch publicado contido em --pacote')
     a=p.parse_args(); a.www.mkdir(parents=True,exist_ok=True)
     with (a.www/'.atualizar.lock').open('w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if a.rollback:
             sha=a.rollback
+        elif a.pacote:
+            sha=a.sha or ''
         else:
             subprocess.run(['git','-C',str(a.repo),'fetch','origin','+refs/heads/publicado:refs/remotes/origin/publicado'],check=True,timeout=120)
             sha=subprocess.check_output(['git','-C',str(a.repo),'rev-parse','origin/publicado'],text=True).strip()
@@ -84,7 +90,7 @@ def main():
         destino=a.www/'releases'/sha
         if not destino.exists():
             if a.rollback: raise ValueError('Rollback exige versão local existente')
-            pacote=subprocess.check_output(['git','-C',str(a.repo),'archive',sha],timeout=60)
+            pacote=a.pacote.read_bytes() if a.pacote else subprocess.check_output(['git','-C',str(a.repo),'archive',sha],timeout=60)
             destino.parent.mkdir(parents=True,exist_ok=True)
             stage=Path(tempfile.mkdtemp(prefix='.stage-',dir=destino.parent))
             try:
