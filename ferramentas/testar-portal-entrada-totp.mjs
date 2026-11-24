@@ -331,25 +331,30 @@ try{
   // 7c. Gestão primeiro e também posto (o gerente que atende), sessão já aberta: reabrir o portal
   // segue a ordem do login (/gestao/); a porta "Meu dia" da gestão (?posto) abre o posto, que fica
   // nesta aba ao recarregar; o item Gestão devolve à gestão, e reabrir volta a seguir a ordem.
+  // goto com waitUntil:'commit' quando a página sai sozinha (location.replace): o "load" dela é
+  // abortado pela ida seguinte, e o goto falhava com net::ERR_ABORTED no CI. E about:blank antes:
+  // já estando em /gestao/, o waitForURL responderia na hora, com a ida ainda em curso.
   destinosSessao=['gestao','posto'];
-  await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/')]);
+  await page.goto('about:blank');await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/',{waitUntil:'commit'})]);
   await passo('Gestão fictícia');
-  await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/')]);
+  await page.goto('about:blank');await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/',{waitUntil:'commit'})]);
+  await passo('Gestão fictícia');
   await page.goto(base+'/profissional/?posto');await passo('Meu dia');
   assert.equal(new URL(page.url()).search,'','O pedido sai da barra de endereço');
   await page.reload();await passo('Meu dia');
   const itemGestao=page.getByRole('link',{name:'Gestão',exact:true});
   if(!await itemGestao.isVisible())await page.getByRole('button',{name:/Áreas/}).click();
   await Promise.all([page.waitForURL(base+'/gestao/'),itemGestao.click()]);
-  await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/')]);
+  await page.goto('about:blank');await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/',{waitUntil:'commit'})]);
+  await passo('Gestão fictícia');
   // 7d. A gestão recusa (ex.: exige o segundo fator) e devolve ao portal: sem laço. Quem tem posto
   // fica no Meu dia; quem só tem gestão vê a entrada com o aviso.
   await page.evaluate(()=>sessionStorage.clear());
   gestaoRecusa=true;
-  await page.goto(base+'/profissional/');await passo('Meu dia');
+  await page.goto(base+'/profissional/',{waitUntil:'commit'});await passo('Meu dia');
   await page.evaluate(()=>sessionStorage.clear());
   destinosSessao=['gestao'];
-  await page.goto(base+'/profissional/');
+  await page.goto(base+'/profissional/',{waitUntil:'commit'});
   await page.getByText('A gestão não abriu para o seu acesso agora.').first().waitFor();
   assert.equal(new URL(page.url()).pathname,'/profissional/');
   gestaoRecusa=false;
