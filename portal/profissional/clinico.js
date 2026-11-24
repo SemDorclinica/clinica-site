@@ -138,7 +138,13 @@ async function iniciar(){
   if(assinatura)history.replaceState(null,'',location.pathname);
   let retomada=false,erroRetomada='';
   if(assinatura){const g=geracao;try{await safeid.retomar(assinatura);retomada=true;}catch(e){if(g!==geracao)throw e;erroRetomada=e.message;}}
-  if(!retomada){if(estado.permissoes.sessoesEnfermagem)await posto.sessoesEnfermagem();else if(estado.permissoes.enfermagem&&!estado.permissoes.atender)await posto.fila();else await agenda();}
+  // "Assinar no Consultório" da gestão web (nov/2026): ?assinar=<documento>&paciente=<id> abre a ficha do paciente
+  // na aba Documentos, com o documento destacado e o Assinar aberto (A1 ou SafeID, as MESMAS rotas de sempre; o
+  // documento sem atendimento assina pela ficha, agenda 0). Os números saem da barra na hora, como o ?assinatura=.
+  const pedidoAssinar=documentoPedidoParaAssinar();
+  let abriuPedido=false;
+  if(!retomada&&pedidoAssinar&&estado.permissoes.prescrever){const g=geracao;try{await posto.ficha(pedidoAssinar.paciente,0,'documentos',{id:pedidoAssinar.documento,tipo:'documento'});assinar('documento',pedidoAssinar.documento);abriuPedido=true;}catch(e){if(g!==geracao)throw e;erroRetomada='Não foi possível abrir este documento para assinar: '+e.message+' Use Documentos para assinar, no menu.';}}
+  if(!retomada&&!abriuPedido){if(estado.permissoes.sessoesEnfermagem)await posto.sessoesEnfermagem();else if(estado.permissoes.enfermagem&&!estado.permissoes.atender)await posto.fila();else await agenda();}
   // Quem também é da gestão vê o atalho (o grupo segue o item em posto.nav()). Depois de recarregar,
   // /api/sessao traz os destinos e é a fonte da verdade; a memória da aba cobre a API que ainda não os envia.
   if(Array.isArray(s.destinos))estado.gestao=s.destinos.includes('gestao');
@@ -146,6 +152,13 @@ async function iniciar(){
   // Segundo fator opcional: enquanto não estiver ativo, o menu oferece a ativação (grupo Conta).
   document.querySelector('#nav-segundo-fator').hidden=s.segundoFatorAtivo!==false;
   posto.nav();ultimoPing=0;atividade();if(erroRetomada)avisar(erroRetomada);
+}
+// Lê e TIRA da barra o pedido da gestão web (?assinar=&paciente=): só números inteiros positivos; outro valor é ignorado.
+function documentoPedidoParaAssinar(){
+  const u=new URL(location.href),documento=Number(u.searchParams.get('assinar')),paciente=Number(u.searchParams.get('paciente'));
+  if(!u.searchParams.has('assinar'))return null;
+  u.searchParams.delete('assinar');u.searchParams.delete('paciente');history.replaceState(null,'',u.pathname+(u.search||''));
+  return Number.isSafeInteger(documento)&&documento>0&&Number.isSafeInteger(paciente)&&paciente>0?{documento,paciente}:null;
 }
 const iconesAtalho={
   fila:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2.8 4.1 6 7.2 6 11a6 6 0 0 1-12 0c0-3.8 3.2-6.9 6-11Z"/><path d="M9 16a3 3 0 0 0 3 3"/></svg>',
