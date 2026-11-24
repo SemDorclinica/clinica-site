@@ -176,17 +176,14 @@ página revisa o texto, emite, assina com o A1 já cadastrado em **Meu certifica
 assinatura digital) e põe o PDF na fila do WhatsApp da clínica. A senha do A1 só é digitada aqui.
 Verificar com `node ferramentas/testar-portal-link-whatsapp.mjs` (contrato simulado).
 
-## Assinar no Consultório a partir da gestão web (nov/2026)
+## Assinatura começada na gestão web (nov/2026)
 
-A gestão web não assina, porque a assinatura digital é área congelada. O "Emitir e assinar no Consultório" e o
-"Assinar no Consultório" de lá abrem `/profissional/?posto&assinar=<documento>&paciente=<id>` na mesma aba.
+A gestão (`/gestao`) assina receitas e documentos pelas mesmas rotas do Consultório; a autorização do dono está em
+`Clinica/docs/safeid-congelado.md`.
 
-O Consultório (`clinico.js`, `documentoPedidoParaAssinar`) lê os dois números, tira-os da barra e abre a ficha do
-paciente na aba Documentos, com o documento destacado e o diálogo **Assinar** aberto (A1 ou SafeID, as mesmas
-rotas de sempre). O documento sem atendimento assina pela ficha (agenda 0), como já assinava.
+A Safeweb devolve sempre a `/profissional/?assinatura=<id>`. Quando a assinatura começou na gestão, há na aba a
+marca `gestao-assinatura-safeid`, válida por 30 min, e o `clinico.js` devolve a pessoa a
+`/gestao/?assinatura=<id>`, onde ela confirma "Assinar e arquivar". O SafeID começado no Consultório apaga a marca
+(`safeid.js`), e então a volta fica aqui.
 
-Se o documento não abrir, a tela avisa e sugere **Documentos para assinar**, no menu.
-
-- **UX:** um toque leva ao documento pronto, sem pop-up.
-- **DX:** uma função pequena que lê a URL; nenhuma rota nova.
-- **CX:** nenhuma mudança na assinatura em si.
+O `?assinar=&paciente=` do PR anterior saiu: a gestão assina ela mesma.

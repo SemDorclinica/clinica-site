@@ -26,6 +26,8 @@ export function criarSafeId({api,confirmar,toast,avisar,estado,reabrir,acessoAtu
     let url;
     try {url=new URL(r?.url);} catch {throw new Error('Endereço de autorização indisponível.');}
     if(url.protocol!=='https:'||!enderecosSafeweb.includes(url.hostname))throw new Error('Endereço de autorização indisponível.');
+    // A assinatura é do Consultório: a volta fica aqui, mesmo que a gestão tenha deixado a marca dela nesta aba.
+    try{sessionStorage.removeItem('gestao-assinatura-safeid');}catch{}
     location.assign(url.href);
   }
   async function retomar(id) {
