@@ -324,7 +324,23 @@ try{
   modo='equipe';destinosSessao=['gestao'];roteiro={};
   await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/')]);
   await passo('Gestão fictícia');
+
+  // 7c. Gestão primeiro e também posto (o gerente que atende), sessão já aberta: reabrir o portal
+  // segue a ordem do login (/gestao/); a porta "Meu dia" da gestão (?posto) abre o posto, que fica
+  // nesta aba ao recarregar; o item Gestão devolve à gestão, e reabrir volta a seguir a ordem.
+  destinosSessao=['gestao','posto'];
+  await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/')]);
+  await passo('Gestão fictícia');
+  await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/')]);
+  await page.goto(base+'/profissional/?posto');await passo('Meu dia');
+  assert.equal(new URL(page.url()).search,'','O pedido sai da barra de endereço');
+  await page.reload();await passo('Meu dia');
+  const itemGestao=page.getByRole('link',{name:'Gestão',exact:true});
+  if(!await itemGestao.isVisible())await page.getByRole('button',{name:/Áreas/}).click();
+  await Promise.all([page.waitForURL(base+'/gestao/'),itemGestao.click()]);
+  await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/')]);
   modo='entrada';destinosSessao=null;
+  await page.evaluate(()=>sessionStorage.clear());
 
   // 8. Posto primeiro e gestão em seguida: o item Gestão aparece e sobrevive ao recarregar.
   await abrir();
