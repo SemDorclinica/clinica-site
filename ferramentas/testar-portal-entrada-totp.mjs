@@ -12,9 +12,12 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 
 const tipos={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2'};
+let gestaoRecusa=false;
 const server=createServer(async(req,res)=>{
   const u=new URL(req.url,'http://localhost');
-  if(u.pathname==='/gestao/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<!doctype html><html lang="pt-BR"><title>Gestão</title><h1>Gestão fictícia</h1></html>');return;}
+  // A gestão fictícia apaga a marca da ida automática, como o gestao-web.js da gestão real; com
+  // gestaoRecusa, ela devolve ao portal como a porta da gestão faz com quem ela não aceita.
+  if(u.pathname==='/gestao/'){if(gestaoRecusa){res.writeHead(302,{Location:'/profissional/'}).end();return;}res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<!doctype html><html lang="pt-BR"><title>Gestão</title><h1>Gestão fictícia</h1><script>sessionStorage.removeItem("portal-ida-gestao")</script></html>');return;}
   let arquivo=u.pathname==='/'?'/index.html':u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname;
   if(!/^\/(profissional\/|marca\/)[\w/.-]+$/.test(arquivo)&&!['/index.html','/portal.js','/portal.css'].includes(arquivo)){res.writeHead(404).end();return;}
   try{res.setHeader('Content-Type',tipos[path.extname(arquivo)]||'application/octet-stream');res.end(await readFile(path.join('portal',arquivo)));}
@@ -339,6 +342,17 @@ try{
   if(!await itemGestao.isVisible())await page.getByRole('button',{name:/Áreas/}).click();
   await Promise.all([page.waitForURL(base+'/gestao/'),itemGestao.click()]);
   await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/')]);
+  // 7d. A gestão recusa (ex.: exige o segundo fator) e devolve ao portal: sem laço. Quem tem posto
+  // fica no Meu dia; quem só tem gestão vê a entrada com o aviso.
+  await page.evaluate(()=>sessionStorage.clear());
+  gestaoRecusa=true;
+  await page.goto(base+'/profissional/');await passo('Meu dia');
+  await page.evaluate(()=>sessionStorage.clear());
+  destinosSessao=['gestao'];
+  await page.goto(base+'/profissional/');
+  await page.getByText('A gestão não abriu para o seu acesso agora.').first().waitFor();
+  assert.equal(new URL(page.url()).pathname,'/profissional/');
+  gestaoRecusa=false;
   modo='entrada';destinosSessao=null;
   await page.evaluate(()=>sessionStorage.clear());
 

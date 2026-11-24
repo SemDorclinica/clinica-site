@@ -109,17 +109,26 @@ const areaPosto={
   chave:'portal-area',
   pedida(){const u=new URL(location.href);if(u.searchParams.has('posto')||u.searchParams.has('assinatura'))return true;try{return sessionStorage.getItem(this.chave)==='posto';}catch{return false;}},
   lembrar(){try{sessionStorage.setItem(this.chave,'posto');}catch{}const u=new URL(location.href);if(u.searchParams.has('posto')){u.searchParams.delete('posto');history.replaceState(null,'',u.pathname+u.search+u.hash);}},
-  esquecer(){try{sessionStorage.removeItem(this.chave);}catch{}}
+  esquecer(){try{sessionStorage.removeItem(this.chave);}catch{}},
+  // A ida automática à gestão fica marcada por 20 s: voltar para cá dentro disso é a gestão recusando.
+  irAGestao(){try{sessionStorage.setItem('portal-ida-gestao',String(Date.now()));}catch{}location.replace('/gestao/');},
+  devolvidaPelaGestao(){try{const t=Number(sessionStorage.getItem('portal-ida-gestao'));sessionStorage.removeItem('portal-ida-gestao');return t>0&&Date.now()-t<20000;}catch{return false;}}
 };
 async function iniciar(){
   const s=await api('/sessao');estado.csrf=s.csrf;estado.sessao=s;document.querySelector('#demo').hidden=!s.demo&&!s.homologacao;if(s.homologacao)document.querySelector('#demo').textContent='Homologação · pacientes fictícios · não usar para assistência';
+  // A gestão recusou e devolveu a pessoa para cá (ex.: Gestao__ExigirSegundoFator ligada e sem
+  // autenticador)? Não volta a mandá-la: seria um laço entre as duas páginas.
+  const devolvida=s.modo==='equipe'&&areaPosto.devolvidaPelaGestao();
   // Só gestão, sem posto: a página certa é /gestao/, não o aviso de vínculo profissional.
-  if(s.modo==='equipe'&&Array.isArray(s.destinos)&&!s.destinos.includes('posto')&&s.destinos.includes('gestao')){location.replace('/gestao/');return;}
+  if(s.modo==='equipe'&&Array.isArray(s.destinos)&&!s.destinos.includes('posto')&&s.destinos.includes('gestao')){
+    if(devolvida){entrada();avisar('A gestão não abriu para o seu acesso agora. Fale com a direção da clínica.');return;}
+    areaPosto.irAGestao();return;
+  }
   // Gestão primeiro (o gerente que também atende): reabrir o portal com a sessão viva — aba nova,
   // atalho do celular, a raiz do endereço — segue a MESMA ordem do login e vai à /gestao/. O posto
   // fica quando a pessoa o pediu: a porta "Meu dia" da gestão (?posto), a volta da Safeweb
   // (?assinatura=) ou esta aba, que já estava no posto (F5, Termos, Treinamento, a logo).
-  if(s.modo==='equipe'&&s.destinos?.[0]==='gestao'&&!areaPosto.pedida()){location.replace('/gestao/');return;}
+  if(s.modo==='equipe'&&s.destinos?.[0]==='gestao'&&!areaPosto.pedida()&&!devolvida){areaPosto.irAGestao();return;}
   if(s.modo==='equipe'&&s.destinos?.[0]==='gestao')areaPosto.lembrar();
   if(s.modo!=='equipe'||!s.atendimento){entrada();if(s.modo==='paciente')avisar('Este tablet está com o paciente. Entre novamente para retomar como profissional.');else if(s.modo==='equipe')avisar('Seu usuário precisa estar vinculado a um profissional ativo e ter permissão para atender.');return;}
   estado.permissoes=await api('/clinico/acesso');document.querySelector('#sair').hidden=false;document.querySelector('#portal-termos').hidden=!s.coleta;
