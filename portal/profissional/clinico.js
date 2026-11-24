@@ -99,12 +99,37 @@ const entradaEquipe=criarEntrada({
 });
 function entrada(){
   estado.pagina='entrada';estado.gestao=false;document.querySelector('#nav-gestao').hidden=true;document.querySelector('#nav-segundo-fator').hidden=true;document.body.classList.remove('portal-autenticado');document.querySelector('.topbar nav').hidden=true;document.querySelector('#nav-enfermagem').hidden=true;document.querySelector('#nav-pendencias').hidden=true;document.querySelector('#nav-pacientes').hidden=true;document.querySelector('#nav-documentos').hidden=true;document.querySelector('#nav-infusoes').hidden=true;document.querySelector('#nav-modelos').hidden=true;document.querySelector('#nav-treinamento').hidden=true;document.querySelector('#sair').hidden=true;document.querySelector('#meu-certificado').hidden=true;estado.a1=null;estado.safeid=false;document.querySelector('#portal-termos').hidden=true;
+  // Sem sessão, o próximo destino é o do login (a ordem dos destinos), não o desta aba.
+  areaPosto.esquecer();
   entradaEquipe.mostrar();
 }
+// A aba que está no posto (sessionStorage: some com a aba; o próximo acesso volta a seguir a ordem
+// dos destinos). Sem armazenamento (navegação privada restrita), vale só o pedido da URL.
+const areaPosto={
+  chave:'portal-area',
+  pedida(){const u=new URL(location.href);if(u.searchParams.has('posto')||u.searchParams.has('assinatura'))return true;try{return sessionStorage.getItem(this.chave)==='posto';}catch{return false;}},
+  lembrar(){try{sessionStorage.setItem(this.chave,'posto');}catch{}const u=new URL(location.href);if(u.searchParams.has('posto')){u.searchParams.delete('posto');history.replaceState(null,'',u.pathname+u.search+u.hash);}},
+  esquecer(){try{sessionStorage.removeItem(this.chave);}catch{}},
+  // A ida automática à gestão fica marcada por 20 s: voltar para cá dentro disso é a gestão recusando.
+  irAGestao(){try{sessionStorage.setItem('portal-ida-gestao',String(Date.now()));}catch{}location.replace('/gestao/');},
+  devolvidaPelaGestao(){try{const t=Number(sessionStorage.getItem('portal-ida-gestao'));sessionStorage.removeItem('portal-ida-gestao');return t>0&&Date.now()-t<20000;}catch{return false;}}
+};
 async function iniciar(){
   const s=await api('/sessao');estado.csrf=s.csrf;estado.sessao=s;document.querySelector('#demo').hidden=!s.demo&&!s.homologacao;if(s.homologacao)document.querySelector('#demo').textContent='Homologação · pacientes fictícios · não usar para assistência';
+  // A gestão recusou e devolveu a pessoa para cá (ex.: Gestao__ExigirSegundoFator ligada e sem
+  // autenticador)? Não volta a mandá-la: seria um laço entre as duas páginas.
+  const devolvida=s.modo==='equipe'&&areaPosto.devolvidaPelaGestao();
   // Só gestão, sem posto: a página certa é /gestao/, não o aviso de vínculo profissional.
-  if(s.modo==='equipe'&&Array.isArray(s.destinos)&&!s.destinos.includes('posto')&&s.destinos.includes('gestao')){location.replace('/gestao/');return;}
+  if(s.modo==='equipe'&&Array.isArray(s.destinos)&&!s.destinos.includes('posto')&&s.destinos.includes('gestao')){
+    if(devolvida){entrada();avisar('A gestão não abriu para o seu acesso agora. Fale com a direção da clínica.');return;}
+    areaPosto.irAGestao();return;
+  }
+  // Gestão primeiro (o gerente que também atende): reabrir o portal com a sessão viva — aba nova,
+  // atalho do celular, a raiz do endereço — segue a MESMA ordem do login e vai à /gestao/. O posto
+  // fica quando a pessoa o pediu: a porta "Meu dia" da gestão (?posto), a volta da Safeweb
+  // (?assinatura=) ou esta aba, que já estava no posto (F5, Termos, Treinamento, a logo).
+  if(s.modo==='equipe'&&s.destinos?.[0]==='gestao'&&!areaPosto.pedida()&&!devolvida){areaPosto.irAGestao();return;}
+  if(s.modo==='equipe'&&s.destinos?.[0]==='gestao')areaPosto.lembrar();
   if(s.modo!=='equipe'||!s.atendimento){entrada();if(s.modo==='paciente')avisar('Este tablet está com o paciente. Entre novamente para retomar como profissional.');else if(s.modo==='equipe')avisar('Seu usuário precisa estar vinculado a um profissional ativo e ter permissão para atender.');return;}
   estado.permissoes=await api('/clinico/acesso');document.querySelector('#sair').hidden=false;document.querySelector('#portal-termos').hidden=!s.coleta;
   await a1.carregar();await safeid.carregar();
@@ -375,6 +400,8 @@ document.querySelector('#nav-modelos').onclick=()=>sairDaTela(()=>biblioteca.abr
 document.querySelector('#nav-infusoes').onclick=()=>sairDaTela(()=>posto.fila());
 document.querySelector('#meu-dia').onclick=()=>sairDaTela(estado.permissoes?.sessoesEnfermagem?()=>posto.sessoesEnfermagem():agenda);
 document.querySelector('#sair').onclick=()=>sairDaTela(async()=>{await api('/sair',{});canal?.postMessage('revalidar');limpar();entrada();});
+// Ir à gestão é deixar o posto nesta aba: reabrir o portal depois volta a seguir a ordem dos destinos.
+document.querySelector('#nav-gestao').onclick=e=>{e.preventDefault();sairDaTela(async()=>{areaPosto.esquecer();location.assign('/gestao/');});};
 document.querySelector('#portal-termos').onclick=e=>{if(estado.alterado){e.preventDefault();sairDaTela(async()=>location.assign('/profissional/termos.html'));}};
 document.querySelector('#nav-treinamento').onclick=e=>{if(estado.alterado){e.preventDefault();sairDaTela(async()=>location.assign('/profissional/treinamento/'));}};
 async function revalidar(exibirProtecao=true){

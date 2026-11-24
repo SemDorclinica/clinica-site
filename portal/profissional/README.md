@@ -137,8 +137,16 @@ senha). Dentro da sessão: `POST /api/conta/segundo-fator/iniciar` `{}` → `{co
 `{recuperacao}` (401 fica no passo e limpa o campo; 410 volta ao convite). `destinos` vem em
 ordem de prioridade: o primeiro decide (`"gestao"` navega para `/gestao/`; `"posto"` abre o
 consultório) e, no consultório, `"gestao"` em qualquer posição mostra o item **Gestão** no menu.
-Ao recarregar, valem `destinos` e `segundoFatorAtivo` de `GET /api/sessao`; a página não usa
-storage do navegador para isso. Enquanto o convite ou a ativação estão na tela, a revalidação ao
+Ao recarregar, valem `destinos` e `segundoFatorAtivo` de `GET /api/sessao`. **Reabrir com a
+sessão viva segue a mesma ordem do login** (24/11/2026): com `"gestao"` primeiro, a página vai à
+`/gestao/` — antes, quem também tinha o posto ficava no "Meu dia" ao abrir uma aba nova ou o
+atalho do celular. O posto fica só quando foi pedido: `?posto` (a porta **Meu dia** da gestão),
+a volta da Safeweb (`?assinatura=`) ou a aba que já estava no posto — a única marca guardada no
+navegador é `sessionStorage['portal-area']`, que some com a aba e é apagada pelo item Gestão e
+pelo Sair. A ida automática à gestão deixa por 20 s a marca `sessionStorage['portal-ida-gestao']`,
+que a gestão apaga ao abrir (`gestao-web.js`); se a página voltar aqui com a marca, a gestão recusou
+(ex.: `Gestao__ExigirSegundoFator`) e o portal não a manda de novo — fica no posto, ou mostra a
+entrada com aviso a quem só tem a gestão. Sem isso as duas páginas entrariam em laço. Enquanto o convite ou a ativação estão na tela, a revalidação ao
 voltar de outro aplicativo não troca a tela.
 
 O QR (`qrSvg`) é SVG gerado pela API, mas entra como dado não confiável: é lido com

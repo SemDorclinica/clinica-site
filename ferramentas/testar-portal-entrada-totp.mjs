@@ -12,9 +12,12 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 
 const tipos={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2'};
+let gestaoRecusa=false;
 const server=createServer(async(req,res)=>{
   const u=new URL(req.url,'http://localhost');
-  if(u.pathname==='/gestao/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<!doctype html><html lang="pt-BR"><title>Gestão</title><h1>Gestão fictícia</h1></html>');return;}
+  // A gestão fictícia apaga a marca da ida automática, como o gestao-web.js da gestão real; com
+  // gestaoRecusa, ela devolve ao portal como a porta da gestão faz com quem ela não aceita.
+  if(u.pathname==='/gestao/'){if(gestaoRecusa){res.writeHead(302,{Location:'/profissional/'}).end();return;}res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<!doctype html><html lang="pt-BR"><title>Gestão</title><h1>Gestão fictícia</h1><script>sessionStorage.removeItem("portal-ida-gestao")</script></html>');return;}
   let arquivo=u.pathname==='/'?'/index.html':u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname;
   if(!/^\/(profissional\/|marca\/)[\w/.-]+$/.test(arquivo)&&!['/index.html','/portal.js','/portal.css'].includes(arquivo)){res.writeHead(404).end();return;}
   try{res.setHeader('Content-Type',tipos[path.extname(arquivo)]||'application/octet-stream');res.end(await readFile(path.join('portal',arquivo)));}
@@ -324,7 +327,39 @@ try{
   modo='equipe';destinosSessao=['gestao'];roteiro={};
   await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/')]);
   await passo('Gestão fictícia');
+
+  // 7c. Gestão primeiro e também posto (o gerente que atende), sessão já aberta: reabrir o portal
+  // segue a ordem do login (/gestao/); a porta "Meu dia" da gestão (?posto) abre o posto, que fica
+  // nesta aba ao recarregar; o item Gestão devolve à gestão, e reabrir volta a seguir a ordem.
+  // goto com waitUntil:'commit' quando a página sai sozinha (location.replace): o "load" dela é
+  // abortado pela ida seguinte, e o goto falhava com net::ERR_ABORTED no CI. E about:blank antes:
+  // já estando em /gestao/, o waitForURL responderia na hora, com a ida ainda em curso.
+  destinosSessao=['gestao','posto'];
+  await page.goto('about:blank');await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/',{waitUntil:'commit'})]);
+  await passo('Gestão fictícia');
+  await page.goto('about:blank');await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/',{waitUntil:'commit'})]);
+  await passo('Gestão fictícia');
+  await page.goto(base+'/profissional/?posto');await passo('Meu dia');
+  assert.equal(new URL(page.url()).search,'','O pedido sai da barra de endereço');
+  await page.reload();await passo('Meu dia');
+  const itemGestao=page.getByRole('link',{name:'Gestão',exact:true});
+  if(!await itemGestao.isVisible())await page.getByRole('button',{name:/Áreas/}).click();
+  await Promise.all([page.waitForURL(base+'/gestao/'),itemGestao.click()]);
+  await page.goto('about:blank');await Promise.all([page.waitForURL(base+'/gestao/'),page.goto(base+'/profissional/',{waitUntil:'commit'})]);
+  await passo('Gestão fictícia');
+  // 7d. A gestão recusa (ex.: exige o segundo fator) e devolve ao portal: sem laço. Quem tem posto
+  // fica no Meu dia; quem só tem gestão vê a entrada com o aviso.
+  await page.evaluate(()=>sessionStorage.clear());
+  gestaoRecusa=true;
+  await page.goto(base+'/profissional/',{waitUntil:'commit'});await passo('Meu dia');
+  await page.evaluate(()=>sessionStorage.clear());
+  destinosSessao=['gestao'];
+  await page.goto(base+'/profissional/',{waitUntil:'commit'});
+  await page.getByText('A gestão não abriu para o seu acesso agora.').first().waitFor();
+  assert.equal(new URL(page.url()).pathname,'/profissional/');
+  gestaoRecusa=false;
   modo='entrada';destinosSessao=null;
+  await page.evaluate(()=>sessionStorage.clear());
 
   // 8. Posto primeiro e gestão em seguida: o item Gestão aparece e sobrevive ao recarregar.
   await abrir();
