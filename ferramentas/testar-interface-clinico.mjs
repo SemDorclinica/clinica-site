@@ -61,6 +61,7 @@ await page.route('**/api/**',async route=>{
     documentoEnviado=body;registro.infusoes.push({id:9,numero:'TESTE/9',data:'2026-09-16',tipo:'Infusão',agendamentoId:registro.agendamento.id,proprio:true,situacao:'Rascunho',itens:[{descricao:body.texto,diluente:body.diluente,tempoInfusao:body.tempoInfusao}]});json={id:9,tipo:'infusao'};
   }
   else if(url.pathname.includes('/atendimentos/'))json=registro;
+  else if(url.pathname==='/api/clinico/receituario-controle-especial/termos')json={termos:['amoxicilina']};
   else throw new Error('Rota não prevista: '+url.pathname);
   await route.fulfill({json});
 });
