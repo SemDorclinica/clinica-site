@@ -210,3 +210,4 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 dialog[open]:has(#confirmar-prescricao){display:flex;flex-direction:column;overflow:hidden}
 dialog:has(#confirmar-prescricao) .dialogo-corpo{overflow-y:auto;min-height:0;flex:1}
 dialog:has(#confirmar-prescricao) .dialogo-cabecalho,dialog:has(#confirmar-prescricao) .dialogo-acoes{flex-shrink:0;background:white}
+#endereco-assinatura>.grade{margin-top:8px}
