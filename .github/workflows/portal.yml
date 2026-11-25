@@ -30,6 +30,7 @@ jobs:
       - run: node ferramentas/testar-portal-a1-concorrencia.mjs
       - run: node ferramentas/testar-portal-a1-dialogos.mjs
       - run: node ferramentas/testar-portal-a1-endereco.mjs
+      - run: node ferramentas/testar-portal-controle-especial.mjs
       - run: node ferramentas/testar-portal-safeid.mjs
       - run: node ferramentas/testar-portal-link-whatsapp.mjs
       - run: node ferramentas/testar-portal-entrada-totp.mjs

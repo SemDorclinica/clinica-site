@@ -1,7 +1,7 @@
 import {vincularPreparoCompartilhado} from './grupos-infusao.js';
 import {editorTexto,juntar} from './texto-formatado.js';
 const tipos={Receita:'receita',Atestado:'atestado',PedidoExame:'exame',Comparecimento:'comparecimento',RelatorioEvolucao:'relatorio',Anamnese:'anamnese'};
-const codigos={receita:0,infusao:0,atestado:1,comparecimento:2,exame:3,relatorio:4,anamnese:6};
+const codigos={receita:0,'controle-especial':0,infusao:0,atestado:1,comparecimento:2,exame:3,relatorio:4,anamnese:6};
 const normal=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
 const conteudo=m=>juntar([{texto:m.corpo,formato:m.corpoFormatado},...(m.itens||[]).map(i=>juntar([{texto:i.descricao,formato:i.descricaoFormatada},{texto:i.quantidade&&'Quantidade: '+i.quantidade},{texto:i.detalhe,formato:i.detalheFormatado}])),{texto:m.observacoes,formato:m.observacoesFormatadas}]);
 
@@ -26,7 +26,7 @@ export async function prepararModelos({dialog,api,executar,recibo,limparRecibo,p
   function estadoBotoes(){q('#usar-modelo').disabled=!selecionado;atualizar.disabled=!selecionado;q('#acrescentar-modelo').disabled=!selecionado||tipo.value==='infusao';}
   function fechar(){lista.hidden=true;busca.setAttribute('aria-expanded','false');busca.removeAttribute('aria-activedescendant');indice=-1;}
   function filtrar(){
-    const encontrados=modelos.filter(m=>(m.paraInfusao?'infusao':tipos[m.tipo])===tipo.value&&normal(m.nome).includes(normal(busca.value.trim())));
+    const encontrados=modelos.filter(m=>(m.paraInfusao?'infusao':tipos[m.tipo])===(tipo.value==='controle-especial'?'receita':tipo.value)&&normal(m.nome).includes(normal(busca.value.trim())));
     opcoes=encontrados.slice(0,30);indice=-1;lista.replaceChildren();busca.removeAttribute('aria-activedescendant');
     for(const [n,m] of opcoes.entries()){const li=document.createElement('li');li.id='modelo-opcao-'+m.id;li.setAttribute('role','option');li.setAttribute('aria-selected','false');li.textContent=m.nome;li.onmousedown=e=>e.preventDefault();li.onclick=()=>escolher(m);lista.append(li);}
     situacao.textContent=encontrados.length?`${encontrados.length} modelo(s) encontrado(s).${encontrados.length>30?' Continue digitando para refinar.':''}`:'Nenhum modelo encontrado para este tipo. Você pode salvar um novo abaixo.';

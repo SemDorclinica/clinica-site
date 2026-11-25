@@ -45,6 +45,7 @@ await page.route('**/api/**',async route=>{
   else if(p===`/api/clinico/safeid/${idAutorizacao}`)json={id:idAutorizacao,agendamento:agenda,documento:601,tipo:'documento',situacao,pacienteId:registro.paciente.id};
   else if(p===`/api/clinico/safeid/${idAutorizacao}/concluir`&&b){concluidos.push(b);receita.assinadoEm='2026-10-27T12:00:00';situacao='concluido';json={estado:'concluido',documento:601,tipo:'documento'};}
   else if(p===`/api/clinico/atendimentos/${agenda}`)json=registro;
+  else if(p==='/api/clinico/receituario-controle-especial/termos'){await route.fulfill({json:{termos:['amoxicilina']}});return;}
   else {inesperadas.push(req.method()+' '+p);await route.fulfill({status:404,json:{erro:'Rota fictícia não prevista.'}});return;}
   await route.fulfill({json});
 });
