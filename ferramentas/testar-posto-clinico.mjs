@@ -111,6 +111,8 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/posto/infusoes/7/encerrar'){assert.equal(body.versao,'checado');infusao.situacao='Encerrada';}
   else if(p==='/api/posto/infusoes/7/devolver'){assert.equal(body.versao,infusao.versao);assert.ok(body.motivo.length>=5);infusao.situacao='Devolvida';infusao.devolvidaEm='2026-09-26T12:00:00';infusao.motivoDevolucao=body.motivo;infusao.podeDevolver=false;infusao.podeValidarMedico=false;infusao.podeRetificar=true;}
   else if(p==='/api/clinico/receituario-controle-especial/termos')json={termos:['amoxicilina']};
+  // Emitiu, o PDF abre sozinho (nov/2026): o visualizador pede a via do documento.
+  else if(/^\/api\/clinico\/atendimentos\/\d+\/documento\/\d+\/pdf$/.test(p)){await route.fulfill({contentType:'application/pdf',body:await readFile('ferramentas/fixtures/infusao-ficticia.pdf')});return;}
   else throw new Error('Rota inesperada '+p);
   if(p==='/api/posto/infusoes')for(const item of json.itens){
     item.etapas=item.origemEnfermagem?[
