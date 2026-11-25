@@ -46,6 +46,8 @@ await page.route('**/api/**',async route=>{
   else if(p===`/api/clinico/safeid/${idAutorizacao}/concluir`&&b){concluidos.push(b);receita.assinadoEm='2026-10-27T12:00:00';situacao='concluido';json={estado:'concluido',documento:601,tipo:'documento'};}
   else if(p===`/api/clinico/atendimentos/${agenda}`)json=registro;
   else if(p==='/api/clinico/receituario-controle-especial/termos'){await route.fulfill({json:{termos:['amoxicilina']}});return;}
+  // Assinou, o PDF abre sozinho (nov/2026): o visualizador pede a via do documento.
+  else if(/^\/api\/clinico\/atendimentos\/\d+\/documento\/\d+\/pdf$/.test(p)){await route.fulfill({contentType:'application/pdf',body:await readFile('ferramentas/fixtures/infusao-ficticia.pdf')});return;}
   else {inesperadas.push(req.method()+' '+p);await route.fulfill({status:404,json:{erro:'Rota fictícia não prevista.'}});return;}
   await route.fulfill({json});
 });

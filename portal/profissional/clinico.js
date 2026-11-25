@@ -281,9 +281,10 @@ async function novoDocumento(origem=null){
     Object.assign(body,modelosEditor.dados());
     const result=await api(ficha?`/posto/pacientes/${id}/documentos`:`/clinico/atendimentos/${id}/documentos`,recibo((ficha?'documento-avulso-':'documento-')+id,body));envios.delete((ficha?'documento-avulso-':'documento-')+id);dialog.close();
     const classe=result?.tipo||classeDoTipo(tipo),assinarAgora=assinarDepois&&result?.id&&podeAssinar(estado,classe);
-    if(ficha){await posto.ficha(id,0,'documentos');if(assinarAgora){assinar(classe,result.id);return;}toast(continuidadeAtiva(estado)?'Documento salvo. Para infusão, use Liberar para enfermagem sem A1.':'Documento emitido no prontuário. Confira o PDF antes de assinar.',true);return;}
+    if(ficha){await posto.ficha(id,0,'documentos');if(assinarAgora){assinar(classe,result.id);return;}if(classe==='documento'&&result?.id)await abrirPdfEmitido(result.id);toast(continuidadeAtiva(estado)?'Documento salvo. Para infusão, use Liberar para enfermagem sem A1.':'Documento emitido no prontuário. Confira o PDF antes de assinar.',true);return;}
     const dados=await api('/clinico/atendimentos/'+id);estado.registro=dados;estado.aba='documentos';renderAtendimento();
     if(assinarAgora){assinar(classe,result.id);return;}
+    if(classe==='documento'&&result?.id)await abrirPdfEmitido(result.id);
     toast(continuidadeAtiva(estado)?'Documento salvo. O PDF está disponível; a impressão é opcional.':'Documento emitido. Confira o PDF e assine quando estiver pronto.',true);
   });
   document.querySelector('#emitir-documento').onclick=()=>emitir(false);
@@ -305,6 +306,13 @@ async function abrirImagem(paciente,id){
     const canvas=document.querySelector('#imagem-anexo'),escala=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
     canvas.width=Math.round(bitmap.width*escala);canvas.height=Math.round(bitmap.height*escala);canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
   }finally{bitmap.close();}
+}
+// Emitiu ou assinou, o PDF ABRE sozinho (nov/2026, o fluxo do Receituário de Controle Especial em todos os documentos):
+// o visualizador já tem "Imprimir PDF" dentro — imprimir é opção, nunca passo. Falhar em abrir não desfaz a emissão
+// nem a assinatura: o documento está na lista, com "Abrir PDF".
+async function abrirPdfEmitido(id){
+  try{await abrirPdf('documento',id);}
+  catch{toast('Documento pronto. Abra o PDF pela lista de documentos.',true);}
 }
 async function abrirPdf(tipo,id,url=null){
   const g=geracao,agendamento=estado.registro.agendamento.id,paciente=estado.registro.agendamento.pacienteId;
@@ -372,6 +380,8 @@ function assinar(tipo,id){
     liberar(false);
     api(caminho).then(r=>{
       if(!area.isConnected)return;
+      // Todos os papéis (nov/2026): o que ESTE papel exige da ficha e falta (a mesma regra do desktop); o "Assinar…" grava e segue.
+      if(Array.isArray(r.faltasPaciente)){compradorNaAssinatura(area,caminho.replace(/endereco$/,'paciente'),{faltasComprador:r.faltasPaciente,ufs:r.ufs,motivo:r.motivoPaciente},liberar);return;}
       if(r.controleEspecial){compradorNaAssinatura(area,caminho.replace(/endereco$/,'comprador'),r,liberar);return;}
       if(!r.precisaEndereco){area.replaceChildren();liberar(true);return;}
       area.innerHTML='<p class="atencao" role="status">Falta o endereço residencial do paciente para assinar esta receita. Você pode completá-lo aqui.</p><label class="campo"><span>Endereço residencial do paciente</span><input id="endereco-prescricao" maxlength="300" autocomplete="off" aria-describedby="endereco-ajuda" placeholder="Rua, número, complemento, bairro, cidade e UF"></label><p id="endereco-ajuda" class="suave">Confirme o endereço com o paciente. Ele será salvo no cadastro e incluído na receita.</p><button id="salvar-endereco-prescricao" class="secundario">Salvar endereço no cadastro</button>';
@@ -412,10 +422,10 @@ function compradorNaAssinatura(area,caminho,r,liberar){
     ?`<label class="campo"><span>UF</span><select data-campo="uf" aria-label="UF"><option value="">—</option>${(r.ufs||[]).map(u=>`<option>${esc(u)}</option>`).join('')}</select></label>`
     :campos[f.chave]?`<label class="campo"><span>${esc(campos[f.chave][1])}</span><input data-campo="${campos[f.chave][0]}" maxlength="${campos[f.chave][2]}" placeholder="${esc(campos[f.chave][3])}" autocomplete="off"></label>`
     :`<p class="atencao">${esc(f.rotulo)}: corrija no cadastro do paciente.</p>`).join('');
-  area.innerHTML=`<p class="atencao" role="status">O Receituário de Controle Especial identifica o comprador (o paciente). Complete o que falta; ao assinar, fica gravado na ficha.</p><div class="grade">${html}</div>`;
+  area.innerHTML=`<p class="atencao" role="status">${esc(r.motivo||'O Receituário de Controle Especial identifica o comprador (o paciente). Complete o que falta na ficha:')} Ao assinar, fica gravado na ficha.</p><div class="grade">${html}</div>`;
   area._salvar=async()=>{
     const dados={};area.querySelectorAll('[data-campo]').forEach(c=>{dados[c.dataset.campo]=c.value.trim();});
-    if(Object.values(dados).some(v=>!v))throw new Error('Preencha todos os campos do comprador.');
+    if(Object.values(dados).some(v=>!v))throw new Error(r.motivo&&!/comprador/.test(r.motivo)?'Preencha os dados do paciente que faltam.':'Preencha todos os campos do comprador.');
     await api(caminho,dados);
     area._salvar=null;
   };
@@ -544,8 +554,9 @@ const a1=criarA1({api,dialogo:abrirDialogo,executar,esc,dia,toast,estado:()=>est
   else if(tipo==='execucao'||tipo==='infusao')await posto.infusao(id);
   if(agendaId===0&&tipo==='documento'&&estado.ficha)await posto.ficha(estado.ficha.paciente.id,0,'documentos');
   await posto.atualizarContadores(true);
+  if(tipo==='documento')await abrirPdfEmitido(id);
 }});
-const safeid=criarSafeId({api,confirmar,toast,avisar,estado:()=>estado,acessoAtual:()=>geracao,reabrir:async(tipo,id,agendaId,pacienteId)=>{
+const safeid=criarSafeId({api,confirmar,toast,avisar,estado:()=>estado,acessoAtual:()=>geracao,aposAssinar:(tipo,id)=>tipo==='documento'?abrirPdfEmitido(id):null,reabrir:async(tipo,id,agendaId,pacienteId)=>{
   if(agendaId>0){await abrir(agendaId);estado.aba='documentos';renderAtendimento();}
   else if(tipo==='execucao'||tipo==='infusao')await posto.infusao(id);
   else await posto.ficha(pacienteId,0,'documentos');
