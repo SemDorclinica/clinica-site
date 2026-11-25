@@ -21,7 +21,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(),context=await browser.newContext({viewport:{width:1366,height:900},acceptDownloads:true}),page=await context.newPage();
-const erros=[],compradores=[],envios=[];let comprador=null,emitidos=[];
+const erros=[],compradores=[],envios=[];let comprador=null,emitidos=[],autorizacoes=0;
 page.on('pageerror',e=>erros.push(e.message));
 await page.route('**/api/**',async route=>{
   const req=route.request(),p=new URL(req.url()).pathname,body=req.method()==='POST'?req.postDataJSON():null;
@@ -39,7 +39,7 @@ await page.route('**/api/**',async route=>{
   else if(p.endsWith('/assinatura/endereco'))json={precisaEndereco:false,controleEspecial:true,faltasComprador:comprador?[]:[{chave:'rg',rotulo:'RG'},{chave:'orgao',rotulo:'Órgão emissor'},{chave:'uf',rotulo:'UF'}],ufs:['RJ','SP']};
   else if(p.endsWith('/assinatura/comprador')){compradores.push(body);comprador=body;await route.fulfill({status:204});return;}
   else if(p.endsWith('/enviar-whatsapp')){envios.push(p);json={frase:'Receituário de Controle Especial TESTE/79 na fila do CRM para o WhatsApp (22) 90000-0000.'};}
-  else if(p.endsWith('/a1')&&body){await route.fulfill({status:400,json:{erro:'Teste: pedido de autorização recebido, sem chamar o provedor.'}});return;}
+  else if(p.endsWith('/a1')&&body){autorizacoes++;await route.fulfill({status:400,json:{erro:'Teste: pedido de autorização recebido, sem chamar o provedor.'}});return;}
   else if(p.endsWith('/pdf')){await route.fulfill({contentType:'application/pdf',body:await readFile('ferramentas/fixtures/infusao-ficticia.pdf')});return;}
   else if(p.endsWith('/documentos')&&body){emitidos.push(body);json={id:80,classe:'documento',numero:'TESTE/80'};}
   else if(p.includes('/atendimentos/'))json=registro;
@@ -66,29 +66,40 @@ try{
   const [baixado]=await Promise.all([page.waitForEvent('download'),page.locator('[data-acao="salvar-pdf"][data-id="79"]').click()]);
   assert.equal(baixado.suggestedFilename(),'Receituario-Controle-Especial-TESTE-79.pdf');
 
-  // 3. Enviar pelo WhatsApp: pergunta (com o custo) e só então chama a API.
+  // 3. Enviar pelo WhatsApp: pergunta (com o custo) e só então chama a API; o aviso vem com o diálogo já fechado.
   await page.locator('[data-acao="enviar-whatsapp"][data-id="79"]').click();
   await page.getByText(/Cada envio é cobrado pela Meta/).waitFor();assert.equal(envios.length,0);
   await page.locator('#confirmar').click();
   await page.getByText(/na fila do CRM/).first().waitFor();
   assert.deepEqual(envios,['/api/clinico/documentos/79/enviar-whatsapp']);
+  assert.equal(await page.locator('#dialogo[open]').count(),0,'o aviso não pode cobrir o diálogo');
+  const fundo=await page.locator('#mensagem').evaluate(e=>getComputedStyle(e).backgroundColor);
+  assert.equal(fundo,'rgb(255, 255, 255)','aviso claro, como no CRM (QA de design)');
 
-  // 4. Assinar o receituário sem os dados do comprador: o portal pede e só libera depois de gravar.
+  // 4. Assinar o receituário sem os dados do comprador: os campos aparecem no diálogo e o MESMO botão que assina
+  //    grava na ficha antes — um botão só (QA de design).
   await page.locator('[data-acao="assinar"][data-id="78"]').click();
   await page.getByLabel('RG',{exact:true}).waitFor();
-  assert.equal(await page.locator('#autorizar-a1').isDisabled(),true,'sem comprador não assina');
-  for(const width of [390,1366]){await page.setViewportSize({width,height:900});await semEstouro();await page.screenshot({path:`artifacts/rce-comprador-${width}.png`,fullPage:true});}
+  assert.equal(await page.getByRole('button',{name:'Salvar no cadastro'}).count(),0,'sem botão à parte');
+  for(const width of [390,1366]){
+    await page.setViewportSize({width,height:844});await semEstouro();
+    const caixa=await page.locator('#autorizar-a1').boundingBox(),altura=page.viewportSize().height;
+    assert.ok(caixa&&caixa.y>=0&&caixa.y+caixa.height<=altura,`"Continuar assinatura" à vista em ${width} px`);
+    await page.screenshot({path:`artifacts/rce-comprador-${width}.png`});
+  }
   const axe=await new AxeBuilder({page}).include('#dialogo').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
   assert.deepEqual(axe.violations.map(v=>v.id),[]);
-  await page.getByRole('button',{name:'Salvar no cadastro'}).click();
-  await page.getByText('Preencha todos os campos do comprador.',{exact:true}).waitFor();assert.equal(compradores.length,0);
+  await page.locator('#confirmar-prescricao').check();
+  await page.locator('#autorizar-a1').click();
+  await page.getByText('Preencha todos os campos do comprador.',{exact:true}).waitFor();
+  assert.equal(compradores.length,0);assert.equal(autorizacoes,0,'sem comprador não assina');
   await page.getByLabel('RG',{exact:true}).fill('00.000.000-0');
   await page.getByLabel('Órgão emissor',{exact:true}).fill('DETRAN-RJ');
   await page.getByLabel('UF',{exact:true}).selectOption('RJ');
-  await page.getByRole('button',{name:'Salvar no cadastro'}).click();
-  await page.getByRole('button',{name:'Conferir PDF atualizado'}).waitFor();
-  assert.deepEqual(compradores,[{rg:'00.000.000-0',orgaoEmissor:'DETRAN-RJ',uf:'RJ'}]);
-  await page.locator('#autorizar-a1:not([disabled])').waitFor();
+  await page.locator('#autorizar-a1').click();
+  await page.getByText('Teste: pedido de autorização recebido, sem chamar o provedor.',{exact:true}).waitFor();
+  assert.deepEqual(compradores,[{rg:'00.000.000-0',orgaoEmissor:'DETRAN-RJ',uf:'RJ'}],'gravou na ficha no mesmo clique');
+  assert.equal(autorizacoes,1,'e seguiu para a assinatura');
   await page.locator('#dialogo [data-fechar]').first().click();
 
   // 5. A sugestão: antimicrobiano numa receita comum oferece o receituário; o clique troca o tipo.

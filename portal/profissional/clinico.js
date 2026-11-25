@@ -372,7 +372,7 @@ function assinar(tipo,id){
     liberar(false);
     api(caminho).then(r=>{
       if(!area.isConnected)return;
-      if(r.controleEspecial){compradorNaAssinatura(area,caminho.replace(/endereco$/,'comprador'),r,tipo,id,liberar);return;}
+      if(r.controleEspecial){compradorNaAssinatura(area,caminho.replace(/endereco$/,'comprador'),r,liberar);return;}
       if(!r.precisaEndereco){area.replaceChildren();liberar(true);return;}
       area.innerHTML='<p class="atencao" role="status">Falta o endereço residencial do paciente para assinar esta receita. Você pode completá-lo aqui.</p><label class="campo"><span>Endereço residencial do paciente</span><input id="endereco-prescricao" maxlength="300" autocomplete="off" aria-describedby="endereco-ajuda" placeholder="Rua, número, complemento, bairro, cidade e UF"></label><p id="endereco-ajuda" class="suave">Confirme o endereço com o paciente. Ele será salvo no cadastro e incluído na receita.</p><button id="salvar-endereco-prescricao" class="secundario">Salvar endereço no cadastro</button>';
       document.querySelector('#salvar-endereco-prescricao').onclick=()=>executar(async()=>{
@@ -394,36 +394,32 @@ function assinar(tipo,id){
   }
   const conferir=()=>{if(!document.querySelector('#confirmar-prescricao').checked)throw new Error('Confirme a revisão antes de continuar.');};
   const botaoA1=document.querySelector('#autorizar-a1'),botaoSafeId=document.querySelector('#autorizar-safeid');
-  if(botaoA1)botaoA1.onclick=()=>executar(async()=>{conferir();if(estado.alterado)throw new Error('Salve a evolução antes de assinar.');await a1.assinar(tipo,id,estado.registro.agendamento.id);});
-  if(botaoSafeId)botaoSafeId.onclick=()=>executar(async()=>{conferir();if(estado.alterado)throw new Error('Salve a evolução antes de sair para o SafeID.');await safeid.autorizar(tipo,id,estado.registro.agendamento.id);});
+  // O comprador do receituário (quando falta) grava AQUI, no mesmo clique que assina.
+  const gravarComprador=async()=>{const area=document.querySelector('#endereco-assinatura');if(area?._salvar)await area._salvar();};
+  if(botaoA1)botaoA1.onclick=()=>executar(async()=>{conferir();if(estado.alterado)throw new Error('Salve a evolução antes de assinar.');await gravarComprador();await a1.assinar(tipo,id,estado.registro.agendamento.id);});
+  if(botaoSafeId)botaoSafeId.onclick=()=>executar(async()=>{conferir();if(estado.alterado)throw new Error('Salve a evolução antes de sair para o SafeID.');await gravarComprador();await safeid.autorizar(tipo,id,estado.registro.agendamento.id);});
 }
 
-// Receituário de Controle Especial: o bloco do COMPRADOR é o paciente. O que faltar na ficha se completa aqui,
-// fica gravado (com auditoria) e o PDF da assinatura já sai com ele.
-function compradorNaAssinatura(area,caminho,r,tipo,id,liberar){
+// Receituário de Controle Especial: o bloco do COMPRADOR é o paciente. Os campos que faltam vêm da MESMA regra do
+// desktop (FaltasDoComprador, pela API) e não há botão à parte: o "Assinar…" grava na ficha (com auditoria) e segue —
+// um botão só, como o "Gravar na ficha e emitir" da folha (QA de design, 25/11).
+function compradorNaAssinatura(area,caminho,r,liberar){
   const faltas=r.faltasComprador||[];
+  area._salvar=null;
   if(!faltas.length){area.replaceChildren();liberar(true);return;}
   const campos={rg:['rg','RG',20,''],orgao:['orgaoEmissor','Órgão emissor',20,'Ex.: DETRAN-RJ'],endereco:['endereco','Endereço completo',300,'Rua, número, complemento e bairro'],cidade:['cidade','Cidade',100,''],telefone:['telefone','Telefone',20,'']};
   const html=faltas.map(f=>f.chave==='uf'
     ?`<label class="campo"><span>UF</span><select data-campo="uf" aria-label="UF"><option value="">—</option>${(r.ufs||[]).map(u=>`<option>${esc(u)}</option>`).join('')}</select></label>`
     :campos[f.chave]?`<label class="campo"><span>${esc(campos[f.chave][1])}</span><input data-campo="${campos[f.chave][0]}" maxlength="${campos[f.chave][2]}" placeholder="${esc(campos[f.chave][3])}" autocomplete="off"></label>`
     :`<p class="atencao">${esc(f.rotulo)}: corrija no cadastro do paciente.</p>`).join('');
-  area.innerHTML=`<p class="atencao" role="status">O Receituário de Controle Especial identifica o comprador (o paciente). Complete o que falta na ficha:</p><div class="grade">${html}</div><button id="salvar-comprador" class="secundario">Salvar no cadastro</button>`;
-  document.querySelector('#salvar-comprador').onclick=()=>executar(async()=>{
+  area.innerHTML=`<p class="atencao" role="status">O Receituário de Controle Especial identifica o comprador (o paciente). Complete o que falta; ao assinar, fica gravado na ficha.</p><div class="grade">${html}</div>`;
+  area._salvar=async()=>{
     const dados={};area.querySelectorAll('[data-campo]').forEach(c=>{dados[c.dataset.campo]=c.value.trim();});
     if(Object.values(dados).some(v=>!v))throw new Error('Preencha todos os campos do comprador.');
     await api(caminho,dados);
-    if(!area.isConnected)return;
-    area.innerHTML='<p role="status">Dados do comprador salvos no cadastro. Confira o PDF atualizado antes de autorizar a assinatura.</p><button id="conferir-pdf-comprador" class="secundario">Conferir PDF atualizado</button>';
-    document.querySelector('#confirmar-prescricao').checked=false;
-    liberar(true);
-    document.querySelector('#conferir-pdf-comprador').onclick=()=>executar(async()=>{
-      await abrirPdf(tipo,id);
-      if(!dialog.open||!dialog.querySelector('#pdf-paginas'))return;
-      const voltar=document.createElement('button');voltar.textContent='Voltar à assinatura';
-      voltar.onclick=()=>assinar(tipo,id);dialog.querySelector('.dialogo-acoes').append(voltar);
-    });
-  });
+    area._salvar=null;
+  };
+  liberar(true);
 }
 
 // Documento ASSINADO (nov/2026): "Enviar ao paciente pelo WhatsApp" (a fila do CRM; fora das 24 h vai o modelo
@@ -438,7 +434,7 @@ async function salvarPdf(id,tipo,numero){
 }
 function enviarWhatsApp(id,tipo,numero){
   confirmar('Enviar ao paciente pelo WhatsApp?',`${rotuloTipo(tipo)} ${numero} vai para o WhatsApp cadastrado na ficha, pelo WhatsApp oficial da clínica. Cada envio é cobrado pela Meta.`,
-    async()=>{const r=await api(`/clinico/documentos/${id}/enviar-whatsapp`,{});toast(r.frase||'Documento na fila do WhatsApp.');},'Enviar');
+    async()=>{const r=await api(`/clinico/documentos/${id}/enviar-whatsapp`,{});dialog.close();toast(r.frase||'Documento na fila do WhatsApp.');},'Enviar');
 }
 
 function conteudoMapa(){
