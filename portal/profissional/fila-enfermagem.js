@@ -1,6 +1,7 @@
 // A API exige o perfil Enfermagem e relê as permissões a cada consulta.
 // Dez/2026: a linha mostra a etiqueta "Presença não confirmada pela recepção" e os avisos de possível remarcação ou
-// duplicado que a API calcula; o que sai da fila é decisão da API (só por ação da recepção, nunca por tempo).
+// duplicado que a API calcula; o que sai da fila é decisão da API (só por ação da recepção, nunca por tempo), e as
+// pendências começam em 10/10/2026 (o anterior fica em "Todas as sessões").
 export function criarFilaEnfermagem({estado,api,esc,dia,hora,montar,executar,nav,abrirSessao}){
   const dataHoje=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
   const ontem=()=>{const d=new Date(`${dataHoje()}T12:00:00Z`);d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);};
