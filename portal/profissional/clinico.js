@@ -233,7 +233,9 @@ function textoDocumento(d,copiar=false){
   if(!d)return '';
   const infusao=d.situacao!==undefined||d.classe==='infusao';
   const itens=(d.itens||[]).map(i=>infusao?[i.suspensoEm&&'[SUSPENSO na prescrição de origem]',i.suspensoEm&&i.motivoSuspensao&&'Motivo: '+i.motivoSuspensao,i.descricao,i.dose&&'Dose: '+i.dose,(!copiar||d.itens.length>1)&&i.via&&'Via: '+(vias.find(v=>v[0]===i.via)?.[1]||i.via),i.horaPrevista&&'Horário previsto: '+i.horaPrevista,i.seNecessario&&'Se necessário',i.observacoes,((!copiar||d.itens.length>1)&&i.diluente)&&'Diluente: '+i.diluente,((!copiar||d.itens.length>1)&&i.volume)&&'Volume: '+i.volume,((!copiar||d.itens.length>1)&&i.tempoInfusao)&&'Tempo de infusão: '+i.tempoInfusao].filter(Boolean).join('\n'):[i.descricao,i.detalhe,i.quantidade&&'Quantidade: '+i.quantidade].filter(Boolean).join('\n'));
-  return [d.corpo,d.indicacao&&'Indicação: '+d.indicacao,...itens.filter(i=>i!=='Solicitação conforme texto acima.'),d.observacoes].filter(Boolean).join('\n\n');
+  // Clínico A3: a diluição única vale para a infusão inteira; sem ela no card, um volume errado passava despercebido.
+  const diluicao=infusao&&!copiar&&d.diluicaoUnica?`Diluição única · Diluente: ${d.diluenteGlobal||'não informado'} · Volume total: ${d.volumeTotal||'não informado'}`:null;
+  return [d.corpo,d.indicacao&&'Indicação: '+d.indicacao,diluicao,...itens.filter(i=>i!=='Solicitação conforme texto acima.'),d.observacoes].filter(Boolean).join('\n\n');
 }
 // A lista de termos que sugerem o controle especial mora na Application (ReceituarioControleEspecialRegras).
 let termosControle=null;
