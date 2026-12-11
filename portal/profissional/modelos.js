@@ -56,7 +56,7 @@ export function criarBibliotecaModelos({estado,api,esc,montar,executar,recibo,li
       const form=document.querySelector('#modelo-form');form.oninput=()=>e.alterado=true;
       document.querySelector('#modelo-cancelar').onclick=()=>{if(e.alterado)confirmar('Descartar edição?','Há alterações no modelo que ainda não foram salvas.',fecharEditor,'Descartar edição');else fecharEditor();};
       form.onsubmit=event=>{event.preventDefault();executar(()=>salvar(form,m,true));};
-      document.querySelector('#modelo-arquivar')?.addEventListener('click',()=>confirmar('Arquivar modelo?','Ele sairá da busca, sem alterar evoluções já registradas.',()=>executar(()=>salvar(form,m,false)),'Arquivar'));
+      document.querySelector('#modelo-arquivar')?.addEventListener('click',()=>confirmar('Arquivar modelo?','Ele sairá da busca, sem alterar evoluções já registradas.',()=>salvar(form,m,false),'Arquivar'));
       if(matchMedia('(max-width: 1023px)').matches)ed.scrollIntoView({block:'start'});
       form.querySelector('[name="nome"]').focus({preventScroll:true});
     }
