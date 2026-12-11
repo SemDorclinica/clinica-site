@@ -91,17 +91,36 @@ function renovarAtividade(){
 async function executar(fn){if(estado.ocupado)return;estado.ocupado=true;avisar('');try{await fn();}catch(e){avisar(e.message);}finally{estado.ocupado=false;}}
 function recibo(chave,body){const texto=JSON.stringify(body),anterior=envios.get(chave);if(anterior?.texto===texto)return anterior.pedido;const pedido={...body,idempotencia:crypto.randomUUID()};envios.set(chave,{texto,pedido});return pedido;}
 function mudanca(){estado.alterado=true;const el=document.querySelector('#situacao-gravacao');if(el)el.textContent='Alterações ainda não salvas';}
+// A porta de entrada que veio da GESTÃO web (Clinica, RaizDaGestao — homologação 11/12, D25/D45/G1-D7):
+// ?gestao=saiu (Sair nesta aba), encerrada (Sair noutra aba, outra pessoa entrou, acesso mudou) ou entrar
+// (abriu /gestao/ sem sessão). O login leva o nome da gestão no topo e diz por que a pessoa está ali.
+// O parâmetro sai da barra na hora: F5 depois não repete o aviso.
+let vindaDaGestao=(()=>{
+  const u=new URL(location.href),v=u.searchParams.get('gestao');
+  if(v===null)return null;
+  u.searchParams.delete('gestao');history.replaceState(null,'',u.pathname+u.search+u.hash);
+  return ['saiu','encerrada','entrar'].includes(v)?v:null;
+})();
+const avisosDaGestao={
+  saiu:'Você saiu da gestão. Para voltar, entre de novo.',
+  encerrada:'Sua sessão foi encerrada: alguém saiu ou entrou com outro usuário neste navegador, ou o seu acesso mudou. Entre de novo.',
+  entrar:'Entre para abrir a gestão.'
+};
+// O nome no topo e na aba do navegador: "Consultório" só depois de entrar no posto. Antes, a tela de
+// entrada é de toda a equipe (G2-D2: a recepção passava por um login escrito "Consultório").
+function marca(produto){const e=document.querySelector('.topbar .produto');if(e)e.textContent=produto;document.title=`${produto} · Clínica SemDor`;}
 const entradaEquipe=criarEntrada({
   montar,esc,informar:t=>toast(t),
   api:(caminho,corpo)=>api(caminho,corpo,{entrada:true}),
   renovarCsrf:async()=>{estado.csrf=(await api('/sessao',undefined,{entrada:true})).csrf;},
-  aoPosto:async({gestao})=>{estado.gestao=gestao;canal?.postMessage('revalidar');await iniciar();},
+  aoPosto:async({gestao})=>{estado.gestao=gestao;canal?.postMessage('revalidar');if(vindaDaGestao&&gestao){areaPosto.irAGestao();return;}await iniciar();},
   sessaoPerdida:()=>{limpar();entrada();desproteger();avisar('Sua sessão terminou. Entre novamente.');}
 });
 function entrada(){
   estado.pagina='entrada';estado.gestao=false;document.querySelector('#nav-gestao').hidden=true;document.querySelector('#nav-segundo-fator').hidden=true;document.body.classList.remove('portal-autenticado');document.querySelector('.topbar nav').hidden=true;document.querySelector('#nav-enfermagem').hidden=true;document.querySelector('#nav-pendencias').hidden=true;document.querySelector('#nav-pacientes').hidden=true;document.querySelector('#nav-documentos').hidden=true;document.querySelector('#nav-infusoes').hidden=true;document.querySelector('#nav-modelos').hidden=true;document.querySelector('#nav-treinamento').hidden=true;document.querySelector('#sair').hidden=true;document.querySelector('#meu-certificado').hidden=true;estado.a1=null;estado.safeid=false;document.querySelector('#portal-termos').hidden=true;
   // Sem sessão, o próximo destino é o do login (a ordem dos destinos), não o desta aba.
   areaPosto.esquecer();
+  marca(vindaDaGestao?'Gestão':'Acesso da equipe');
   entradaEquipe.mostrar();
 }
 // A aba que está no posto (sessionStorage: some com a aba; o próximo acesso volta a seguir a ordem
@@ -142,7 +161,10 @@ async function iniciar(){
   // (?assinatura=) ou esta aba, que já estava no posto (F5, Termos, Treinamento, a logo).
   if(s.modo==='equipe'&&s.destinos?.[0]==='gestao'&&!areaPosto.pedida()&&!devolvida){areaPosto.irAGestao();return;}
   if(s.modo==='equipe'&&s.destinos?.[0]==='gestao')areaPosto.lembrar();
-  if(s.modo!=='equipe'||!s.atendimento){entrada();if(s.modo==='paciente')avisar('Este tablet está com o paciente. Entre novamente para retomar como profissional.');else if(s.modo==='equipe')avisar('Seu usuário precisa estar vinculado a um profissional ativo e ter permissão para atender.');return;}
+  if(s.modo!=='equipe'||!s.atendimento){entrada();if(s.modo==='paciente')avisar('Este tablet está com o paciente. Entre novamente para retomar como profissional.');else if(s.modo==='equipe')avisar('Seu usuário precisa estar vinculado a um profissional ativo e ter permissão para atender.');else if(vindaDaGestao==='encerrada')avisar(avisosDaGestao.encerrada);else if(vindaDaGestao)toast(avisosDaGestao[vindaDaGestao]);return;}
+  // G1-D7: quem atende e abriu /gestao/ sem ter a gestão caía no posto calado.
+  if(vindaDaGestao==='entrar'&&!s.destinos?.includes('gestao'))toast('Seu acesso não inclui a gestão. Abrimos o seu dia no Consultório.');
+  marca('Consultório');vindaDaGestao=null;
   estado.permissoes=await api('/clinico/acesso');document.querySelector('#sair').hidden=false;document.querySelector('#portal-termos').hidden=!s.coleta;
   await a1.carregar();await safeid.carregar();
   // Retorno da Safeweb: a API devolve o tablet com ?assinatura=<id>; o identificador sai da barra na hora.
