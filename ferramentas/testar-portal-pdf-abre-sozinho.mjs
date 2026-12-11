@@ -52,6 +52,9 @@ try{
   // 1. Emitir SEM assinar (atestado): o PDF abre sozinho — imprimir é opção dentro dele.
   await page.getByRole('button',{name:'Nova prescrição'}).click();
   await page.locator('#tipo-documento').selectOption('atestado');
+  // R1-D7: o editor do atestado não se chama "Prescrição em texto livre".
+  assert.equal(await page.locator('#texto-documento-editor').getAttribute('aria-label'),'Texto do atestado');
+  assert.equal(await page.locator('#rotulo-texto-documento').innerText(),'Texto do atestado');
   await page.locator('#texto-documento-editor').fill('Atesto, para os devidos fins, comparecimento fictício.');
   await page.locator('#emitir-documento').click();
   await visualizadorAberto();
