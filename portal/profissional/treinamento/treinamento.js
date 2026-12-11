@@ -39,8 +39,8 @@ function selecionar(aula){
   renderLista();
 }
 function filtrarAulas(){
-  const termo=busca.value.trim().toLocaleLowerCase('pt-BR');
-  return aulas.filter(a=>(grupo==='Todas'||a.grupo===grupo)&&(!termo||[a.titulo,a.resumo,a.papel,...a.passos.map(p=>p.titulo)].join(' ').toLocaleLowerCase('pt-BR').includes(termo)));
+  const semAcento=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');const termo=semAcento(busca.value.trim());
+  return aulas.filter(a=>(grupo==='Todas'||a.grupo===grupo)&&(!termo||semAcento([a.titulo,a.resumo,a.papel,...a.passos.map(p=>p.titulo)].join(' ')).includes(termo)));
 }
 function atualizarResultados(){
   const visiveis=filtrarAulas();

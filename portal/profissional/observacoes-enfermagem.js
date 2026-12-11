@@ -18,7 +18,7 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
         <p class="suave en-intro">Preencha somente o que foi observado. Os modelos preenchem apenas o texto da evolução.</p>
         <form id="en-form"><h2>Momento do atendimento</h2><div class="en-contexto">${campo('en-data','Data da observação',sessaoEscolhida?.dataHora.slice(0,10)||hoje(),'date','required')}${fluxo.sessao()}</div>
           <div class="en-fases" role="group" aria-label="Momento da evolução"><button type="button" class="secundario" id="en-fase-chegada" aria-pressed="true">1 · Chegada</button><button type="button" class="secundario" id="en-fase-fim" aria-pressed="false">2 · Após aplicação</button></div><p id="en-fase-status" class="suave" role="status">Registre os sinais vitais e a evolução na chegada.</p>
-          <h2>Sinais vitais e horário</h2><div class="en-vitais">${campo('en-pressaoSistolica','PA sistólica (mmHg)','','number','inputmode="numeric" min="40" max="300" placeholder="110"')}${campo('en-pressaoDiastolica','PA diastólica (mmHg)','','number','inputmode="numeric" min="20" max="200" placeholder="70"')}${campo('en-frequenciaCardiaca','FC (bpm)','','number','min="20" max="300"')}${campo('en-frequenciaRespiratoria','FR (irpm)','','number','min="4" max="80"')}${campo('en-saturacaoOxigenio','SpO₂ (%)','','number','min="50" max="100"')}${campo('en-hora','Hora do fato',agora(),'time','required')}</div>
+          <h2>Sinais vitais e horário</h2><div class="en-vitais">${campo('en-pressaoSistolica','PA sistólica (mmHg)','','number','inputmode="numeric" min="40" max="300" placeholder="110"')}${campo('en-pressaoDiastolica','PA diastólica (mmHg)','','number','inputmode="numeric" min="20" max="200" placeholder="70"')}${campo('en-frequenciaCardiaca','FC (bpm)','','number','min="20" max="300"')}${campo('en-frequenciaRespiratoria','FR (irpm)','','number','min="4" max="80"')}${campo('en-saturacaoOxigenio','SpO₂ (%)','','number','min="50" max="100"')}${campo('en-temperatura','Temperatura (°C)','','number','inputmode="decimal" min="30" max="45" step="0.1" placeholder="36,5"')}${campo('en-dor','Dor (EVA 0 a 10)','','number','inputmode="numeric" min="0" max="10" step="1"')}${campo('en-hora','Hora do fato',agora(),'time','required')}</div>
           <div class="en-secao"><h2>Evolução de enfermagem</h2><button type="button" class="discreto" id="en-gerenciar-modelos">Gerenciar modelos de evolução</button><div class="en-busca-modelo"><label for="en-busca">Buscar modelo</label><div class="linha"><input id="en-busca" type="search" role="combobox" aria-autocomplete="list" aria-controls="en-sugestoes" aria-expanded="false" autocomplete="off" placeholder="Digite parte do nome do modelo"><button type="button" class="secundario" id="en-aplicar" disabled>Aplicar modelo</button></div><div id="en-sugestoes" class="en-lista-modelos" role="listbox" aria-label="Modelos encontrados" hidden></div><p id="en-modelo-escolhido" class="suave" role="status"></p></div>
             <button type="button" class="secundario" id="en-copiar-chegada" hidden>Copiar evolução da chegada</button><p id="en-copiar-ajuda" class="suave" hidden>Copie o texto da chegada e ajuste o que mudou. Confira os sinais vitais e o horário deste momento.</p>
             ${area('en-texto','Texto da evolução','',4000)}</div>
@@ -54,7 +54,9 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     if(event.data?.tipo==='termos-concluidos'){painelTermos.replaceChildren();delete painelTermos.dataset.sessao;painelTermos.dataset.coletaAtiva='false';mostrarTermos(false);document.querySelector('#en-aba-evolucao').focus();}
   };
   window.addEventListener('message',receberColeta);
-  const limpezaColeta=new MutationObserver(()=>{if(!painelTermos.isConnected){window.removeEventListener('message',receberColeta);limpezaColeta.disconnect();}});limpezaColeta.observe(document.querySelector('#conteudo'),{childList:true,subtree:true});
+  const perguntarAoSair=ev=>{if(careDirty&&document.querySelector('#en-form')){ev.preventDefault();ev.returnValue='';}};
+  window.addEventListener('beforeunload',perguntarAoSair);
+  const limpezaColeta=new MutationObserver(()=>{if(!painelTermos.isConnected){window.removeEventListener('message',receberColeta);window.removeEventListener('beforeunload',perguntarAoSair);limpezaColeta.disconnect();}});limpezaColeta.observe(document.querySelector('#conteudo'),{childList:true,subtree:true});
   document.querySelector('#en-gerenciar-modelos').onclick=()=>document.querySelector('#nav-modelos').click();
   document.querySelector('#en-voltar').onclick=()=>sairDaTela(voltarAgendaEnfermagem);
   const salvo=etapa=>{
@@ -64,11 +66,14 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     return hora?{hora}:null;
   };
   function limparEtapa(){
-    for(const id of ['en-pressaoSistolica','en-pressaoDiastolica','en-frequenciaCardiaca','en-frequenciaRespiratoria','en-saturacaoOxigenio','en-texto','en-alergia','en-busca'])document.querySelector('#'+id).value='';
+    for(const id of ['en-pressaoSistolica','en-pressaoDiastolica','en-frequenciaCardiaca','en-frequenciaRespiratoria','en-saturacaoOxigenio','en-temperatura','en-dor','en-texto','en-alergia','en-busca'])document.querySelector('#'+id).value='';
     document.querySelector('#en-hora').value=agora();document.querySelectorAll('[name="en-alergia-resposta"]').forEach(r=>r.checked=false);
     document.querySelector('#en-alergia').disabled=true;document.querySelector('#en-alergia-origem').hidden=true;document.querySelector('#en-intercorrencias').replaceChildren();document.querySelector('#en-observacoes').replaceChildren();
     document.querySelector('#en-modelo-escolhido').textContent='';document.querySelector('#en-sugestoes').hidden=true;document.querySelector('#en-busca').setAttribute('aria-expanded','false');document.querySelector('#en-aplicar').disabled=true;selecionado=null;careDirty=false;sincronizar();
   }
+  // R6-D7 (homologação dez/2026): momento já salvo não fecha a sessão para uma intercorrência 20 min depois.
+  const soComplementos=()=>!!salvo(fase);
+  function atualizarSalvar(){const b=document.querySelector('#en-salvar'),so=soComplementos(),n=document.querySelectorAll('[data-en-complemento]').length;b.disabled=!apiPronta||(so&&!n);b.textContent=so?'Salvar intercorrência / observação':fase==='Chegada'?'Salvar chegada':'Salvar após aplicação';}
   function definirFase(nova){
     if(nova!==fase&&careDirty){confirmar('Trocar momento?','O texto e os sinais ainda não salvos deste momento serão descartados.',()=>{careDirty=false;definirFase(nova);},'Descartar e trocar');return;}
     const sessaoAtual=val('en-sessao');
@@ -78,9 +83,9 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     document.querySelector('#en-fase-fim').setAttribute('aria-pressed',String(fase==='AposAplicacao'));
     const existente=salvo(fase),bloqueado=!!existente;
     document.querySelector('#en-fase-status').textContent=existente
-      ?`Registro de ${fase==='Chegada'?'chegada':'após aplicação'} salvo às ${String(existente.hora).slice(0,5)} nesta sessão. Para corrigir, use Retificar na ficha.`
+      ?`Registro de ${fase==='Chegada'?'chegada':'após aplicação'} salvo às ${String(existente.hora).slice(0,5)} nesta sessão. Para acrescentar algo, use Adicionar intercorrência ou Adicionar observação abaixo. Para corrigir, use Retificar na ficha do paciente.`
       :`Registre os sinais vitais e a evolução ${fase==='Chegada'?'na chegada':'após a aplicação'}.`;
-    for(const el of document.querySelectorAll('#en-form input,#en-form textarea,#en-form button'))if(!['en-data','en-sessao','en-fase-chegada','en-fase-fim'].includes(el.id)){if(el.tagName==='TEXTAREA')el.readOnly=bloqueado;else el.disabled=bloqueado;}
+    for(const el of document.querySelectorAll('#en-form input,#en-form textarea,#en-form button'))if(!['en-data','en-sessao','en-fase-chegada','en-fase-fim','en-adicionar-intercorrencia','en-adicionar-observacao'].includes(el.id)&&!el.closest('[data-en-complemento]')){if(el.tagName==='TEXTAREA')el.readOnly=bloqueado;else el.disabled=bloqueado;}
     if(!bloqueado&&fase==='AposAplicacao'&&!document.querySelector('[name="en-alergia-resposta"]:checked')){
       // A API grava o agente informado como complemento ao final do texto da chegada.
       const origem=salvo('Chegada')?.texto||'';
@@ -91,7 +96,7 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     document.querySelector('#en-aplicar').disabled=bloqueado||!selecionado;
     const copiar=document.querySelector('#en-copiar-chegada');copiar.hidden=fase!=='AposAplicacao';copiar.disabled=bloqueado||!salvo('Chegada')?.texto;
     document.querySelector('#en-copiar-ajuda').hidden=copiar.hidden;
-    document.querySelector('#en-salvar').disabled=bloqueado||!apiPronta;document.querySelector('#en-salvar').textContent=fase==='Chegada'?'Salvar chegada':'Salvar após aplicação';erro(apiErro);
+    atualizarSalvar();erro(apiErro);
   }
   document.querySelector('#en-copiar-chegada').onclick=()=>{
     const origem=salvo('Chegada');if(fase!=='AposAplicacao'||salvo(fase)||!origem?.texto)return;
@@ -109,8 +114,8 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     if(document.querySelectorAll('[data-en-complemento]').length>=19){erro('Limite de 20 registros por evolução.');return;}
     const id=++sequencia,bloco=document.createElement('fieldset');bloco.className='en-complemento';bloco.dataset.enComplemento=tipo;
     bloco.innerHTML=`<legend>${tipo==='intercorrencia'?'Intercorrência':'Observação'} ${lista.children.length+1}</legend><div class="en-contexto">${campo('en-extra-hora-'+id,'Hora do fato',agora(),'time','required')}</div>${area('en-extra-texto-'+id,'Descrição','',4000)}<button type="button" class="discreto" data-en-remover>Remover</button>`;
-    lista.append(bloco);bloco.querySelector('[data-en-remover]').onclick=()=>{bloco.remove();[...lista.children].forEach((b,i)=>b.querySelector('legend').textContent=`${tipo==='intercorrencia'?'Intercorrência':'Observação'} ${i+1}`);careDirty=true;sincronizar();};
-    careDirty=true;sincronizar();bloco.querySelector('textarea').focus();
+    lista.append(bloco);bloco.querySelector('[data-en-remover]').onclick=()=>{bloco.remove();[...lista.children].forEach((b,i)=>b.querySelector('legend').textContent=`${tipo==='intercorrencia'?'Intercorrência':'Observação'} ${i+1}`);careDirty=true;sincronizar();atualizarSalvar();};
+    careDirty=true;sincronizar();atualizarSalvar();bloco.querySelector('textarea').focus();
   }
   document.querySelector('#en-adicionar-intercorrencia').onclick=()=>complemento('intercorrencia');
   document.querySelector('#en-adicionar-observacao').onclick=()=>complemento('observacao');
@@ -126,19 +131,44 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   document.querySelector('#en-busca').oninput=()=>{selecionado=null;document.querySelector('#en-aplicar').disabled=true;document.querySelector('#en-modelo-escolhido').textContent='';busca();};
   document.querySelector('#en-busca').onkeydown=e=>{if(e.key==='Escape'){document.querySelector('#en-sugestoes').hidden=true;document.querySelector('#en-busca').setAttribute('aria-expanded','false');}if(e.key==='ArrowDown'){e.preventDefault();document.querySelector('#en-sugestoes [role="option"]')?.focus();}};
   document.querySelector('#en-aplicar').onclick=()=>{if(!selecionado)return;const texto=document.querySelector('#en-texto');const aplicar=()=>{texto.value=selecionado.texto;careDirty=true;sincronizar();texto.focus();};if(texto.value.trim())confirmar('Aplicar modelo?','O texto atual da evolução será substituído pelo modelo. Confira antes de salvar.',aplicar,'Substituir texto');else aplicar();};
+  let avisosConfirmados=false;
+  // R6-A8/R6-A9/R6-D5 (homologação dez/2026): valor crítico e alergia contraditória pedem confirmação, não são recusados —
+  // anormal é possível e precisa ser registrado (regra do domínio: só o implausível se recusa).
+  function avisosAntesDeSalvar(sinais,alergia){const a=[],v=sinais||{};
+    if(v.frequenciaCardiaca!==null&&v.frequenciaCardiaca!==undefined&&(v.frequenciaCardiaca<40||v.frequenciaCardiaca>150))a.push(`FC ${v.frequenciaCardiaca} bpm`);
+    if(v.frequenciaRespiratoria!==null&&v.frequenciaRespiratoria!==undefined&&(v.frequenciaRespiratoria<8||v.frequenciaRespiratoria>35))a.push(`FR ${v.frequenciaRespiratoria} irpm`);
+    if(v.saturacaoOxigenio!==null&&v.saturacaoOxigenio!==undefined&&v.saturacaoOxigenio<90)a.push(`SpO₂ ${v.saturacaoOxigenio}%`);
+    if(v.pressaoSistolica!==null&&v.pressaoSistolica!==undefined&&(v.pressaoSistolica>=180||v.pressaoSistolica<80))a.push(`PA ${v.pressaoSistolica}/${v.pressaoDiastolica} mmHg`);
+    if(v.temperatura!==null&&v.temperatura!==undefined&&(v.temperatura>=39||v.temperatura<35))a.push(`temperatura ${String(v.temperatura).replace('.',',')} °C`);
+    const textos=[];if(a.length)textos.push(`Valor crítico: ${a.join(', ')}. Confira a aferição e avise o médico responsável.`);
+    if(fase==='AposAplicacao'&&alergia==='sim'&&/Alergia: NEGA/i.test(salvo('Chegada')?.texto||''))textos.push('Na chegada foi registrado que o paciente NEGA alergia, e agora há uma alergia descrita. Confirme com o paciente antes de salvar.');
+    return textos;}
   document.querySelector('#en-form').onsubmit=e=>{e.preventDefault();executar(async()=>{
     if(!apiPronta)throw new Error('Aguarde a atualização da API do sistema antes de salvar.');
+    if(soComplementos()){const extras=[];for(const bloco of document.querySelectorAll('[data-en-complemento]')){const h=bloco.querySelector('[type="time"]').value,t=bloco.querySelector('textarea').value.trim();if(!h||!t)throw new Error('Preencha horário e descrição de cada complemento.');extras.push({hora:h+':00',texto:t,intercorrencia:bloco.dataset.enComplemento==='intercorrencia',sinais:null,alergiaObservada:null,negaAlergia:false});}
+      if(!extras.length)throw new Error('Use Adicionar intercorrência ou Adicionar observação antes de salvar.');
+      const body={data:val('en-data'),agendamentoId:fluxo.vinculo(),observacoes:extras},chave='complementos-enfermagem-'+paciente+'-'+val('en-sessao')+'-'+extras.map(x=>x.hora).join('-');
+      await api(`/posto/pacientes/${paciente}/enfermagem/observacoes`,recibo(chave,body));limparRecibo(chave);careDirty=false;sincronizar();document.querySelector('#en-salvar').disabled=true;
+      try{await voltarAgendaEnfermagem();toast('Complemento salvo na sessão.');}catch{erro('Complemento salvo. Não foi possível atualizar a agenda. Use Agenda da enfermagem para tentar novamente.');}
+      return;}
     const alergia=document.querySelector('[name="en-alergia-resposta"]:checked')?.value;
     if(!alergia)throw new Error('Informe Sim ou Não se o paciente relata alergias.');
     if(alergia==='sim'&&!val('en-alergia').trim())throw new Error('Descreva o agente da alergia observada.');
     if(!val('en-texto').trim())throw new Error('Descreva a evolução de enfermagem.');
     if(!val('en-hora'))throw new Error('Informe a hora do fato.');
     if(salvo(fase))throw new Error('Este momento já foi salvo na sessão. Confira o prontuário antes de continuar.');
+    const chegadaHora=fase==='AposAplicacao'?String(salvo('Chegada')?.hora||'').slice(0,5):'';
+    if(chegadaHora&&val('en-hora')<chegadaHora)throw new Error(`O registro após a aplicação (${val('en-hora')}) não pode ser antes da chegada (${chegadaHora}). Confira a hora.`);
     const numero=k=>val('en-'+k)===''?null:Number(val('en-'+k));
     const pressaoSistolica=numero('pressaoSistolica'),pressaoDiastolica=numero('pressaoDiastolica');
     if((pressaoSistolica===null)!==(pressaoDiastolica===null))throw new Error('Preencha os dois campos da pressão arterial.');
     if(pressaoSistolica!==null&&(pressaoSistolica<40||pressaoSistolica>300||pressaoDiastolica<20||pressaoDiastolica>200||pressaoDiastolica>=pressaoSistolica))throw new Error('Confira a PA em mmHg: informe a sistólica e a diastólica nos campos separados. A sistólica deve ser maior que a diastólica.');
-    const sinais={pressaoSistolica,pressaoDiastolica,frequenciaCardiaca:numero('frequenciaCardiaca'),frequenciaRespiratoria:numero('frequenciaRespiratoria'),temperatura:null,saturacaoOxigenio:numero('saturacaoOxigenio'),dor:null};
+    const sinais={pressaoSistolica,pressaoDiastolica,frequenciaCardiaca:numero('frequenciaCardiaca'),frequenciaRespiratoria:numero('frequenciaRespiratoria'),temperatura:val('en-temperatura')===''?null:Number(String(val('en-temperatura')).replace(',','.')),saturacaoOxigenio:numero('saturacaoOxigenio'),dor:numero('dor')};
+    if(sinais.temperatura!==null&&!(sinais.temperatura>=30&&sinais.temperatura<=45))throw new Error('Confira a temperatura: informe em °C, entre 30 e 45.');
+    if(sinais.dor!==null&&!(Number.isInteger(sinais.dor)&&sinais.dor>=0&&sinais.dor<=10))throw new Error('Confira a dor: use a escala de 0 a 10.');
+    const avisos=avisosAntesDeSalvar(sinais,alergia);
+    if(avisos.length&&!avisosConfirmados){confirmar('Confirme antes de salvar',avisos.join(' '),()=>{avisosConfirmados=true;setTimeout(()=>document.querySelector('#en-form')?.requestSubmit(),0);},'Confirmar e salvar');return;}
+    avisosConfirmados=false;
     const observacoes=[{hora:val('en-hora')+':00',texto:val('en-texto').trim(),intercorrencia:false,sinais,alergiaObservada:alergia==='sim'?val('en-alergia').trim():null,negaAlergia:alergia==='nao',faseAtendimento:fase}];
     for(const bloco of document.querySelectorAll('[data-en-complemento]')){const h=bloco.querySelector('[type="time"]').value,t=bloco.querySelector('textarea').value.trim();if(!h||!t)throw new Error('Preencha horário e descrição de cada complemento.');observacoes.push({hora:h+':00',texto:t,intercorrencia:bloco.dataset.enComplemento==='intercorrencia',sinais:null,alergiaObservada:null,negaAlergia:false});}
     const body={data:val('en-data'),agendamentoId:fluxo.vinculo(),observacoes},chave='observacoes-enfermagem-'+paciente+'-'+fase;

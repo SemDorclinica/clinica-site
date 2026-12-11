@@ -179,9 +179,11 @@ try{
   await page.locator('#data-prescricao').scrollIntoViewIfNeeded();
   await page.screenshot({path:'artifacts/prescricao-fonte-ampliada-celular.png'});
   await page.evaluate(()=>document.documentElement.style.fontSize='');await page.setViewportSize({width:820,height:1180});
-  assert.equal(await page.getByLabel('Diluente da infusão',{exact:true}).inputValue(),'SF 0,9%');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
+  assert.equal(await page.getByLabel('Diluente da infusão',{exact:true}).inputValue(),'','diluente não vem preenchido: quem prescreve escolhe (rodada 2, dez/2026)');assert.equal(await page.getByLabel('Tempo de infusão').inputValue(),'1h');await responsivo();await acessivel();
   await page.getByRole('button',{name:'Emitir documento',exact:true}).click();await page.locator('[data-acao=abrir-pdf][data-tipo=infusao][data-id="9"]').waitFor();
   assert.equal(documentoEnviado.tipo,'infusao');assert.equal(documentoEnviado.via,0);assert.equal(documentoEnviado.texto,'Texto fictício\nSegunda linha');assert.equal(await page.getByRole('button',{name:'Assinar documento'}).isDisabled(),true);
+  // R8-D6 (dez/2026): a prescrição de infusão emitida abre o PDF sozinha, como o documento
+  await page.getByText('Página 1 de 1',{exact:true}).waitFor();await page.locator('#dialogo').getByRole('button',{name:'Fechar'}).first().click();await page.waitForFunction(()=>!document.querySelector('#dialogo')?.open);
   bloquearAtividade=true;await page.clock.fastForward(45001);
   await page.getByRole('button',{name:'Salvar e concluir atendimento',exact:true}).click();
   for(let i=0;i<30&&!liberarAtividade;i++)await new Promise(r=>setTimeout(r,100));

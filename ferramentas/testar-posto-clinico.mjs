@@ -174,7 +174,8 @@ try{
   await page.setViewportSize({width:820,height:1180});
   assert.equal(await page.locator('#nav-enfermagem').isVisible(),false);
   await page.evaluate(()=>document.documentElement.style.fontSize='200%');
-  assert.equal(await page.locator('#nav-areas').evaluate(el=>el.scrollWidth>el.clientWidth),true,'menu do tablet tem rolagem horizontal com fonte ampliada');
+  // R1-A15 (dez/2026): no tablet o menu quebra em linhas em vez de rolar de lado e esconder itens
+  assert.equal(await page.locator('#nav-areas').evaluate(el=>el.scrollWidth>el.clientWidth+1),false,'menu do tablet mostra todos os itens com fonte ampliada, sem rolagem lateral');
   await page.locator('#meu-dia').focus();
   for(const id of ['nav-infusoes','nav-pendencias','nav-pacientes','nav-documentos','nav-modelos','portal-termos','nav-treinamento']){
     await page.keyboard.press('Tab');
