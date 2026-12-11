@@ -37,6 +37,7 @@ jobs:
       - run: node ferramentas/testar-portal-safeid.mjs
       - run: node ferramentas/testar-portal-link-whatsapp.mjs
       - run: node ferramentas/testar-portal-entrada-totp.mjs
+      - run: node ferramentas/testar-entrada-vinda-da-gestao.mjs
       - name: Validar sintaxe dos módulos ES do consultório
         run: for arquivo in portal/profissional/*.js; do node --input-type=module --check < "$arquivo" || exit 1; done
       - run: node ferramentas/testar-execucao-direta.mjs
