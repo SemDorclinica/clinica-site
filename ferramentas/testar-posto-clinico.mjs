@@ -442,6 +442,8 @@ try{
   await page.getByRole('heading',{name:'Registro de enfermagem',exact:true}).waitFor();await validar();
   await page.evaluate(()=>{window.print=()=>{window.__imprimiu=true;};});await page.getByRole('button',{name:'Imprimir registro',exact:true}).click();assert.equal(await page.evaluate(()=>window.__imprimiu),true);
   await page.emulateMedia({media:'print'});assert.equal(await page.locator('#folha-enfermagem').isVisible(),true);assert.equal(await page.locator('.topbar').isVisible(),false);assert.equal(await page.locator('#en-folha-imprimir').isVisible(),false);
+  // R6-D6 (homologação 11/12): o papel de enfermagem tem a linha de assinatura de quem registrou.
+  assert.equal(await page.locator('#folha-enfermagem .en-papel-assinatura').isVisible(),true);assert.match(await page.locator('#folha-enfermagem .en-papel-assinatura').innerText(),/Assinatura e carimbo — enfermagem/);
   await page.pdf({path:'artifacts/registro-enfermagem-impressao.pdf',preferCSSPageSize:true,printBackground:true});
   await page.locator('#protecao').evaluate(e=>e.hidden=false);assert.equal(await page.locator('body').isVisible(),false,'acesso bloqueado não imprime o registro');await page.locator('#protecao').evaluate(e=>e.hidden=true);
   await page.emulateMedia({media:'screen'});await page.locator('#mensagem').evaluate(e=>e.hidden=true);await page.screenshot({path:'artifacts/registro-enfermagem-folha.png',fullPage:true});

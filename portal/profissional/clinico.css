@@ -188,6 +188,9 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 .en-papel-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:2px solid #176b65;padding-bottom:20px}
 .en-papel-cabecalho h1{font-size:1.5rem;margin:0}.en-papel-cabecalho img{object-fit:contain;flex-shrink:0}
 .en-papel-paciente{padding:16px 0;border-bottom:1px solid #ccd6dd;margin-bottom:24px}
+.ficha-dados .fora-da-faixa dd{color:var(--erro-texto);font-weight:700}
+.en-papel-assinatura{display:flex;flex-wrap:wrap;gap:32px;margin-top:48px;break-inside:avoid}.en-papel-assinatura>div{flex:1 1 240px}.en-papel-assinatura p{margin:4px 0 0}
+.en-linha-assinatura{display:block;border-top:1px solid var(--texto-primario);margin-top:40px}
 #folha-enfermagem .texto{white-space:pre-wrap;overflow-wrap:anywhere}#folha-enfermagem .historico-item{break-inside:auto}
 @media(max-width:600px){#folha-enfermagem{padding:20px}.en-papel-cabecalho{align-items:start;flex-direction:column}}
 @media print{
