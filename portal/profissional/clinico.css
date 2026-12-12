@@ -235,8 +235,9 @@ body:has(dialog[open]){overflow:hidden}
    vale antes de o JavaScript terminar de chegar. */
 .carregando-inicial{display:grid;gap:.6rem;justify-items:center;text-align:center}
 .carregando-inicial p{margin:0}
-.barra-espera{display:block;width:min(16rem,70vw);height:4px;border-radius:4px;background:var(--line);overflow:hidden;position:relative}
-.barra-espera::after{content:"";position:absolute;inset:0 auto 0 0;width:35%;border-radius:4px;background:var(--accent);animation:barra-espera 1.4s ease-in-out infinite}
+/* R9-A4 (reteste 12/12/2026): as cores vêm dos tokens desta tela (--borda e --acento, o azul de ação); --line e --accent não existiam aqui e a barra ficava transparente. O valor depois da vírgula é a reserva. */
+.barra-espera{display:block;width:min(16rem,70vw);height:4px;border-radius:4px;background:var(--borda,#E5E7EB);overflow:hidden;position:relative}
+.barra-espera::after{content:"";position:absolute;inset:0 auto 0 0;width:35%;border-radius:4px;background:var(--acento,#123A9E);animation:barra-espera 1.4s ease-in-out infinite}
 @keyframes barra-espera{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
 .dica-lenta{opacity:0;animation:dica-lenta 0s linear 4s forwards;color:var(--muted);font-size:.9rem}
 @keyframes dica-lenta{to{opacity:1}}

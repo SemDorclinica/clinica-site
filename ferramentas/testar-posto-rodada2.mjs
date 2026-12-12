@@ -45,6 +45,13 @@ try{
   const html=await readFile('portal/profissional/index.html','utf8');
   assert.match(html,/class="barra-espera"/);assert.match(html,/A conexão está lenta/);
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/`);
+  // R9-A4 (reteste 12/12/2026) — a barra tem COR de verdade: trilho e faixa não podem ficar transparentes
+  const coresDaBarra=await page.evaluate(()=>{const b=document.createElement('span');b.className='barra-espera';document.body.append(b);
+    const r={trilho:getComputedStyle(b).backgroundColor,faixa:getComputedStyle(b,'::after').backgroundColor,altura:b.getBoundingClientRect().height};b.remove();return r;});
+  for(const [parte,cor] of Object.entries({trilho:coresDaBarra.trilho,faixa:coresDaBarra.faixa}))
+    assert.ok(cor&&cor!=='transparent'&&!/rgba\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(cor),`barra de espera transparente na parte ${parte} (${cor})`);
+  assert.notEqual(coresDaBarra.trilho,coresDaBarra.faixa,'a faixa se distingue do trilho');
+  assert.ok(coresDaBarra.altura>=4,'a barra tem altura');
   await page.getByLabel('Usuário',{exact:true}).fill('ficticio');await page.getByLabel('Senha',{exact:true}).fill('ficticio');
   await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.getByRole('heading',{name:'Meu dia',exact:true}).waitFor();
