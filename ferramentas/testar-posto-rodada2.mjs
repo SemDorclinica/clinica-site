@@ -2,7 +2,7 @@
 // R9-A3: o Meu dia cheio tem busca pelo nome (sem acento) e "a concluir" primeiro.
 // R9-A4: a primeira tela mostra uma barra de espera (rede lenta).
 // R5-D10/R4-1: janela com algo digitado pergunta antes de fechar (Voltar, ✕ e Esc).
-// R1-D16: a prescrição de infusão em rascunho aparece em Pendências.
+// R1-D16: as Pendências lembram a prescrição de infusão em rascunho e levam à Fila de infusões.
 // R5-D11: a fila da médica diz quantos registros externos aguardam a enfermagem.
 // R8-D11: "sem app" vem explicado no resumo das guias. Dados fictícios.
 import {chromium} from 'playwright';
@@ -31,7 +31,7 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/clinico/acesso')json={nome:'Médica fictícia',atender:true,prescrever:true,enfermagem:false,modalidades:[{codigo:0,nome:'Acupuntura'}]};
   else if(p==='/api/clinico/dia')json={profissional:'Médica fictícia',horarios};
   else if(p==='/api/clinico/a1'||p==='/api/clinico/safeid')json={habilitado:false};
-  else if(p==='/api/posto/pendencias')json={pagina:0,desde:'2026-09-12',ate:'2026-12-11',mais:false,maisDocumentos:false,sessoes:[],documentos:[],infusoes:[{id:49,pacienteId:1,paciente:'Paciente fictício',data:'2026-12-10',numero:'PRE 2026/0049'}],recepcao:[]};
+  else if(p==='/api/posto/pendencias')json={pagina:0,desde:'2026-09-12',ate:'2026-12-11',mais:false,maisDocumentos:false,sessoes:[],documentos:[],rascunhosInfusao:1,recepcao:[]};
   else if(p==='/api/posto/infusoes')json={pagina:0,etapa:null,mais:false,total:0,resumo:{execucaoEnfermagem:0,assinaturaEnfermagem:0,assinaturaMedica:0,devolvidasEnfermagem:0,registroPendente:0,rascunhosMedicos:0,externasAguardandoEnfermagem:2},itens:[]};
   else if(p==='/api/posto/pacientes/buscar')json=[{id:1,nome:ficha.paciente.nome,nascimento:'1980-03-12'}];
   else if(p==='/api/posto/pacientes/1')json=ficha;
@@ -62,9 +62,9 @@ try{
   assert.equal((await visiveis())[0],'Ângela Fictícia');
   // R1-D16 — rascunho de infusão nas Pendências
   await page.locator('#nav-pendencias').click();
-  await page.getByText('Prescrição de infusão (rascunho) · PRE 2026/0049').waitFor();
-  // R5-D11 — a fila vazia diz o que está a caminho
-  await page.locator('#nav-infusoes').click();
+  await page.getByText('1 prescrição de infusão em rascunho').waitFor();
+  // R5-D11 — a fila vazia diz o que está a caminho (o botão das Pendências leva até ela)
+  await page.getByRole('button',{name:'Abrir a Fila de infusões'}).click();
   await page.getByText('2 registros externos da enfermagem com o seu nome aguardam a assinatura da enfermagem').waitFor();
   // R5-D10 / R4-1 — janela com texto digitado pergunta antes de fechar
   await page.locator('#nav-pacientes').click();

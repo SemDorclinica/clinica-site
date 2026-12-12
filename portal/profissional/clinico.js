@@ -29,7 +29,7 @@ function toast(t,confirmado=false){const e=document.querySelector('#mensagem');e
 function limparPdf(){limparImpressaoPdf();if(pdfAberto){const antigo=pdfAberto;pdfAberto=null;antigo.destroy().catch(()=>{});}dialog.querySelector('#pdf-paginas')?.replaceChildren();}
 dialog.addEventListener('close',limparPdf);
 // R5-D10 / R4-1: janela com algo digitado não fecha calada. O ✕, o Voltar da janela, o Esc e o
-// Voltar do navegador perguntam antes de descartar; busca e senha (que se apaga ao fechar) não contam.
+// Voltar do navegador perguntam antes de descartar; busca, senha (que se apaga ao fechar), marcações e escolhas de lista não contam: só o que a pessoa digitou.
 let historicoDialogo=false,ignorarPop=false;
 function dialogoSujo(){return dialog.open&&dialog.dataset.sujo==='1';}
 function fecharDialogo(){if(dialogoSujo())perguntarDescarte();else dialog.close();}
@@ -45,7 +45,7 @@ function perguntarDescarte(){
   caixa.querySelector('[data-descartar]').onclick=()=>{dialog.dataset.sujo='';dialog.close();};
   caixa.querySelector('[data-continuar]').focus();
 }
-dialog.addEventListener('input',e=>{if(!e.target.closest?.('.dialogo-corpo')||e.target.type==='search'||e.target.type==='password'||e.target.closest('[data-sem-descarte]'))return;dialog.dataset.sujo='1';if(!historicoDialogo){historicoDialogo=true;history.pushState({dialogoClinica:true},'');}});
+dialog.addEventListener('input',e=>{if(!e.target.closest?.('.dialogo-corpo')||e.target.tagName==='SELECT'||['search','password','checkbox','radio'].includes(e.target.type)||e.target.closest('[data-sem-descarte]'))return;dialog.dataset.sujo='1';if(!historicoDialogo){historicoDialogo=true;history.pushState({dialogoClinica:true},'');}});
 dialog.addEventListener('cancel',e=>{if(dialogoSujo()){e.preventDefault();perguntarDescarte();}});
 dialog.addEventListener('close',()=>{dialog.dataset.sujo='';if(historicoDialogo){historicoDialogo=false;ignorarPop=true;history.back();}});
 window.addEventListener('popstate',()=>{if(ignorarPop){ignorarPop=false;return;}if(dialogoSujo()){history.pushState({dialogoClinica:true},'');historicoDialogo=true;perguntarDescarte();}});
@@ -438,6 +438,8 @@ function assinar(tipo,id){
     :'<p>Confira o PDF antes de autorizar. A assinatura será feita com seu certificado A1.</p>';
   const botoes=`${comSafeId?'<button id="autorizar-safeid">Assinar com SafeID</button>':''}${comA1||!comSafeId?`<button id="autorizar-a1">${comSafeId?'Assinar com A1':'Continuar assinatura'}</button>`:''}`;
   abrirDialogo('Assinar documento',`${explicacao}<p class="alergias"><strong>Alergias no cadastro:</strong> ${estado.registro.alertas.alergias.length?estado.registro.alertas.alergias.map(esc).join(" · "):"Nenhuma cadastrada. Confira com o paciente."}</p>${tipo==='documento'?'<div id="endereco-assinatura"><p>Conferindo os dados da receita…</p></div>':''}<label class="check"><input id="confirmar-prescricao" type="checkbox">${tipo==='execucao'?'Revisei a execução registrada e confirmo minha assinatura.':'Revisei o conteúdo e as alergias registradas e confirmo esta prescrição.'}</label>`,`<button class="secundario" data-fechar>Voltar</button>${botoes}`);
+  // A assinatura não é texto a perder: o comprador já vai para a ficha no clique e a senha se apaga ao fechar.
+  dialog.querySelector('.dialogo-corpo').setAttribute('data-sem-descarte','');
   const autorizar=[...document.querySelectorAll('#autorizar-a1,#autorizar-safeid')],liberar=v=>autorizar.forEach(b=>b.disabled=!v);
   if(tipo==='documento'){
     const area=document.querySelector('#endereco-assinatura');
