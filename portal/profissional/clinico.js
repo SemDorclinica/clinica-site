@@ -29,7 +29,7 @@ function toast(t,confirmado=false){const e=document.querySelector('#mensagem');e
 function limparPdf(){limparImpressaoPdf();if(pdfAberto){const antigo=pdfAberto;pdfAberto=null;antigo.destroy().catch(()=>{});}dialog.querySelector('#pdf-paginas')?.replaceChildren();}
 dialog.addEventListener('close',limparPdf);
 // R5-D10 / R4-1: janela com algo digitado não fecha calada. O ✕, o Voltar da janela, o Esc e o
-// Voltar do navegador perguntam antes de descartar; o campo de busca não conta como preenchimento.
+// Voltar do navegador perguntam antes de descartar; busca e senha (que se apaga ao fechar) não contam.
 let historicoDialogo=false,ignorarPop=false;
 function dialogoSujo(){return dialog.open&&dialog.dataset.sujo==='1';}
 function fecharDialogo(){if(dialogoSujo())perguntarDescarte();else dialog.close();}
@@ -45,7 +45,7 @@ function perguntarDescarte(){
   caixa.querySelector('[data-descartar]').onclick=()=>{dialog.dataset.sujo='';dialog.close();};
   caixa.querySelector('[data-continuar]').focus();
 }
-dialog.addEventListener('input',e=>{if(!e.target.closest?.('.dialogo-corpo')||e.target.type==='search'||e.target.closest('[data-sem-descarte]'))return;dialog.dataset.sujo='1';if(!historicoDialogo){historicoDialogo=true;history.pushState({dialogoClinica:true},'');}});
+dialog.addEventListener('input',e=>{if(!e.target.closest?.('.dialogo-corpo')||e.target.type==='search'||e.target.type==='password'||e.target.closest('[data-sem-descarte]'))return;dialog.dataset.sujo='1';if(!historicoDialogo){historicoDialogo=true;history.pushState({dialogoClinica:true},'');}});
 dialog.addEventListener('cancel',e=>{if(dialogoSujo()){e.preventDefault();perguntarDescarte();}});
 dialog.addEventListener('close',()=>{dialog.dataset.sujo='';if(historicoDialogo){historicoDialogo=false;ignorarPop=true;history.back();}});
 window.addEventListener('popstate',()=>{if(ignorarPop){ignorarPop=false;return;}if(dialogoSujo()){history.pushState({dialogoClinica:true},'');historicoDialogo=true;perguntarDescarte();}});
