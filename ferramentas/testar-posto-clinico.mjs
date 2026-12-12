@@ -322,7 +322,9 @@ try{
   assert.ok(await page.locator('.enfermagem-editor .rodape-editor').evaluate(el=>el.getBoundingClientRect().top>=innerHeight),'Salvar enfermagem fica após o formulário, sem cobrir campos no tablet');
   assert.equal(await page.locator('[data-en-complemento]').count(),0);
   assert.equal(await page.locator('#en-fase-chegada').getAttribute('aria-pressed'),'true');
-  assert.equal(await page.locator('#en-temperatura').count(),0);assert.equal(await page.locator('#en-dor').count(),0);
+  // R6-D2 (dez/2026): temperatura e dor (EVA) entram nos sinais vitais, opcionais e vazias ao abrir
+  assert.equal(await page.locator('#en-temperatura').inputValue(),'');assert.equal(await page.locator('#en-dor').inputValue(),'');
+  assert.equal(await page.locator('#en-temperatura').getAttribute('required'),null);
   assert.equal(await page.getByRole('tab',{name:'Modelos de enfermagem'}).count(),0);
   assert.deepEqual(await page.locator('#nav-areas .nav-item:visible').evaluateAll(es=>es.map(e=>e.id)),['nav-enfermagem','nav-planejamento','nav-infusoes']);
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');await page.waitForFunction(()=>!document.querySelector('#en-texto').readOnly);
