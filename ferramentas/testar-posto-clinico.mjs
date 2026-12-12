@@ -174,7 +174,8 @@ try{
   await page.setViewportSize({width:820,height:1180});
   assert.equal(await page.locator('#nav-enfermagem').isVisible(),false);
   await page.evaluate(()=>document.documentElement.style.fontSize='200%');
-  assert.equal(await page.locator('#nav-areas').evaluate(el=>el.scrollWidth>el.clientWidth),true,'menu do tablet tem rolagem horizontal com fonte ampliada');
+  // R1-A15 (dez/2026): no tablet o menu quebra em linhas em vez de rolar de lado e esconder itens
+  assert.equal(await page.locator('#nav-areas').evaluate(el=>el.scrollWidth>el.clientWidth+1),false,'menu do tablet mostra todos os itens com fonte ampliada, sem rolagem lateral');
   await page.locator('#meu-dia').focus();
   for(const id of ['nav-infusoes','nav-pendencias','nav-pacientes','nav-documentos','nav-modelos','portal-termos','nav-treinamento']){
     await page.keyboard.press('Tab');
@@ -321,7 +322,9 @@ try{
   assert.ok(await page.locator('.enfermagem-editor .rodape-editor').evaluate(el=>el.getBoundingClientRect().top>=innerHeight),'Salvar enfermagem fica após o formulário, sem cobrir campos no tablet');
   assert.equal(await page.locator('[data-en-complemento]').count(),0);
   assert.equal(await page.locator('#en-fase-chegada').getAttribute('aria-pressed'),'true');
-  assert.equal(await page.locator('#en-temperatura').count(),0);assert.equal(await page.locator('#en-dor').count(),0);
+  // R6-D2 (dez/2026): temperatura e dor (EVA) entram nos sinais vitais, opcionais e vazias ao abrir
+  assert.equal(await page.locator('#en-temperatura').inputValue(),'');assert.equal(await page.locator('#en-dor').inputValue(),'');
+  assert.equal(await page.locator('#en-temperatura').getAttribute('required'),null);
   assert.equal(await page.getByRole('tab',{name:'Modelos de enfermagem'}).count(),0);
   assert.deepEqual(await page.locator('#nav-areas .nav-item:visible').evaluateAll(es=>es.map(e=>e.id)),['nav-enfermagem','nav-planejamento','nav-infusoes']);
   await page.getByLabel('Sessão do atendimento',{exact:true}).selectOption('101');await page.waitForFunction(()=>!document.querySelector('#en-texto').readOnly);
@@ -382,13 +385,15 @@ try{
   await validar();
   for(const width of [320,820,1180]){
     await page.setViewportSize({width,height:900});
-    await page.evaluate(()=>scrollTo(0,0));
+    // R9-D2 (dez/2026): fora da digitação o rodapé é estático; enquanto se digita ele fica preso embaixo, visível.
+    await page.evaluate(()=>{document.activeElement?.blur();scrollTo(0,0);});
     const salvar=page.getByRole('button',{name:'Salvar chegada'});
     const antes=await salvar.boundingBox();
     assert.ok(antes.y>=900,'Salvar não cobre os campos durante o preenchimento em '+width);
     await salvar.scrollIntoViewIfNeeded();
     const depois=await salvar.boundingBox();
     assert.ok(depois.y>=0&&depois.y+depois.height<=900,'Salvar alcançável ao final do formulário em '+width);
+    if(width<=900){await page.evaluate(()=>scrollTo(0,0));await page.locator('#en-texto').focus();const digitando=await salvar.boundingBox();assert.ok(digitando.y>=0&&digitando.y+digitando.height<=900,'Salvar fica visível embaixo enquanto se digita em '+width);await page.evaluate(()=>document.activeElement?.blur());}
   }
   await page.setViewportSize({width:320,height:900});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'artifacts/enfermagem-preenchida-celular.png',fullPage:true});
   await page.setViewportSize({width:820,height:1180});

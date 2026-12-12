@@ -13,7 +13,9 @@ export async function prepararModelos({dialog,api,executar,recibo,limparRecibo,p
   const busca=q('#busca-modelo'),lista=q('#sugestoes-modelo'),situacao=q('#situacao-modelos'),previa=q('#previa-modelo'),confirmacao=q('#confirmar-modelo');
   const salvar=q('#salvar-modelo-documento');salvar.textContent='Salvar novo modelo';q('#nome-modelo-documento').maxLength=100;
   const atualizar=document.createElement('button');atualizar.type='button';atualizar.className='secundario';atualizar.textContent='Atualizar modelo selecionado';atualizar.disabled=true;salvar.after(atualizar);
-  if(somenteAplicar){q('#guardar-modelo-documento').hidden=true;atualizar.hidden=true;}
+  // R1-A12: o modelo sai da busca (arquivado, não apagado); documentos já emitidos não mudam.
+  const arquivar=document.createElement('button');arquivar.type='button';arquivar.className='secundario perigo';arquivar.textContent='Arquivar modelo selecionado';arquivar.disabled=true;atualizar.after(arquivar);
+  if(somenteAplicar){q('#guardar-modelo-documento').hidden=true;atualizar.hidden=true;arquivar.hidden=true;}
   let modelos=[],selecionado=null,opcoes=[],indice=-1;
   let grupoPrincipal=null;
   let extras=[],indicacao='',indicacaoFormato='',observacoes='',observacoesFormato='',diluicaoUnica=true;
@@ -23,13 +25,13 @@ export async function prepararModelos({dialog,api,executar,recibo,limparRecibo,p
   q('#cuidados-modelo').closest('.campo').hidden=true;
   const observacao=document.createElement('label');observacao.className='campo';observacao.innerHTML='<span>Observações</span><textarea id="observacao-infusao" maxlength="2000"></textarea>';q('#campos-infusao').append(observacao);
   const observacaoGeral=editorTexto(q('#observacao-infusao'));
-  function estadoBotoes(){q('#usar-modelo').disabled=!selecionado;atualizar.disabled=!selecionado;q('#acrescentar-modelo').disabled=!selecionado||tipo.value==='infusao';}
+  function estadoBotoes(){q('#usar-modelo').disabled=!selecionado;atualizar.disabled=!selecionado;arquivar.disabled=!selecionado;q('#acrescentar-modelo').disabled=!selecionado||tipo.value==='infusao';}
   function fechar(){lista.hidden=true;busca.setAttribute('aria-expanded','false');busca.removeAttribute('aria-activedescendant');indice=-1;}
   function filtrar(){
     const encontrados=modelos.filter(m=>(m.paraInfusao?'infusao':tipos[m.tipo])===(tipo.value==='controle-especial'?'receita':tipo.value)&&normal(m.nome).includes(normal(busca.value.trim())));
     opcoes=encontrados.slice(0,30);indice=-1;lista.replaceChildren();busca.removeAttribute('aria-activedescendant');
     for(const [n,m] of opcoes.entries()){const li=document.createElement('li');li.id='modelo-opcao-'+m.id;li.setAttribute('role','option');li.setAttribute('aria-selected','false');li.textContent=m.nome;li.onmousedown=e=>e.preventDefault();li.onclick=()=>escolher(m);lista.append(li);}
-    situacao.textContent=encontrados.length?`${encontrados.length} modelo(s) encontrado(s).${encontrados.length>30?' Continue digitando para refinar.':''}`:'Nenhum modelo encontrado para este tipo. Você pode salvar um novo abaixo.';
+    situacao.textContent=encontrados.length?`${encontrados.length} modelo(s) encontrado(s).${encontrados.length>30?' Continue digitando para refinar.':''}`:(somenteAplicar?'Nenhum modelo encontrado para este tipo. Para criar um, use o menu Modelos.':'Nenhum modelo encontrado para este tipo. Você pode salvar um novo abaixo.');
     lista.hidden=!opcoes.length;busca.setAttribute('aria-expanded',String(opcoes.length>0));
   }
   function escolher(m){selecionado=m;busca.value=m.nome;previa.textContent=conteudo(m).texto;previa.hidden=false;situacao.textContent=`Selecionado: ${m.nome}. Confira a prévia antes de usar.`;fechar();estadoBotoes();}
@@ -81,7 +83,8 @@ export async function prepararModelos({dialog,api,executar,recibo,limparRecibo,p
     const chave='modelo-documento-'+(paciente||'global'),rota=paciente?`/posto/pacientes/${paciente}/modelos-documento`:'/posto/modelos-documento';
     const r=await api(rota,recibo(chave,body));limparRecibo(chave);await carregar(r.id);q('#nome-modelo-documento').value='';onSalvo?.();situacao.textContent='Modelo salvo e recarregado: '+nome;toast('Modelo salvo e disponível na busca.');
   }
-  salvar.onclick=()=>executar(()=>guardar(false));atualizar.onclick=()=>{if(selecionado)confirmar(`Atualizar ${selecionado.nome} com o conteúdo em edição? A mudança será usada por toda a clínica.`,()=>guardar(true));};
+  salvar.onclick=()=>executar(()=>guardar(false));
+  arquivar.onclick=()=>{if(!selecionado)return;const m=selecionado;confirmar(`Arquivar ${m.nome}? Ele sai da busca de toda a clínica. Documentos já emitidos com ele não mudam.`,async()=>{const chave='arquivar-modelo-documento-'+m.id;await api(`/posto/modelos-documento/${m.id}/arquivar`,recibo(chave,{versao:m.versao}));limparRecibo(chave);selecionado=null;busca.value='';previa.hidden=true;estadoBotoes();await carregar();situacao.textContent='Modelo arquivado: '+m.nome;toast('Modelo arquivado. Ele não aparece mais na busca.');});};atualizar.onclick=()=>{if(selecionado)confirmar(`Atualizar ${selecionado.nome} com o conteúdo em edição? A mudança será usada por toda a clínica.`,()=>guardar(true));};
   dialog.querySelectorAll('[data-sugestao]').forEach(el=>el.onchange=()=>{if(el.checked){const atual=texto.ler(),novo=juntar([atual,{texto:el.dataset.sugestao}]);texto.definir(novo.texto,novo.formato);texto.foco();}});
   try{await carregar();}catch{if(el.isConnected)situacao.textContent='Não foi possível carregar os modelos. Feche e abra novamente para buscar. O texto pode ser preenchido e emitido normalmente.';}
   return {dados};

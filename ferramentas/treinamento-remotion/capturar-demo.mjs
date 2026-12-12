@@ -285,7 +285,7 @@ try{
   Object.assign(infusao,{situacao:'AguardaEnfermagem',acaoPendente:'assinarEnfermagem',origemEnfermagem:true,orientacaoExterna:'Orientação externa fictícia para treinamento.',execucaoCompleta:true,podeCorrigirHorarios:true,podeCancelar:true,pendentes:0});
   infusao.itens[0].situacao='Realizado';infusao.itens[0].checagem={data:hoje,hora:'10:15:00',executanteNome:'Enf. Exemplo',executanteConselho:'COREN DEMO'};
   await page.locator('#nav-infusoes').click();
-  await page.getByRole('button',{name:'Assinar execução',exact:true}).click();
+  await page.getByRole('button',{name:'Abrir registro',exact:true}).click();
   await capturarTela('infusao-externa-detalhe');
   await page.getByRole('button',{name:'Corrigir horários'}).click();
   await capturarTela('infusao-corrigir-horarios');

@@ -213,3 +213,33 @@ dialog:has(#confirmar-prescricao) .dialogo-cabecalho,dialog:has(#confirmar-presc
 #endereco-assinatura>.grade{margin-top:8px}
 .sprite-icones{position:absolute}.problemas-descartados{padding:16px 0;border-bottom:1px solid var(--borda)}.problemas-descartados summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding:8px 0}
 .aviso-correcao{margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--aviso-suave);color:var(--aviso-texto);font-size:.8125rem}
+/* R1-A15 (homologação dez/2026): entre 601 e 1099 px a barra do topo rolava de lado e escondia Modelos, Termos e
+   Treinamento sem nenhuma pista. Agora os grupos quebram em linhas e todos os itens ficam à vista. */
+@media(min-width:601px) and (max-width:1099px){.topbar nav{flex-wrap:wrap;overflow-x:visible;row-gap:0}.nav-grupo{flex:0 1 auto;flex-wrap:wrap;max-width:100%}.nav-grupo+.nav-grupo{border-left:0;padding-left:0}}
+/* R9-D6: com uma janela aberta, o fundo não rola atrás dela. */
+body:has(dialog[open]){overflow:hidden}
+
+/* R5-D10/R4-1: pergunta de descarte no rodapé da janela */
+.descartar-pergunta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;width:100%;justify-content:flex-end}.descartar-pergunta p{flex:1 1 260px;font-weight:600;color:var(--erro-texto)}.perigo-solido{background:var(--erro-texto);color:white}.perigo-solido:hover{background:var(--erro-texto);filter:brightness(.92)}
+
+/* R9-A3: busca e filtro do dia cheio */
+.agenda-filtros{display:flex;flex-wrap:wrap;gap:var(--espaco-2,.5rem);margin:var(--espaco-2,.5rem) 0}
+.agenda-filtros .campo-busca{flex:1 1 16rem}
+.agenda-filtros input,.agenda-filtros select{width:100%;min-height:44px}
+
+/* R9-A4: com rede lenta a primeira tela ficava ~14 s parada em "Conferindo acesso…".
+   Uma barra indeterminada mostra que algo acontece, e após 4 s aparece a dica. Só CSS:
+   vale antes de o JavaScript terminar de chegar. */
+.carregando-inicial{display:grid;gap:.6rem;justify-items:center;text-align:center}
+.carregando-inicial p{margin:0}
+.barra-espera{display:block;width:min(16rem,70vw);height:4px;border-radius:4px;background:var(--line);overflow:hidden;position:relative}
+.barra-espera::after{content:"";position:absolute;inset:0 auto 0 0;width:35%;border-radius:4px;background:var(--accent);animation:barra-espera 1.4s ease-in-out infinite}
+@keyframes barra-espera{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+.dica-lenta{opacity:0;animation:dica-lenta 0s linear 4s forwards;color:var(--muted);font-size:.9rem}
+@keyframes dica-lenta{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.barra-espera::after{animation:none;width:100%;opacity:.5}}
+
+/* R9-D2: no celular o rodapé do editor é estático (não rouba tela), mas enquanto a pessoa
+   DIGITA ele fica preso embaixo — acima do teclado, porque o viewport encolhe com ele
+   (interactive-widget=resizes-content no index.html). */
+@media(max-width:900px){main:has(textarea:focus,input:not([type=checkbox]):not([type=radio]):focus) .rodape-editor{position:sticky;bottom:0;padding:8px 16px}main:has(textarea:focus,input:not([type=checkbox]):not([type=radio]):focus) .rodape-editor small{display:none}}
