@@ -28,6 +28,9 @@ function avisar(t){const e=dialog.open?dialog.querySelector('#erro-dialogo'):doc
 function toast(t,confirmado=false){const e=document.querySelector('#mensagem');e.classList.toggle('confirmado',confirmado);e.replaceChildren();if(confirmado){const icone=document.createElement('span');icone.textContent='✓';icone.setAttribute('aria-hidden','true');e.append(icone,document.createTextNode(' '));}e.append(document.createTextNode(t));e.hidden=false;clearTimeout(ocultarTimer);ocultarTimer=setTimeout(()=>e.hidden=true,6500);}
 function limparPdf(){limparImpressaoPdf();if(pdfAberto){const antigo=pdfAberto;pdfAberto=null;antigo.destroy().catch(()=>{});}dialog.querySelector('#pdf-paginas')?.replaceChildren();}
 dialog.addEventListener('close',limparPdf);
+// R9-D2: com um campo em foco o rodapé do editor fica preso embaixo; apertar um botão dele não tira o foco do campo,
+// senão o rodapé volta ao lugar entre o apertar e o soltar e o toque se perde.
+document.addEventListener('mousedown',e=>{if(e.button===0&&e.target.closest?.('.rodape-editor button')&&document.activeElement?.matches('textarea,input:not([type=checkbox]):not([type=radio])'))e.preventDefault();});
 // R5-D10 / R4-1: janela com algo digitado não fecha calada. O ✕, o Voltar da janela, o Esc e o
 // Voltar do navegador perguntam antes de descartar; busca, senha (que se apaga ao fechar), marcações e escolhas de lista não contam: só o que a pessoa digitou.
 let historicoDialogo=false,ignorarPop=false;

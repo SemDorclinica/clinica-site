@@ -385,13 +385,15 @@ try{
   await validar();
   for(const width of [320,820,1180]){
     await page.setViewportSize({width,height:900});
-    await page.evaluate(()=>scrollTo(0,0));
+    // R9-D2 (dez/2026): fora da digitação o rodapé é estático; enquanto se digita ele fica preso embaixo, visível.
+    await page.evaluate(()=>{document.activeElement?.blur();scrollTo(0,0);});
     const salvar=page.getByRole('button',{name:'Salvar chegada'});
     const antes=await salvar.boundingBox();
     assert.ok(antes.y>=900,'Salvar não cobre os campos durante o preenchimento em '+width);
     await salvar.scrollIntoViewIfNeeded();
     const depois=await salvar.boundingBox();
     assert.ok(depois.y>=0&&depois.y+depois.height<=900,'Salvar alcançável ao final do formulário em '+width);
+    if(width<=900){await page.evaluate(()=>scrollTo(0,0));await page.locator('#en-texto').focus();const digitando=await salvar.boundingBox();assert.ok(digitando.y>=0&&digitando.y+digitando.height<=900,'Salvar fica visível embaixo enquanto se digita em '+width);await page.evaluate(()=>document.activeElement?.blur());}
   }
   await page.setViewportSize({width:320,height:900});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'artifacts/enfermagem-preenchida-celular.png',fullPage:true});
   await page.setViewportSize({width:820,height:1180});
