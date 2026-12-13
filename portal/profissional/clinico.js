@@ -153,7 +153,7 @@ function entrada(){
 // dos destinos). Sem armazenamento (navegação privada restrita), vale só o pedido da URL.
 const areaPosto={
   chave:'portal-area',
-  pedida(){const u=new URL(location.href);if(u.searchParams.has('posto')||u.searchParams.has('assinatura'))return true;try{return sessionStorage.getItem(this.chave)==='posto';}catch{return false;}},
+  pedida(){const u=new URL(location.href);if(safeid.pendente()||u.searchParams.has('posto')||u.searchParams.has('assinatura'))return true;try{return sessionStorage.getItem(this.chave)==='posto';}catch{return false;}},
   lembrar(){try{sessionStorage.setItem(this.chave,'posto');}catch{}const u=new URL(location.href);if(u.searchParams.has('posto')){u.searchParams.delete('posto');history.replaceState(null,'',u.pathname+u.search+u.hash);}},
   esquecer(){try{sessionStorage.removeItem(this.chave);}catch{}},
   // A ida automática à gestão fica marcada por 20 s: voltar para cá dentro disso é a gestão recusando.
@@ -169,8 +169,11 @@ function voltaDaAssinaturaParaGestao(){
     // O atalho da tela inicial do iPhone perde o sessionStorage na volta do app SafeID: vale também a autorização
     // em andamento que a gestão guarda no localStorage (o mesmo identificador, 5 min).
     let marca=JSON.parse(sessionStorage.getItem('gestao-assinatura-safeid')||'null');
-    if(!marca){try{const p=JSON.parse(localStorage.getItem('safeid-pendente')||'null');if(p&&p.id===id)marca=p;}catch{}}
-    if(!id||!marca||!(Date.now()-Number(marca.em)<30*60*1000))return false;
+    const local=safeid.pendente();
+    if(!id||local===id)return false;
+    const p=JSON.parse(localStorage.getItem('safeid-pendente')||'null');
+    if(p?.id===id)marca=p;
+    if(!marca||!(marca.em<=Date.now()&&Date.now()-marca.em<300000))return false;
     location.replace('/gestao/?assinatura='+encodeURIComponent(id));return true;
   }catch{return false;}
 }
@@ -198,7 +201,7 @@ async function iniciar(){
   estado.permissoes=await api('/clinico/acesso');document.querySelector('#sair').hidden=false;document.querySelector('#portal-termos').hidden=!s.coleta;
   await a1.carregar();await safeid.carregar();
   // Retorno da Safeweb: a API devolve o tablet com ?assinatura=<id>; o identificador sai da barra na hora.
-  const assinatura=new URL(location.href).searchParams.get('assinatura');
+  const assinatura=new URL(location.href).searchParams.get('assinatura')||safeid.pendente();
   if(assinatura)history.replaceState(null,'',location.pathname);
   let retomada=false,erroRetomada='';
   if(assinatura){const g=geracao;try{await safeid.retomar(assinatura);retomada=true;}catch(e){if(g!==geracao)throw e;erroRetomada=e.message;}}
@@ -402,10 +405,49 @@ async function abrirPdf(tipo,id,url=null){
   const sessao=await api('/sessao');
   if(sessao.contexto!==estado.sessao?.contexto||sessao.modo!=='equipe'){limpar();entrada();throw new Error('O acesso mudou. Entre novamente.');}
   await api('/clinico/acesso');
+  const arquivo=new File([conteudo],'documento.pdf',{type:'application/pdf'});
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  function alternativas(){
+    const rodape=dialog.querySelector('footer');
+    const baixar=document.createElement('button');
+    baixar.textContent='Baixar PDF';
+    baixar.onclick=()=>{
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(arquivo);link.download=arquivo.name;
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    };
+    rodape.prepend(baixar);
+    if(ios){
+      const abrir=document.createElement('button');
+      abrir.textContent='Abrir PDF';
+      abrir.onclick=()=>{
+        const url=URL.createObjectURL(arquivo);
+        window.open(url,'_blank','noopener');
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+      };
+      rodape.prepend(abrir);
+    }
+    if(navigator.share&&navigator.canShare?.({files:[arquivo]})){
+      const compartilhar=document.createElement('button');
+      compartilhar.textContent='Compartilhar';
+      compartilhar.onclick=()=>navigator.share({files:[arquivo]}).catch(e=>{
+        if(e.name!=='AbortError')avisar('Não foi possível compartilhar. Use Baixar PDF.');
+      });
+      rodape.prepend(compartilhar);
+    }
+  }
+  function semVisualizador(){
+    abrirDialogo('Documento clínico','<p>O PDF está pronto. Baixe o arquivo para abri-lo no aparelho.</p>','<button data-fechar>Fechar documento</button>');
+    alternativas();
+  }
+  if(ios){semVisualizador();return;}
+  // Sem o pacote do visualizador, vale o aviso de sempre (abrir pela lista); o iPhone nem chega aqui.
   const pdfjs=await import('./pdfjs/pdf.min.mjs');
   if(g!==geracao)return;
   pdfjs.GlobalWorkerOptions.workerSrc='/profissional/pdfjs/pdf.worker.min.mjs';
   abrirDialogo('Documento clínico','<p id="pdf-situacao" role="status">Preparando a visualização…</p><div id="pdf-paginas"></div><div class="acoes"><button class="secundario" id="pdf-anterior" disabled>Página anterior</button><button class="secundario" id="pdf-proxima" disabled>Próxima página</button></div><p class="rodape-nota">A visualização é temporária e acompanha o bloqueio deste atendimento.</p>','<button class="secundario" data-fechar>Fechar documento</button><button id="imprimir-pdf" disabled>Imprimir PDF</button>');
+  alternativas();
   const tarefa=pdfjs.getDocument({data:conteudo,disableFontFace:true,useWasm:false,enableXfa:false,cMapUrl:'/profissional/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/profissional/pdfjs/standard_fonts/'});pdfAberto=tarefa;
   try{
     const doc=await tarefa.promise;let numero=1;
@@ -441,7 +483,7 @@ async function abrirPdf(tipo,id,url=null){
       }
     });
     dialog.querySelector('#pdf-anterior').onclick=()=>executar(async()=>{numero--;await mostrar();});dialog.querySelector('#pdf-proxima').onclick=()=>executar(async()=>{numero++;await mostrar();});await mostrar();if(pdfAberto===tarefa)imprimir.disabled=false;
-  }catch(e){if(pdfAberto===tarefa)throw new Error('Não foi possível visualizar esta via. Feche e tente novamente.');}
+  }catch(e){if(pdfAberto===tarefa)semVisualizador();}
 }
 function assinar(tipo,id){
   // Infusão e execução: só A1. Receitas e documentos: A1 e SafeID convivem e o médico escolhe aqui.
@@ -487,7 +529,7 @@ function assinar(tipo,id){
   // O comprador do receituário (quando falta) grava AQUI, no mesmo clique que assina.
   const gravarComprador=async()=>{const area=document.querySelector('#endereco-assinatura');if(area?._salvar)await area._salvar();};
   if(botaoA1)botaoA1.onclick=()=>executar(async()=>{conferir();if(estado.alterado)throw new Error('Salve a evolução antes de assinar.');await gravarComprador();await a1.assinar(tipo,id,estado.registro.agendamento.id);});
-  if(botaoSafeId)botaoSafeId.onclick=()=>executar(async()=>{conferir();if(estado.alterado)throw new Error('Salve a evolução antes de sair para o SafeID.');await gravarComprador();await safeid.autorizar(tipo,id,estado.registro.agendamento.id);});
+  if(botaoSafeId)botaoSafeId.onclick=()=>executar(async()=>{conferir();if(estado.alterado)throw new Error('Salve a evolução antes de sair para o SafeID.');await gravarComprador();await safeid.autorizar(tipo,id,estado.registro.agendamento.id,botaoSafeId);});
 }
 
 // Receituário de Controle Especial: o bloco do COMPRADOR é o paciente. Os campos que faltam vêm da MESMA regra do
@@ -586,6 +628,9 @@ async function revalidar(exibirProtecao=true){
       const permissoes=await api('/clinico/acesso');
       if(revisao!==revisaoAcesso||document.hidden)return;
       estado.csrf=s.csrf;estado.permissoes=permissoes;posto.nav();
+      const id=safeid.pendente();
+      if(id && permissoes.prescrever && !estado.alterado && !estado.ocupado && (!dialog.open||dialog.querySelector('#autorizar-safeid')||dialog.querySelector('#confirmar')?.textContent==='Verificar'))
+        await executar(()=>safeid.retomar(id));
     }
     desproteger();
   }catch(e){
@@ -636,7 +681,7 @@ const a1=criarA1({api,dialogo:abrirDialogo,executar,esc,dia,toast,estado:()=>est
   await posto.atualizarContadores(true);
   if(tipo==='documento')await abrirPdfEmitido(id);
 }});
-const safeid=criarSafeId({api,confirmar,toast,avisar,estado:()=>estado,acessoAtual:()=>geracao,aposAssinar:(tipo,id)=>tipo==='documento'?abrirPdfEmitido(id):null,reabrir:async(tipo,id,agendaId,pacienteId)=>{
+const safeid=criarSafeId({api,confirmar,dialog,executar,toast,avisar,estado:()=>estado,acessoAtual:()=>geracao,aposAssinar:(tipo,id)=>tipo==='documento'?abrirPdfEmitido(id):null,reabrir:async(tipo,id,agendaId,pacienteId)=>{
   if(agendaId>0){await abrir(agendaId);estado.aba='documentos';renderAtendimento();}
   else if(tipo==='execucao'||tipo==='infusao')await posto.infusao(id);
   else await posto.ficha(pacienteId,0,'documentos');

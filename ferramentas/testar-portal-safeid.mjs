@@ -1,6 +1,6 @@
 // Contrato fictício do SafeID no portal (volta em 27/10/2026, ao lado do A1). Não chama a Safeweb:
 // a página de autorização é simulada e nenhum documento real é assinado.
-import {chromium} from 'playwright';
+import {chromium,webkit,devices} from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -30,10 +30,22 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base=`http://127.0.0.1:${server.address().port}`;
-const browser=await chromium.launch();const context=await browser.newContext({viewport:{width:1280,height:900}});const page=await context.newPage();
+const iphone=process.argv.includes('--iphone');
+let conflito=false;
+const browser=await (iphone?webkit:chromium).launch(iphone && process.env.WEBKIT_PATH ? {executablePath:process.env.WEBKIT_PATH} : {});
+const context=await browser.newContext(iphone?devices['iPhone 13']:{viewport:{width:1280,height:900}});
+let page=await context.newPage();
+if(iphone){
+  context.setDefaultTimeout(12000);
+  await context.addInitScript(()=>{
+    Object.defineProperty(navigator,'canShare',{value:()=>true});
+    Object.defineProperty(navigator,'share',{value:async ({files})=>{window.compartilhado=files[0].type;}});
+  });
+  await context.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+}
 page.on('pageerror',e=>erros.push(e.message));
-await page.route('https://pscsafeweb-homologacao.safewebpss.com.br/**',async route=>{externos.push(route.request().url());await route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="pt-BR"><title>Safeweb fictícia</title><p>Autorização fictícia</p></html>'});});
-await page.route('**/api/**',async route=>{
+await context.route('https://pscsafeweb-homologacao.safewebpss.com.br/**',async route=>{externos.push(route.request().url());await route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="pt-BR"><title>Safeweb fictícia</title><p>Autorização fictícia</p></html>'});});
+await context.route('**/api/**',async route=>{
   const req=route.request(),p=new URL(req.url()).pathname,b=req.method()==='POST'?req.postDataJSON():null;
   let json={};
   if(b)assert.equal(req.headers()['x-csrf-token'],'ficticio');
@@ -50,6 +62,7 @@ await page.route('**/api/**',async route=>{
   else if(p.endsWith('/assinatura/endereco'))json={precisaEndereco:false};
   else if(p==='/api/posto/modelos-documento')json=[];
   else if(p===`/api/clinico/atendimentos/${agenda}/documentos`&&b){const id=603+emitidos.length;emitidos.push(b);registro.documentos.push({id,numero:'FICTICIO/'+id,tipo:'Receita',data:'2026-10-27',agendamentoId:agenda,proprio:true,corpo:b.texto,itens:[],assinadoEm:null});json={id,tipo:b.tipo==='infusao'?'infusao':'documento',numero:'FICTICIO/'+id};}
+  else if(conflito&&p.endsWith('/safeid')&&b)return route.fulfill({status:409,json:{erro:'Autorização anterior'}});
   else if(/^\/api\/clinico\/atendimentos\/\d+\/documento\/\d+\/safeid$/.test(p)&&p.startsWith(`/api/clinico/atendimentos/${agenda}/`)&&b){pedidos.push({...b,documento:Number(p.split('/')[6])});json={id:idAutorizacao,url:enderecoAutorizacao};}
   else if(p===`/api/clinico/safeid/${idAutorizacao}`&&situacao==='expirada'){await route.fulfill({status:404,json:{erro:'Registro indisponível para este acesso.'}});return;}
   else if(p===`/api/clinico/safeid/${idAutorizacao}`)json={id:idAutorizacao,agendamento:agenda,documento:601,tipo:'documento',situacao,pacienteId:registro.paciente.id};
@@ -75,6 +88,78 @@ const validar=async()=>{
 try {
   await mkdir('artifacts',{recursive:true});
   await page.goto(`${base}/profissional/`);await abrirDocumentos();
+  if(iphone){
+    const acao=nome=>page.getByRole('button',{name:nome,exact:true});
+    const foto=async nome=>{
+      await page.evaluate(()=>document.fonts.ready.then(()=>true));
+      await page.screenshot({path:'artifacts/ios-'+nome+'.png',scale:'css',animations:'disabled'});
+    };
+    const iniciar=async()=>{
+      await page.locator('[data-acao="assinar"][data-id="601"]').click();
+      await acao('Assinar com SafeID').click();
+      await page.getByText('Confirme a revisão antes de continuar.',{exact:true}).waitFor();
+      await page.locator('#confirmar-prescricao').check();
+      await acao('Assinar com SafeID').dblclick();
+    };
+    situacao='aguardando';
+    enderecoAutorizacao='https://pscsafeweb-homologacao.safewebpss.com.br/autorizar';
+    await iniciar();
+    await page.waitForURL(/pscsafeweb-homologacao/);
+    assert.equal(pedidos.length,1);
+    await page.close();page=await context.newPage();
+    await page.addInitScript(()=>{sessionStorage.clear();window.abaVazia=sessionStorage.length===0;});
+    page.on('pageerror',e=>erros.push(e.message));
+    await page.goto(base+'/profissional/');
+    await acao('Verificar').waitFor();
+    assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('safeid-pendente'))).sort()),['documento','em','id','numero','url']);
+    await acao('Voltar').click();
+    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    await acao('Verificar').waitFor();
+    await foto('aguardando');
+    assert.equal(await page.evaluate(()=>window.abaVazia),true);
+    await acao('Continuar no SafeID').click();
+    await page.waitForURL(enderecoAutorizacao);
+    assert.equal(pedidos.length,1);
+    await page.goto(base+'/profissional/');
+    await acao('Continuar no SafeID').waitFor();
+    await acao('Desistir').click();
+    await page.locator('#dialogo').waitFor({state:'hidden'});
+
+    assert.equal(await page.evaluate(()=>localStorage.getItem('safeid-pendente')),null);
+    await iniciar();
+    await page.waitForURL(/pscsafeweb-homologacao/);
+    await page.goto(base+'/profissional/');
+    await acao('Verificar').waitFor();
+    await acao('Voltar').click();
+    conflito=true;situacao='aguardando';
+    await iniciar();
+    await acao('Verificar').waitFor();
+    await page.reload();await acao('Verificar').waitFor();
+    situacao='autorizado';
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await acao('Assinar e arquivar').waitFor();
+    assert.equal(concluidos.length,0);
+    await foto('confirmar');
+    await page.route('**/pdfjs/pdf.min.mjs',r=>r.abort());
+    await acao('Assinar e arquivar').dblclick();
+    const abrirPdf=page.locator('dialog[open]').getByRole('button',{name:'Abrir PDF',exact:true});
+    await abrirPdf.waitFor();
+    assert.equal(await page.locator('dialog[open] iframe').count(),0);
+    await acao('Baixar PDF').waitFor();
+    await acao('Compartilhar').click();
+    assert.equal(await page.evaluate(()=>window.compartilhado),'application/pdf');
+    assert.equal(concluidos.length,1);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('safeid-pendente')),null);
+    await foto('pdf');
+    await page.evaluate(()=>{window.open=(url,alvo)=>{window.aberto=[url.startsWith('blob:'),alvo];};});
+    await abrirPdf.click();
+    assert.deepEqual(await page.evaluate(()=>window.aberto),[true,'_blank']);
+    await page.evaluate(()=>localStorage.setItem('safeid-pendente',JSON.stringify({id:'antiga',em:Date.now()-301000})));
+    await page.reload();
+    await page.waitForFunction(()=>!localStorage.getItem('safeid-pendente'));
+    assert.deepEqual(inesperadas,[]);assert.deepEqual(erros,[]);
+    console.log('iPhone WebKit: revisão, toque duplo, continuar sem sessionStorage na mesma URL, desistir, conflito, recarregar, voltar, confirmar e PDF passaram.');
+  }else{
   // O laudo do emitente aparece na agenda e oferece SafeID. O de outro profissional não pode ser assinado.
   const conferirLaudo=async()=>{
     await page.getByText(/Laudo médico · FICTICIO\/610/).waitFor();
@@ -179,4 +264,5 @@ try {
   assert.equal(await page.locator('#autorizar-safeid').count(),0);assert.equal(await page.locator('#autorizar-a1').innerText(),'Continuar assinatura');
   assert.deepEqual(inesperadas,[]);assert.deepEqual(erros,[]);
   console.log('SafeID: Emitir e assinar no pop-up, escolha ao lado do A1 em receitas, infusão só com A1, endereço da Safeweb conferido, retorno com confirmação explícita, recusa, autorização desconhecida sem derrubar o acesso, só SafeID, API sem rota, 320–1280 px e WCAG passaram.');
+  }
 } finally {await browser.close();server.close();}
