@@ -169,12 +169,11 @@ function voltaDaAssinaturaParaGestao(){
     // O atalho da tela inicial do iPhone perde o sessionStorage na volta do app SafeID: vale também a autorização
     // em andamento que a gestão guarda no localStorage (o mesmo identificador, 5 min).
     let marca=JSON.parse(sessionStorage.getItem('gestao-assinatura-safeid')||'null');
-    if(!id&&safeid.pendente())return false;
-    if(!marca?.id||marca.id!==id){
-      try{marca=JSON.parse(localStorage.getItem('safeid-pendente')||'null');}catch{return false;}
-    }
-    if(!marca?.id||(id&&marca.id!==id)||!(marca.em<=Date.now()&&Date.now()-marca.em<300000))return false;
-    if(!id){location.replace('/gestao/');return true;}
+    const local=safeid.pendente();
+    if(!id||local===id)return false;
+    const p=JSON.parse(localStorage.getItem('safeid-pendente')||'null');
+    if(p?.id===id)marca=p;
+    if(!marca||!(marca.em<=Date.now()&&Date.now()-marca.em<300000))return false;
     location.replace('/gestao/?assinatura='+encodeURIComponent(id));return true;
   }catch{return false;}
 }
@@ -407,6 +406,7 @@ async function abrirPdf(tipo,id,url=null){
   if(sessao.contexto!==estado.sessao?.contexto||sessao.modo!=='equipe'){limpar();entrada();throw new Error('O acesso mudou. Entre novamente.');}
   await api('/clinico/acesso');
   const arquivo=new File([conteudo],'documento.pdf',{type:'application/pdf'});
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   function alternativas(){
     const rodape=dialog.querySelector('footer');
     const baixar=document.createElement('button');
@@ -418,6 +418,16 @@ async function abrirPdf(tipo,id,url=null){
       setTimeout(()=>URL.revokeObjectURL(link.href),30000);
     };
     rodape.prepend(baixar);
+    if(ios){
+      const abrir=document.createElement('button');
+      abrir.textContent='Abrir PDF';
+      abrir.onclick=()=>{
+        const url=URL.createObjectURL(arquivo);
+        window.open(url,'_blank','noopener');
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+      };
+      rodape.prepend(abrir);
+    }
     if(navigator.share&&navigator.canShare?.({files:[arquivo]})){
       const compartilhar=document.createElement('button');
       compartilhar.textContent='Compartilhar';
@@ -431,6 +441,7 @@ async function abrirPdf(tipo,id,url=null){
     abrirDialogo('Documento clínico','<p>O PDF está pronto. Baixe o arquivo para abri-lo no aparelho.</p>','<button data-fechar>Fechar documento</button>');
     alternativas();
   }
+  if(ios){semVisualizador();return;}
   let pdfjs;
   try{pdfjs=await import('./pdfjs/pdf.min.mjs');}
   catch{if(g===geracao)semVisualizador();return;}
@@ -519,7 +530,7 @@ function assinar(tipo,id){
   // O comprador do receituário (quando falta) grava AQUI, no mesmo clique que assina.
   const gravarComprador=async()=>{const area=document.querySelector('#endereco-assinatura');if(area?._salvar)await area._salvar();};
   if(botaoA1)botaoA1.onclick=()=>executar(async()=>{conferir();if(estado.alterado)throw new Error('Salve a evolução antes de assinar.');await gravarComprador();await a1.assinar(tipo,id,estado.registro.agendamento.id);});
-  if(botaoSafeId)botaoSafeId.onclick=()=>executar(async()=>{conferir();if(estado.alterado)throw new Error('Salve a evolução antes de sair para o SafeID.');await gravarComprador();await safeid.autorizar(tipo,id,estado.registro.agendamento.id);});
+  if(botaoSafeId)botaoSafeId.onclick=()=>executar(async()=>{conferir();if(estado.alterado)throw new Error('Salve a evolução antes de sair para o SafeID.');await gravarComprador();await safeid.autorizar(tipo,id,estado.registro.agendamento.id,botaoSafeId);});
 }
 
 // Receituário de Controle Especial: o bloco do COMPRADOR é o paciente. Os campos que faltam vêm da MESMA regra do

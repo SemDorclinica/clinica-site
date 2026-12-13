@@ -31,7 +31,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base=`http://127.0.0.1:${server.address().port}`;
 const iphone=process.argv.includes('--iphone');
-let conflito=false,cancelamentos=0;
+let conflito=false;
 const browser=await (iphone?webkit:chromium).launch(iphone && process.env.WEBKIT_PATH ? {executablePath:process.env.WEBKIT_PATH} : {});
 const context=await browser.newContext(iphone?devices['iPhone 13']:{viewport:{width:1280,height:900}});
 let page=await context.newPage();
@@ -62,8 +62,6 @@ await context.route('**/api/**',async route=>{
   else if(p.endsWith('/assinatura/endereco'))json={precisaEndereco:false};
   else if(p==='/api/posto/modelos-documento')json=[];
   else if(p===`/api/clinico/atendimentos/${agenda}/documentos`&&b){const id=603+emitidos.length;emitidos.push(b);registro.documentos.push({id,numero:'FICTICIO/'+id,tipo:'Receita',data:'2026-10-27',agendamentoId:agenda,proprio:true,corpo:b.texto,itens:[],assinadoEm:null});json={id,tipo:b.tipo==='infusao'?'infusao':'documento',numero:'FICTICIO/'+id};}
-  else if(p==='/api/clinico/safeid/pendente')json={id:idAutorizacao};
-  else if(p===`/api/clinico/safeid/${idAutorizacao}/cancelar`&&b){cancelamentos++;situacao='cancelado';}
   else if(conflito&&p.endsWith('/safeid')&&b)return route.fulfill({status:409,json:{erro:'Autorização anterior'}});
   else if(/^\/api\/clinico\/atendimentos\/\d+\/documento\/\d+\/safeid$/.test(p)&&p.startsWith(`/api/clinico/atendimentos/${agenda}/`)&&b){pedidos.push({...b,documento:Number(p.split('/')[6])});json={id:idAutorizacao,url:enderecoAutorizacao};}
   else if(p===`/api/clinico/safeid/${idAutorizacao}`&&situacao==='expirada'){await route.fulfill({status:404,json:{erro:'Registro indisponível para este acesso.'}});return;}
@@ -92,7 +90,10 @@ try {
   await page.goto(`${base}/profissional/`);await abrirDocumentos();
   if(iphone){
     const acao=nome=>page.getByRole('button',{name:nome,exact:true});
-    const foto=nome=>page.screenshot({path:'artifacts/ios-'+nome+'.png'});
+    const foto=async nome=>{
+      await page.evaluate(()=>document.fonts.ready.then(()=>true));
+      await page.screenshot({path:'artifacts/ios-'+nome+'.png',scale:'css',animations:'disabled'});
+    };
     const iniciar=async()=>{
       await page.locator('[data-acao="assinar"][data-id="601"]').click();
       await acao('Assinar com SafeID').click();
@@ -109,12 +110,21 @@ try {
     page.on('pageerror',e=>erros.push(e.message));
     await page.goto(base+'/profissional/');
     await acao('Verificar').waitFor();
-    assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('consultorio-safeid-pendente'))).sort()),['em','id']);
+    assert.deepEqual(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('safeid-pendente'))).sort()),['documento','em','id','numero','url']);
+    await acao('Voltar').click();
+    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    await acao('Verificar').waitFor();
     await foto('aguardando');
-    await acao('Cancelar autorização').click();
+    await acao('Continuar no SafeID').waitFor();
+    await acao('Desistir').click();
     await page.locator('#dialogo').waitFor({state:'hidden'});
-    assert.equal(cancelamentos,1);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('consultorio-safeid-pendente')),null);
+
+    assert.equal(await page.evaluate(()=>localStorage.getItem('safeid-pendente')),null);
+    await iniciar();
+    await page.waitForURL(/pscsafeweb-homologacao/);
+    await page.goto(base+'/profissional/');
+    await acao('Verificar').waitFor();
+    await acao('Voltar').click();
     conflito=true;situacao='aguardando';
     await iniciar();
     await acao('Verificar').waitFor();
@@ -126,14 +136,23 @@ try {
     await foto('confirmar');
     await page.route('**/pdfjs/pdf.min.mjs',r=>r.abort());
     await acao('Assinar e arquivar').dblclick();
+    const abrirPdf=page.locator('dialog[open]').getByRole('button',{name:'Abrir PDF',exact:true});
+    await abrirPdf.waitFor();
+    assert.equal(await page.locator('dialog[open] iframe').count(),0);
     await acao('Baixar PDF').waitFor();
     await acao('Compartilhar').click();
     assert.equal(await page.evaluate(()=>window.compartilhado),'application/pdf');
     assert.equal(concluidos.length,1);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('consultorio-safeid-pendente')),null);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('safeid-pendente')),null);
     await foto('pdf');
+    await page.evaluate(()=>{window.open=(url,alvo)=>{window.aberto=[url.startsWith('blob:'),alvo];};});
+    await abrirPdf.click();
+    assert.deepEqual(await page.evaluate(()=>window.aberto),[true,'_blank']);
+    await page.evaluate(()=>localStorage.setItem('safeid-pendente',JSON.stringify({id:'antiga',em:Date.now()-301000})));
+    await page.reload();
+    await page.waitForFunction(()=>!localStorage.getItem('safeid-pendente'));
     assert.deepEqual(inesperadas,[]);assert.deepEqual(erros,[]);
-    console.log('iPhone WebKit: revisão, toque duplo, reabrir, cancelar, conflito, recarregar, voltar, confirmar e PDF passaram.');
+    console.log('iPhone WebKit: revisão, toque duplo, reabrir, desistir, conflito, recarregar, voltar, confirmar e PDF passaram.');
   }else{
   // O laudo do emitente aparece na agenda e oferece SafeID. O de outro profissional não pode ser assinado.
   const conferirLaudo=async()=>{

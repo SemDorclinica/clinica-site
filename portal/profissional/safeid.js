@@ -20,52 +20,79 @@ export function criarSafeId({api,confirmar,dialog,executar,toast,avisar,estado,r
     catch(erro) {if(acessoAtual()!==acesso)throw erro;e.safeid=false;}
     return e.safeid;
   }
-  const chave='consultorio-safeid-pendente';
-  function pendente(){
+  const chave='safeid-pendente', origem='consultorio-safeid-inicio';
+  function ler(){
     try{
       const p=JSON.parse(localStorage.getItem(chave));
-      if(p && typeof p.id==='string' && p.em<=Date.now() && Date.now()-p.em<300000)return p.id;
+      if(p && typeof p.id==='string' && p.em<=Date.now() && Date.now()-p.em<300000)return p;
       if(p)localStorage.removeItem(chave);
+      localStorage.removeItem(origem);
     }catch{}
     return null;
   }
-  function guardar(id){
-    try{localStorage.setItem(chave,JSON.stringify({id,em:Date.now()}));}catch{}
+  function pendente(){
+    const p=ler();
+    try{return p && String(p.em)===localStorage.getItem(origem)?p.id:null;}catch{return null;}
   }
   function esquecer(id){
-    try{if(pendente()===id)localStorage.removeItem(chave);}catch{}
+    try{if(ler()?.id===id){localStorage.removeItem(chave);localStorage.removeItem(origem);}}catch{}
+  }
+  function destino(valor){
+    let url;
+    try{url=new URL(valor);}catch{throw new Error('Endereço de autorização indisponível.');}
+    if(url.protocol!=='https:'||!enderecosSafeweb.includes(url.hostname))throw new Error('Endereço de autorização indisponível.');
+    return url.href;
+  }
+  function sair(botao,url){
+    if(botao.dataset.saindo)return;
+    const endereco=destino(url);
+    botao.dataset.saindo='1';
+    try{location.assign(endereco);}catch(e){delete botao.dataset.saindo;throw e;}
   }
   let retomando=false;
-  function oferecerCancelamento(id){
-    const cancelar=document.createElement('button');
-    cancelar.className='secundario';
-    cancelar.textContent='Cancelar autorização';
-    cancelar.onclick=()=>executar(async()=>{
-      await api('/clinico/safeid/'+encodeURIComponent(id)+'/cancelar',{});
+  function oferecerDesistencia(id,continuar=false){
+    const desistir=document.createElement('button');
+    desistir.className='secundario';
+    desistir.textContent='Desistir';
+    desistir.onclick=()=>executar(async()=>{
       esquecer(id);
       dialog.close();
-      toast('Autorização cancelada. O documento permanece sem assinatura.');
+      toast('Retomada removida neste aparelho. A autorização expira em até 5 minutos.');
     });
-    dialog.querySelector('footer').prepend(cancelar);
+    const rodape=dialog.querySelector('footer');
+    rodape.prepend(desistir);
+    const p=ler();
+    if(continuar&&p?.id===id&&p.url){
+      const seguir=document.createElement('button');
+      seguir.className='secundario';
+      seguir.textContent='Continuar no SafeID';
+      seguir.onclick=()=>executar(async()=>sair(seguir,p.url));
+      rodape.prepend(seguir);
+    }
   }
-  async function autorizar(tipo,id,agenda) {
+  async function autorizar(tipo,id,agenda,botao) {
+    if(botao.dataset.saindo)return;
     if(!safeIdDisponivel(estado(),tipo))throw new Error('O SafeID está disponível somente para receitas e documentos clínicos.');
     let r;
     try{r=await api(`/clinico/atendimentos/${agenda}/${tipo}/${id}/safeid`,{confirmouAlergia:true});}
     catch(e){
       if(e.status!==409)throw e;
-      const anterior=await api('/clinico/safeid/pendente');
-      if(!anterior?.id)throw e;
-      guardar(anterior.id);
+      const anterior=ler();
+      if(!anterior)throw e;
+      if(!pendente()){location.assign('/gestao/?assinatura='+encodeURIComponent(anterior.id));return;}
       return retomar(anterior.id);
     }
-    let url;
-    try {url=new URL(r?.url);} catch {throw new Error('Endereço de autorização indisponível.');}
-    if(url.protocol!=='https:'||!enderecosSafeweb.includes(url.hostname))throw new Error('Endereço de autorização indisponível.');
-    // A assinatura é do Consultório: a volta fica aqui, mesmo que a gestão tenha deixado a marca dela nesta aba.
+    const url=destino(r?.url);
     try{sessionStorage.removeItem('gestao-assinatura-safeid');}catch{}
-    if(typeof r.id==='string')guardar(r.id);
-    location.assign(url.href);
+    if(typeof r.id==='string'){
+      const numero=estado().registro?.documentos?.find(d=>d.id===id)?.numero||null;
+      const em=Date.now();
+      try{
+        localStorage.setItem(origem,String(em));
+        localStorage.setItem(chave,JSON.stringify({id:r.id,url,documento:id,numero,em}));
+      }catch{}
+    }
+    sair(botao,url);
   }
   async function retomar(id){
     if(!id||retomando)return;
@@ -80,9 +107,10 @@ export function criarSafeId({api,confirmar,dialog,executar,toast,avisar,estado,r
       const voltar=()=>reabrir(a.tipo,a.documento,a.agendamento,a.pacienteId);
       await voltar();
       if(acesso!==acessoAtual())return;
+      const numero=estado().registro?.documentos?.find(d=>d.id===a.documento)?.numero||Number(a.documento);
       if(a.situacao==='aguardando'||a.situacao==='assinando'){
-        confirmar('Aguardando autorização no SafeID','Documento '+Number(a.documento)+'. Volte ao aplicativo para autorizar. Se já autorizou, verifique a situação.',()=>retomar(id),'Verificar');
-        if(a.situacao==='aguardando')oferecerCancelamento(id);
+        confirmar('Aguardando autorização no SafeID','Documento '+numero+'. Volte ao aplicativo para autorizar. Se já autorizou, verifique a situação.',()=>retomar(id),'Verificar');
+        if(a.situacao==='aguardando')oferecerDesistencia(id,true);
         return;
       }
       if(a.situacao!=='autorizado'){
@@ -92,7 +120,7 @@ export function criarSafeId({api,confirmar,dialog,executar,toast,avisar,estado,r
         else avisar('A autorização do SafeID não foi concluída ou expirou. Confira o documento antes de assinar novamente.');
         return;
       }
-      confirmar('Confirmar assinatura','A autorização do SafeID foi recebida para o documento '+Number(a.documento)+'. Confirme para assinar e arquivar o documento.',async()=>{
+      confirmar('Confirmar assinatura','A autorização do SafeID foi recebida para o documento '+numero+'. Confirme para assinar e arquivar o documento.',async()=>{
         await api(caminho+'/concluir',{});
         esquecer(id);
         try {await voltar();}
@@ -100,7 +128,7 @@ export function criarSafeId({api,confirmar,dialog,executar,toast,avisar,estado,r
         toast('Documento assinado com SafeID e arquivado.',true);
         await aposAssinar?.(a.tipo,a.documento);
       },'Assinar e arquivar');
-      oferecerCancelamento(id);
+      oferecerDesistencia(id);
     }finally{retomando=false;}
   }
   return {carregar,autorizar,retomar,pendente};
