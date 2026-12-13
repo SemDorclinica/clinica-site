@@ -442,9 +442,8 @@ async function abrirPdf(tipo,id,url=null){
     alternativas();
   }
   if(ios){semVisualizador();return;}
-  let pdfjs;
-  try{pdfjs=await import('./pdfjs/pdf.min.mjs');}
-  catch{if(g===geracao)semVisualizador();return;}
+  // Sem o pacote do visualizador, vale o aviso de sempre (abrir pela lista); o iPhone nem chega aqui.
+  const pdfjs=await import('./pdfjs/pdf.min.mjs');
   if(g!==geracao)return;
   pdfjs.GlobalWorkerOptions.workerSrc='/profissional/pdfjs/pdf.worker.min.mjs';
   abrirDialogo('Documento clínico','<p id="pdf-situacao" role="status">Preparando a visualização…</p><div id="pdf-paginas"></div><div class="acoes"><button class="secundario" id="pdf-anterior" disabled>Página anterior</button><button class="secundario" id="pdf-proxima" disabled>Próxima página</button></div><p class="rodape-nota">A visualização é temporária e acompanha o bloqueio deste atendimento.</p>','<button class="secundario" data-fechar>Fechar documento</button><button id="imprimir-pdf" disabled>Imprimir PDF</button>');
