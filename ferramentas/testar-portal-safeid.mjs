@@ -10,7 +10,15 @@ const registro=JSON.parse(await readFile('ferramentas/fixtures/atendimento-clini
 const agenda=registro.agendamento.id;
 const receita={id:601,numero:'FICTICIO/601',tipo:'Receita',data:'2026-10-27',agendamentoId:agenda,proprio:true,corpo:'Receita fictícia para teste.',itens:[],assinadoEm:null};
 const infusao={id:602,numero:'FICTICIO/602',data:'2026-10-27',situacao:'Rascunho',assinadaEm:null,agendamentoId:agenda,proprio:true,indicacao:'Indicação fictícia',itens:[{descricao:'Item fictício',via:'Endovenosa'}]};
-registro.documentos=[receita];registro.infusoes=[infusao];registro.podePrescrever=true;
+const laudo={...receita,id:610,numero:'FICTICIO/610',tipo:'LaudoMedico',corpo:'Laudo médico fictício'};
+const bloqueados=[
+  {...laudo,id:611,numero:'FICTICIO/611',proprio:false},
+  {...laudo,id:612,numero:'FICTICIO/612',tipo:'TermoProcedimento'},
+  {...laudo,id:613,numero:'FICTICIO/613',tipo:'Consentimento'},
+  {...laudo,id:614,numero:'FICTICIO/614',canceladoEm:'2026-10-27T12:00:00'},
+  {...laudo,id:615,numero:'FICTICIO/615',canceladaEm:'2026-10-27T12:00:00'}
+];
+registro.documentos=[receita,laudo,...bloqueados];registro.infusoes=[infusao];registro.podePrescrever=true;
 const idAutorizacao='0f5b7c1e-3a2d-4c6b-9e8f-1a2b3c4d5e6f';
 let a1={habilitado:true,cadastrado:true,titular:'Profissional fictícia',validoAte:'2027-01-01'},safeid=200,situacao='autorizado',enderecoAutorizacao='https://evil.example/autorizar';
 const erros=[],inesperadas=[],pedidos=[],concluidos=[],externos=[],emitidos=[];
@@ -30,6 +38,8 @@ await page.route('**/api/**',async route=>{
   let json={};
   if(b)assert.equal(req.headers()['x-csrf-token'],'ficticio');
   if(p==='/api/sessao')json={csrf:'ficticio',modo:'equipe',contexto:'ficticio',demo:true,atendimento:true,coleta:false};
+  else if(p==='/api/posto/pacientes/buscar')json=[{id:1,nome:'Paciente fictício',nascimento:'1980-03-12'}];
+  else if(p==='/api/posto/pacientes/1')json={paciente:{id:1,nome:'Paciente fictício',dataNascimento:'1980-03-12'},podeAtender:true,podePrescrever:true,pagina:0,sessoes:[],evolucoes:[],documentos:registro.documentos,infusoes:[],medidas:[],anexos:[],problemas:[],enfermagem:[]};
   else if(p==='/api/clinico/atividade'){}
   else if(p==='/api/clinico/acesso')json={nome:'Profissional fictícia',prescrever:true,atender:true};
   else if(p==='/api/clinico/a1')json=a1;
@@ -64,6 +74,31 @@ const validar=async()=>{
 };
 try {
   await mkdir('artifacts',{recursive:true});
+  await page.goto(`${base}/profissional/`);await abrirDocumentos();
+  // O laudo do emitente aparece na agenda e oferece SafeID. O de outro profissional não pode ser assinado.
+  const conferirLaudo=async()=>{
+    await page.getByText(/Laudo médico · FICTICIO\/610/).waitFor();
+    await page.locator('[data-acao="assinar"][data-id="610"]').waitFor();
+    for(const d of bloqueados)
+      assert.equal(await page.locator(`[data-acao="assinar"][data-id="${d.id}"]`).count(),0,d.numero);
+    assert.equal(await page.locator('[data-acao="copiar-documento"][data-id="610"],[data-editar-ficha][data-id="610"]').count(),0);
+  };
+  await conferirLaudo();
+  await page.locator('[data-acao="assinar"][data-id="610"]').click();
+  await page.locator('#autorizar-safeid:not([disabled])').waitFor();
+  await page.getByRole('button',{name:'Fechar',exact:true}).click();
+  await page.locator('#dialogo').waitFor({state:'hidden'});
+  assert.equal(pedidos.length,0);
+  await page.goto(`${base}/profissional/`);
+  await page.locator('#nav-pacientes').click();
+  await page.getByLabel('Nome ou documento do paciente').fill('Paciente');
+  await page.getByRole('button',{name:'Buscar paciente'}).click();
+  await page.getByRole('button',{name:'Abrir ficha'}).click();
+  await page.getByRole('tab',{name:'Documentos',exact:true}).click();
+  await conferirLaudo();
+  await page.locator('[data-acao="assinar"][data-id="610"]').click();
+  await page.locator('#autorizar-safeid:not([disabled])').waitFor();
+  await page.getByRole('button',{name:'Fechar',exact:true}).click();
   await page.goto(`${base}/profissional/`);await abrirDocumentos();
   // Receita: A1 e SafeID lado a lado; o médico escolhe.
   await page.locator('[data-acao="assinar"][data-id="601"]').click();
