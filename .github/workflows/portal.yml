@@ -26,6 +26,7 @@ jobs:
       - run: node ferramentas/testar-materiais-procedimento.mjs
       - run: node --check portal/profissional/clinico.js
       - run: node ferramentas/testar-interface-clinico.mjs
+      - run: node ferramentas/testar-complemento-visivel.mjs
       - run: node ferramentas/testar-portal-a1.mjs
       - run: node ferramentas/testar-portal-a1-concorrencia.mjs
       - run: node ferramentas/testar-portal-a1-dialogos.mjs
