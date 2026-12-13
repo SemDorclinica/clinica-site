@@ -2,7 +2,7 @@
 // ficha — "Salvar em PDF" (o arquivo assinado, com o nome que a farmácia vê) e "Enviar ao paciente pelo WhatsApp"
 // (a fila do CRM; fora da janela de 24 h vai o modelo aprovado semdor_documento com o PDF no cabeçalho).
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const rotuloTipo=t=>({ReceituarioControleEspecial:'Receituário de Controle Especial',PedidoExame:'Pedido de exame',RelatorioEvolucao:'Relatório clínico'}[t]||t);
+export const rotuloTipo=t=>({ReceituarioControleEspecial:'Receituário de Controle Especial',PedidoExame:'Pedido de exame',RelatorioEvolucao:'Relatório clínico',LaudoMedico:'Laudo médico'}[t]||t);
 export function botoesDoAssinado(d,podePrescrever){
   if(d.classe!=='documento'||!d.assinadoEm||d.canceladaEm)return '';
   const dados=`data-id="${Number(d.id)}" data-numero="${esc(d.numero)}" data-tipo-doc="${esc(d.tipo)}"`;
