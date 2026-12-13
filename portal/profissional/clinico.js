@@ -165,7 +165,11 @@ const areaPosto={
 // confirmação explícita "Assinar e arquivar" acontece. A marca vale 30 min e só para esta aba (sessionStorage).
 function voltaDaAssinaturaParaGestao(){
   try{
-    const id=new URL(location.href).searchParams.get('assinatura'),marca=JSON.parse(sessionStorage.getItem('gestao-assinatura-safeid')||'null');
+    const id=new URL(location.href).searchParams.get('assinatura');
+    // O atalho da tela inicial do iPhone perde o sessionStorage na volta do app SafeID: vale também a autorização
+    // em andamento que a gestão guarda no localStorage (o mesmo identificador, 5 min).
+    let marca=JSON.parse(sessionStorage.getItem('gestao-assinatura-safeid')||'null');
+    if(!marca){try{const p=JSON.parse(localStorage.getItem('safeid-pendente')||'null');if(p&&p.id===id)marca=p;}catch{}}
     if(!id||!marca||!(Date.now()-Number(marca.em)<30*60*1000))return false;
     location.replace('/gestao/?assinatura='+encodeURIComponent(id));return true;
   }catch{return false;}
