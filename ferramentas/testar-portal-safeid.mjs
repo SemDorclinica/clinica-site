@@ -107,6 +107,7 @@ try {
     await page.waitForURL(/pscsafeweb-homologacao/);
     assert.equal(pedidos.length,1);
     await page.close();page=await context.newPage();
+    await page.addInitScript(()=>{sessionStorage.clear();window.abaVazia=sessionStorage.length===0;});
     page.on('pageerror',e=>erros.push(e.message));
     await page.goto(base+'/profissional/');
     await acao('Verificar').waitFor();
@@ -115,6 +116,11 @@ try {
     await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
     await acao('Verificar').waitFor();
     await foto('aguardando');
+    assert.equal(await page.evaluate(()=>window.abaVazia),true);
+    await acao('Continuar no SafeID').click();
+    await page.waitForURL(enderecoAutorizacao);
+    assert.equal(pedidos.length,1);
+    await page.goto(base+'/profissional/');
     await acao('Continuar no SafeID').waitFor();
     await acao('Desistir').click();
     await page.locator('#dialogo').waitFor({state:'hidden'});
@@ -152,7 +158,7 @@ try {
     await page.reload();
     await page.waitForFunction(()=>!localStorage.getItem('safeid-pendente'));
     assert.deepEqual(inesperadas,[]);assert.deepEqual(erros,[]);
-    console.log('iPhone WebKit: revisão, toque duplo, reabrir, desistir, conflito, recarregar, voltar, confirmar e PDF passaram.');
+    console.log('iPhone WebKit: revisão, toque duplo, continuar sem sessionStorage na mesma URL, desistir, conflito, recarregar, voltar, confirmar e PDF passaram.');
   }else{
   // O laudo do emitente aparece na agenda e oferece SafeID. O de outro profissional não pode ser assinado.
   const conferirLaudo=async()=>{
