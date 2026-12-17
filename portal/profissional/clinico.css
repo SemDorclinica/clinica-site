@@ -250,3 +250,9 @@ body:has(dialog[open]){overflow:hidden}
 
 .erro-campo{display:block;color:var(--erro-texto);font-size:.8125rem;margin-top:4px}
 .campo [aria-invalid=true]{border-color:var(--erro);box-shadow:inset 0 0 0 1px var(--erro)}
+
+/* QA #63 v3: Filtrar sessões usa o token --brand (sem cor fixa); o escurecer do hover só vale com mouse de verdade e não fica preso depois do clique. */
+.filtrar-sessoes{background:var(--brand);border-color:var(--brand);color:#fff}
+@media(hover:hover){.filtrar-sessoes:hover{background:var(--brand-hover);border-color:var(--brand-hover)}}
+@media(hover:none){.filtrar-sessoes:hover{background:var(--brand);border-color:var(--brand)}}
+.filtrar-sessoes:disabled{background:var(--brand);opacity:.5}

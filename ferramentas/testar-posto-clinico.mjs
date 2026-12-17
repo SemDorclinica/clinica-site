@@ -281,10 +281,10 @@ try{
   await page.getByRole('button',{name:'Registrar chegada',exact:true}).waitFor();
   const deOriginal=await page.locator('#filtros-enfermagem [name="inicio"]').inputValue(),ateOriginal=await page.locator('#filtros-enfermagem [name="fim"]').inputValue();
   await page.locator('#filtros-enfermagem [name="inicio"]').fill('2026-09-20');await page.locator('#filtros-enfermagem [name="fim"]').fill('2026-09-10');await page.getByRole('button',{name:'Filtrar sessões'}).click();
-  await page.getByText('A data inicial está depois da data final.',{exact:false}).waitFor();
-  assert.equal(await page.locator('#filtros-enfermagem [name="inicio"]').getAttribute('aria-invalid'),'true');assert.equal(await page.getByText('Confira os filtros da agenda da enfermagem.').count(),0);
+  await page.getByText('A data De não pode ser depois da data Até',{exact:false}).waitFor();
+  assert.equal(await page.locator('#filtros-enfermagem [name="fim"]').getAttribute('aria-invalid'),'true');assert.equal(await page.locator('#filtros-enfermagem [name="fim"] + .erro-campo').count(),1,'o texto fica junto ao campo Até');const fundoFiltrar=await page.getByRole('button',{name:'Filtrar sessões'}).evaluate(b=>getComputedStyle(b).backgroundColor);assert.ok(fundoFiltrar.startsWith('rgb'),'Filtrar sessões tem fundo do token --brand');assert.equal(await page.getByText('Confira os filtros da agenda da enfermagem.').count(),0);
   await page.locator('#filtros-enfermagem [name="inicio"]').fill(deOriginal);await page.locator('#filtros-enfermagem [name="fim"]').fill(ateOriginal);
-  assert.equal(await page.getByText('A data inicial está depois da data final.',{exact:false}).count(),0,'corrigir a data limpa o aviso');
+  assert.equal(await page.getByText('A data De não pode ser depois da data Até',{exact:false}).count(),0,'corrigir a data limpa o aviso');
   await page.getByRole('button',{name:'Registrar chegada',exact:true}).click();await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#en-data').inputValue(),'2026-09-16');assert.equal(await page.locator('#en-sessao').inputValue(),'101');await validar();
   await page.getByRole('button',{name:/Voltar à agenda/}).click();
