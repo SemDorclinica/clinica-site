@@ -1,5 +1,8 @@
 // Evolução e complementos são gravados juntos na sessão original.
 // Modelos guardam somente texto reutilizável, nunca dados do paciente.
+import {mostrarErroDeCampo,limparErroDeCampo} from './erro-de-campo.js';
+// Faixas aceitas pela API (a mesma regra do domínio): fora delas o valor é implausível e não é gravado.
+const FAIXAS_VITAIS=[['pressaoSistolica','PA sistólica','mmHg',40,300],['pressaoDiastolica','PA diastólica','mmHg',20,200],['frequenciaCardiaca','FC','bpm',20,300],['frequenciaRespiratoria','FR','irpm',4,80],['saturacaoOxigenio','SpO₂','%',50,100],['temperatura','Temperatura','°C',30,45],['dor','Dor','',0,10]];
 export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessaoEscolhida,hoje,campo,area,val,fluxo,api,esc,montar,executar,recibo,limparRecibo,toast,ficha,estado,sairDaTela,confirmar,voltarAgendaEnfermagem}){
   let modelos=[],selecionado=null,sequencia=0,careDirty=false,fase='Chegada',sessaoEmEdicao=null,apiPronta=false,apiErro='';
   const normalizar=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
@@ -16,7 +19,7 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
       <section id="en-painel-termos" class="termos-na-evolucao" role="tabpanel" aria-labelledby="en-colher-termos" hidden></section>
       <section class="painel" id="en-painel-evolucao" role="tabpanel" aria-labelledby="en-aba-evolucao">
         <p class="suave en-intro">Preencha somente o que foi observado. Os modelos preenchem apenas o texto da evolução.</p>
-        <form id="en-form"><h2>Momento do atendimento</h2><div class="en-contexto">${campo('en-data','Data da observação',sessaoEscolhida?.dataHora.slice(0,10)||hoje(),'date','required')}${fluxo.sessao()}</div>
+        <form id="en-form" novalidate><h2>Momento do atendimento</h2><div class="en-contexto">${campo('en-data','Data da observação',sessaoEscolhida?.dataHora.slice(0,10)||hoje(),'date','required')}${fluxo.sessao()}</div>
           <div class="en-fases" role="group" aria-label="Momento da evolução"><button type="button" class="secundario" id="en-fase-chegada" aria-pressed="true">1 · Chegada</button><button type="button" class="secundario" id="en-fase-fim" aria-pressed="false">2 · Após aplicação</button></div><p id="en-fase-status" class="suave" role="status">Registre os sinais vitais e a evolução na chegada.</p>
           <h2>Sinais vitais e horário</h2><div class="en-vitais">${campo('en-pressaoSistolica','PA sistólica (mmHg)','','number','inputmode="numeric" min="40" max="300" placeholder="110"')}${campo('en-pressaoDiastolica','PA diastólica (mmHg)','','number','inputmode="numeric" min="20" max="200" placeholder="70"')}${campo('en-frequenciaCardiaca','FC (bpm)','','number','min="20" max="300"')}${campo('en-frequenciaRespiratoria','FR (irpm)','','number','min="4" max="80"')}${campo('en-saturacaoOxigenio','SpO₂ (%)','','number','min="50" max="100"')}${campo('en-temperatura','Temperatura (°C)','','number','inputmode="decimal" min="30" max="45" step="0.1" placeholder="36,5"')}${campo('en-dor','Dor (EVA 0 a 10)','','number','inputmode="numeric" min="0" max="10" step="1"')}${campo('en-hora','Hora do fato',agora(),'time','required')}</div>
           <div class="en-secao"><h2>Evolução de enfermagem</h2><button type="button" class="discreto" id="en-gerenciar-modelos">Gerenciar modelos de evolução</button><div class="en-busca-modelo"><label for="en-busca">Buscar modelo</label><div class="linha"><input id="en-busca" type="search" role="combobox" aria-autocomplete="list" aria-controls="en-sugestoes" aria-expanded="false" autocomplete="off" placeholder="Digite parte do nome do modelo"><button type="button" class="secundario" id="en-aplicar" disabled>Aplicar modelo</button></div><div id="en-sugestoes" class="en-lista-modelos" role="listbox" aria-label="Modelos encontrados" hidden></div><p id="en-modelo-escolhido" class="suave" role="status"></p></div>
@@ -132,6 +135,7 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
   document.querySelector('#en-busca').onkeydown=e=>{if(e.key==='Escape'){document.querySelector('#en-sugestoes').hidden=true;document.querySelector('#en-busca').setAttribute('aria-expanded','false');}if(e.key==='ArrowDown'){e.preventDefault();document.querySelector('#en-sugestoes [role="option"]')?.focus();}};
   document.querySelector('#en-aplicar').onclick=()=>{if(!selecionado)return;const texto=document.querySelector('#en-texto');const aplicar=()=>{texto.value=selecionado.texto;careDirty=true;sincronizar();texto.focus();};if(texto.value.trim())confirmar('Aplicar modelo?','O texto atual da evolução será substituído pelo modelo. Confira antes de salvar.',aplicar,'Substituir texto');else aplicar();};
   let avisosConfirmados=false;
+  for(const [k] of FAIXAS_VITAIS)document.querySelector('#en-'+k).addEventListener('input',e=>limparErroDeCampo(e.target));
   // R6-A8/R6-A9/R6-D5 (homologação dez/2026): valor crítico e alergia contraditória pedem confirmação, não são recusados —
   // anormal é possível e precisa ser registrado (regra do domínio: só o implausível se recusa).
   function avisosAntesDeSalvar(sinais,alergia){const a=[],v=sinais||{};
@@ -145,12 +149,22 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
     return textos;}
   document.querySelector('#en-form').onsubmit=e=>{e.preventDefault();executar(async()=>{
     if(!apiPronta)throw new Error('Aguarde a atualização da API do sistema antes de salvar.');
+    if(!val('en-data'))throw new Error('Informe a data da observação.');
     if(soComplementos()){const extras=[];for(const bloco of document.querySelectorAll('[data-en-complemento]')){const h=bloco.querySelector('[type="time"]').value,t=bloco.querySelector('textarea').value.trim();if(!h||!t)throw new Error('Preencha horário e descrição de cada complemento.');extras.push({hora:h+':00',texto:t,intercorrencia:bloco.dataset.enComplemento==='intercorrencia',sinais:null,alergiaObservada:null,negaAlergia:false});}
       if(!extras.length)throw new Error('Use Adicionar intercorrência ou Adicionar observação antes de salvar.');
       const body={data:val('en-data'),agendamentoId:fluxo.vinculo(),observacoes:extras},chave='complementos-enfermagem-'+paciente+'-'+val('en-sessao')+'-'+extras.map(x=>x.hora).join('-');
       await api(`/posto/pacientes/${paciente}/enfermagem/observacoes`,recibo(chave,body));limparRecibo(chave);careDirty=false;sincronizar();document.querySelector('#en-salvar').disabled=true;
       try{await voltarAgendaEnfermagem();toast('Complemento salvo na sessão.');}catch{erro('Complemento salvo. Não foi possível atualizar a agenda. Use Agenda da enfermagem para tentar novamente.');}
       return;}
+    // Valores fora da faixa são recusados ao lado do campo, em português e com a faixa aceita.
+    let primeiroInvalido=null;
+    for(const [k,nome,unidade,min,max] of FAIXAS_VITAIS){
+      const campo=document.querySelector('#en-'+k);limparErroDeCampo(campo);
+      if(campo.value==='')continue;
+      const n=Number(String(campo.value).replace(',','.'));
+      if(!Number.isFinite(n)||n<min||n>max||(k==='dor'&&!Number.isInteger(n))){mostrarErroDeCampo(campo,`${nome}: informe ${k==='dor'?'um número inteiro ':'um valor '}entre ${String(min).replace('.',',')} e ${max}${unidade?' '+unidade:''}.`);primeiroInvalido??=campo;}
+    }
+    if(primeiroInvalido){primeiroInvalido.focus();throw new Error('Corrija os sinais vitais indicados nos campos.');}
     const alergia=document.querySelector('[name="en-alergia-resposta"]:checked')?.value;
     if(!alergia)throw new Error('Informe Sim ou Não se o paciente relata alergias.');
     if(alergia==='sim'&&!val('en-alergia').trim())throw new Error('Descreva o agente da alergia observada.');

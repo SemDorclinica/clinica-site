@@ -263,7 +263,7 @@ try{
   await page.getByRole('button',{name:'Assinatura médica · 1'}).click();await page.getByRole('button',{name:'Avaliar e assinar',exact:true}).waitFor();assert.equal(await page.locator('.fila-filtro[aria-pressed="true"]').getAttribute('data-etapa'),'assinarMedico');assert.equal(ultimaEtapaFila,'assinarMedico');
   await page.getByRole('button',{name:'Todas as etapas'}).click();await page.getByRole('button',{name:'Avaliar e assinar',exact:true}).waitFor();assert.equal(ultimaEtapaFila,null);
   await page.locator('#mensagem').evaluate(el=>{el.textContent='Nova pendência na fila de infusões: assinatura do médico responsável.';el.hidden=false;});
-  await page.locator('#sair').click();await page.locator('#login').waitFor();assert.equal(await page.locator('#nav-infusoes').textContent(),'Fila de infusões','o contador da sessão anterior deve ser apagado ao sair');assert.equal(await page.locator('#mensagem').isVisible(),false,'aviso da sessão anterior deve sumir imediatamente');assert.equal(await page.locator('#mensagem').textContent(),'','texto do aviso anterior deve ser apagado');const consultasAntes=consultasFila,novaConsulta=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/posto/infusoes');ficha.paciente.nome='Paciente de demonstração';enfermagem=true;await entrar();await novaConsulta;assert.ok(consultasFila>consultasAntes,'o segundo usuário consulta sua própria fila sem aguardar o throttle anterior');assert.doesNotMatch(await page.locator('#mensagem').textContent()||'',/Nova pendência na fila de infusões/,'não comparar contadores de profissionais diferentes');
+  await page.locator('#sair').click();await page.locator('#dialogo').getByRole('button',{name:'Sair',exact:true}).click();await page.locator('#login').waitFor();assert.equal(await page.locator('#nav-infusoes').textContent(),'Fila de infusões','o contador da sessão anterior deve ser apagado ao sair');assert.equal(await page.locator('#mensagem').isVisible(),false,'aviso da sessão anterior deve sumir imediatamente');assert.equal(await page.locator('#mensagem').textContent(),'','texto do aviso anterior deve ser apagado');const consultasAntes=consultasFila,novaConsulta=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/posto/infusoes');ficha.paciente.nome='Paciente de demonstração';enfermagem=true;await entrar();await novaConsulta;assert.ok(consultasFila>consultasAntes,'o segundo usuário consulta sua própria fila sem aguardar o throttle anterior');assert.doesNotMatch(await page.locator('#mensagem').textContent()||'',/Nova pendência na fila de infusões/,'não comparar contadores de profissionais diferentes');
   await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();assert.equal(await page.locator('#nav-documentos').isVisible(),false);await validar();
   await page.locator('#nav-infusoes').click();await page.getByRole('button',{name:'Localizar paciente · orientação externa'}).click();
   await page.getByRole('heading',{name:'Infusão com orientação externa'}).waitFor();
@@ -277,6 +277,14 @@ try{
   assert.equal(await page.getByRole('button',{name:'Ver sessões anteriores'}).isVisible(),true);
   await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/sessoes-enfermagem-tablet.png',fullPage:true});
   await page.getByRole('button',{name:'Ver sessões anteriores'}).click();await page.getByRole('heading',{name:'Sessões anteriores',exact:true}).waitFor();assert.equal(await page.locator('#en-visao-historico').getAttribute('aria-selected'),'true');await page.getByLabel('Paciente',{exact:true}).fill('Paciente');await page.getByLabel('Situação',{exact:true}).selectOption('Pendentes');await page.getByRole('button',{name:'Filtrar sessões'}).click();
+  // QA #63 (achado 1): De depois de Até diz isso NO CAMPO, em vez do aviso genérico da API, e não consulta a agenda.
+  await page.getByRole('button',{name:'Registrar chegada',exact:true}).waitFor();
+  const deOriginal=await page.locator('#filtros-enfermagem [name="inicio"]').inputValue(),ateOriginal=await page.locator('#filtros-enfermagem [name="fim"]').inputValue();
+  await page.locator('#filtros-enfermagem [name="inicio"]').fill('2026-09-20');await page.locator('#filtros-enfermagem [name="fim"]').fill('2026-09-10');await page.getByRole('button',{name:'Filtrar sessões'}).click();
+  await page.getByText('A data inicial está depois da data final.',{exact:false}).waitFor();
+  assert.equal(await page.locator('#filtros-enfermagem [name="inicio"]').getAttribute('aria-invalid'),'true');assert.equal(await page.getByText('Confira os filtros da agenda da enfermagem.').count(),0);
+  await page.locator('#filtros-enfermagem [name="inicio"]').fill(deOriginal);await page.locator('#filtros-enfermagem [name="fim"]').fill(ateOriginal);
+  assert.equal(await page.getByText('A data inicial está depois da data final.',{exact:false}).count(),0,'corrigir a data limpa o aviso');
   await page.getByRole('button',{name:'Registrar chegada',exact:true}).click();await page.locator('#en-sessao option[value="101"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#en-data').inputValue(),'2026-09-16');assert.equal(await page.locator('#en-sessao').inputValue(),'101');await validar();
   await page.getByRole('button',{name:/Voltar à agenda/}).click();
@@ -284,6 +292,15 @@ try{
   await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.getByRole('button',{name:'Registrar chegada',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#en-sessao')?.value==='101'&&!document.querySelector('#en-salvar')?.disabled);await page.locator('#en-texto').fill('Texto ainda não salvo');await page.getByRole('button',{name:/Voltar à agenda/}).click();
   await page.locator('#dialogo').getByRole('button',{name:'Voltar',exact:true}).click();assert.equal(await page.locator('#en-texto').inputValue(),'Texto ainda não salvo');
+  // QA #63 (achado 2): sinal vital fora da faixa é barrado com mensagem nossa, em português, ao lado do campo e com a faixa aceita.
+  const enviosAntes=enviosEnfermagem.length;
+  await page.locator('#en-frequenciaCardiaca').fill('999');await page.locator('#en-salvar').click();
+  await page.getByText('FC: informe um valor entre 20 e 300 bpm.').waitFor();
+  assert.equal(await page.locator('#en-frequenciaCardiaca').getAttribute('aria-invalid'),'true');
+  assert.equal(await page.locator('#en-frequenciaCardiaca').evaluate(e=>document.activeElement===e),true,'o foco vai ao campo com problema');
+  assert.equal(enviosEnfermagem.length,enviosAntes,'valor fora da faixa não é enviado');
+  await page.locator('#en-frequenciaCardiaca').fill('72');assert.equal(await page.getByText('FC: informe').count(),0,'corrigir o valor limpa o aviso');
+  await page.locator('#en-frequenciaCardiaca').fill('');
   await page.getByRole('button',{name:/Voltar à agenda/}).click();await page.getByRole('button',{name:'Sair sem salvar',exact:true}).click();
   await page.getByRole('heading',{name:'Sessões de hoje',exact:true}).waitFor();
   await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:/Fila de infusões/}).waitFor();assert.equal(await page.getByRole('button',{name:'Execução · 1'}).count(),1);await page.getByRole('button',{name:'Executar infusão',exact:true}).click();
@@ -469,14 +486,14 @@ try{
   Object.assign(infusao,{situacao:'AguardaMedico',versao:'assinada',profissionalId:2,agendamentoId:102,hora:'09:15:00',
     podeValidarMedico:true,podeDevolver:true,podeAssinarExecucao:false,execucaoAssinadaEletronicamente:true,registroExecucaoArquivado:true});
   infusao.itens[0].checagem={data:'2026-09-16',hora:'10:20:00',executanteNome:'Enfermeira fictícia',executanteConselho:'COREN fictício'};
-  await page.locator('#sair').click();enfermagem=false;await entrar();
+  await page.locator('#sair').click();await page.locator('#dialogo').getByRole('button',{name:'Sair',exact:true}).click();enfermagem=false;await entrar();
   await page.locator('#nav-infusoes').click();await page.getByRole('button',{name:'Avaliar e assinar',exact:true}).click();
   await page.getByRole('button',{name:'Devolver à enfermagem'}).click();
   await page.getByLabel('Motivo da devolução').fill('Rever o horário da execução fictícia');
   await page.locator('#dialogo').getByRole('button',{name:'Devolver à enfermagem'}).click();
   await page.getByRole('heading',{name:'Fila de infusões'}).waitFor();
   assert.equal(infusao.motivoDevolucao,'Rever o horário da execução fictícia');
-  await page.locator('#sair').click();enfermagem=true;await entrar();
+  await page.locator('#sair').click();await page.locator('#dialogo').getByRole('button',{name:'Sair',exact:true}).click();enfermagem=true;await entrar();
   await page.locator('#nav-infusoes').click();await page.getByRole('heading',{name:'Devolvidas à enfermagem'}).waitFor();
   await page.getByRole('button',{name:'Revisar devolução',exact:true}).click();
   await page.getByText('Rever o horário da execução fictícia',{exact:false}).first().waitFor();
@@ -493,11 +510,28 @@ try{
   assert.equal(revisaoEnviada?.retificaPrescricaoId,7);
   assert.equal(revisaoEnviada?.hora,'10:45:00');
   await validar();
-  await page.locator('#sair').click();permissoesAdicionais=true;await entrar();
+  await page.locator('#sair').click();await page.locator('#dialogo').getByRole('button',{name:'Sair',exact:true}).click();permissoesAdicionais=true;await entrar();
   await page.getByRole('heading',{name:/^Sessões (de hoje|anteriores)$/}).waitFor();
   assert.deepEqual(await page.locator('.nav-item:visible').evaluateAll(els=>els.map(el=>el.id)),['nav-enfermagem','nav-planejamento','nav-infusoes'],'perfil de enfermagem mantém somente as áreas autorizadas, inclusive planejamento de leitura');
   assert.equal(await page.locator('#nav-enfermagem').innerText(),'Agenda');
   assert.match(await page.locator('#nav-infusoes .nav-rotulo').innerText(),/^Execução de enfermagem(?: · [0-9]+)?$/);
+  // QA #63 (achado 3): o contador e o rótulo acessível sobrevivem à troca de área.
+  await page.waitForFunction(()=>/· [0-9]+$/.test(document.querySelector('#nav-infusoes .nav-rotulo')?.textContent||''));
+  const rotuloComContagem=await page.locator('#nav-infusoes .nav-rotulo').innerText(),ariaComContagem=await page.locator('#nav-infusoes').getAttribute('aria-label');
+  assert.match(ariaComContagem,/pendência/);
+  await page.locator('#nav-infusoes').click();await page.locator('#nav-infusoes[aria-current="page"]').waitFor();
+  assert.equal(await page.locator('#nav-infusoes .nav-rotulo').innerText(),rotuloComContagem,'o contador não some ao trocar de área');
+  assert.equal(await page.locator('#nav-infusoes').getAttribute('aria-label'),ariaComContagem,'o rótulo acessível mantém a contagem');
+  // QA #63 (achado 4): o Voltar do navegador reabre a área anterior, em vez de sair do portal.
+  await page.goBack();await page.getByRole('heading',{name:/^Sessões (de hoje|anteriores)$/}).waitFor();
+  assert.equal(await page.locator('#nav-enfermagem[aria-current="page"]').count(),1);
+  await page.locator('#nav-infusoes').click();await page.locator('#nav-infusoes[aria-current="page"]').waitFor();
+  await page.locator('#nav-enfermagem').click();await page.getByRole('heading',{name:/^Sessões (de hoje|anteriores)$/}).waitFor();
+  await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.getByRole('button',{name:'Registrar chegada',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#en-sessao')?.value==='101'&&!document.querySelector('#en-salvar')?.disabled);await page.locator('#en-texto').fill('Texto ainda não salvo no Voltar');
+  await page.goBack();await page.locator('#dialogo').getByRole('heading',{name:'Sair sem salvar?'}).waitFor();
+  await page.locator('#dialogo').getByRole('button',{name:'Voltar',exact:true}).click();assert.equal(await page.locator('#en-texto').inputValue(),'Texto ainda não salvo no Voltar','o Voltar do navegador não descarta a edição');
+  await page.goBack();await page.locator('#dialogo').getByRole('button',{name:'Sair sem salvar',exact:true}).click();await page.locator('#nav-infusoes[aria-current="page"]').waitFor();
   await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/menu-enfermagem-corrigido.png',fullPage:true});
   assert.deepEqual(erros,[]);console.log('Posto: ficha, receita avulsa, devolução e revisão, enfermagem, responsividade e acessibilidade aprovados.');
 }catch(e){console.error({erros,tela:await page.locator('#dialogo').innerText(),erroDialogo:await page.locator('#erro-dialogo').textContent().catch(()=>null)});throw e;}finally{await browser.close();server.close();}

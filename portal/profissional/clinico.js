@@ -51,7 +51,7 @@ function perguntarDescarte(){
 dialog.addEventListener('input',e=>{if(!e.target.closest?.('.dialogo-corpo')||e.target.tagName==='SELECT'||['search','password','checkbox','radio'].includes(e.target.type)||e.target.closest('[data-sem-descarte]'))return;dialog.dataset.sujo='1';if(!historicoDialogo){historicoDialogo=true;history.pushState({dialogoClinica:true},'');}});
 dialog.addEventListener('cancel',e=>{if(dialogoSujo()){e.preventDefault();perguntarDescarte();}});
 dialog.addEventListener('close',()=>{dialog.dataset.sujo='';if(historicoDialogo){historicoDialogo=false;ignorarPop=true;history.back();}});
-window.addEventListener('popstate',()=>{if(ignorarPop){ignorarPop=false;return;}if(dialogoSujo()){history.pushState({dialogoClinica:true},'');historicoDialogo=true;perguntarDescarte();}});
+window.addEventListener('popstate',e=>voltarDoNavegador(e));
 dialog.addEventListener('close',()=>{if(!dialog.open)dialog.replaceChildren();});
 const menuAreas=document.querySelector('#menu-areas'),navAreas=document.querySelector('#nav-areas');
 function fecharMenuAreas(){document.body.classList.remove('menu-aberto');menuAreas.setAttribute('aria-expanded','false');}
@@ -78,7 +78,36 @@ function atualizarSelecaoNavegacao(){
     else item.removeAttribute('aria-current');
   });
 }
-function montar(html){fecharMenuAreas();main.innerHTML=html;atualizarSelecaoNavegacao();if(!document.hidden)main.focus({preventScroll:true});}
+// Voltar do navegador (dez/2026, QA #63): cada área aberta ganha uma entrada no histórico, e o Voltar reabre a área anterior
+// (com o "Sair sem salvar?" quando há edição) em vez de tirar a pessoa do portal. Várias renderizações da mesma área
+// (abas, filtros) não criam entrada: o que distingue uma área da outra é a página mais o paciente, atendimento ou infusão.
+let areaAtual=null,reabrindoDoHistorico=false;
+function chaveDaArea(){const p=estado.pagina;return {pagina:p,id:(p==='atendimento'?estado.registro?.agendamento?.id:p==='ficha'?estado.ficha?.paciente?.id:p==='infusao'?estado.infusao?.id:null)??null};}
+function registrarArea(){
+  const area=chaveDaArea();
+  if(areaAtual&&areaAtual.pagina===area.pagina&&areaAtual.id===area.id)return;
+  const primeira=!areaAtual||areaAtual.pagina==='entrada'||area.pagina==='entrada';
+  if(primeira||reabrindoDoHistorico)history.replaceState({area},'');else history.pushState({area},'');
+  areaAtual=area;
+}
+function reabrirArea({pagina,id}){
+  const padrao=()=>estado.permissoes?.sessoesEnfermagem?posto.sessoesEnfermagem():agenda();
+  const abridores={agenda:()=>agenda(),pacientes:()=>posto.buscarTela(),'sessoes-enfermagem':()=>posto.sessoesEnfermagem(),infusoes:()=>posto.fila(),pendencias:()=>posto.pendencias(),documentos:()=>posto.documentos(),modelos:()=>biblioteca.abrir(),'planejamento-enfermagem':()=>planejamento.abrir(),atendimento:()=>id?abrir(id):padrao(),ficha:()=>id?posto.ficha(id):posto.buscarTela(),infusao:()=>id?posto.infusao(id):posto.fila()};
+  return (abridores[pagina]||padrao)();
+}
+function voltarDoNavegador(ev){
+  if(ignorarPop){ignorarPop=false;return;}
+  if(dialogoSujo()){history.pushState({dialogoClinica:true},'');historicoDialogo=true;perguntarDescarte();return;}
+  const alvo=ev.state?.area;
+  if(!alvo||!areaAtual||estado.pagina==='entrada')return;
+  if(dialog.open)dialog.close();
+  if(alvo.pagina==='entrada'){history.pushState({area:areaAtual},'');return;}
+  if(alvo.pagina===areaAtual.pagina&&alvo.id===areaAtual.id){history.back();return;}
+  const ir=async()=>{reabrindoDoHistorico=true;try{await reabrirArea(alvo);}finally{reabrindoDoHistorico=false;}};
+  if(estado.alterado){history.pushState({area:areaAtual},'');confirmar('Sair sem salvar?','Há alterações na evolução que ainda não foram gravadas.',()=>{estado.alterado=false;return ir();},'Sair sem salvar');return;}
+  executar(ir);
+}
+function montar(html){fecharMenuAreas();main.innerHTML=html;atualizarSelecaoNavegacao();registrarArea();if(!document.hidden)main.focus({preventScroll:true});}
 function proteger(t='Conferindo seu acesso…'){document.body.classList.add('protegido');shield.hidden=false;document.querySelector('#texto-protecao').textContent=t;}
 function desproteger(){document.body.classList.remove('protegido');shield.hidden=true;}
 // opcoes.entrada: as rotas de login respondem 401/410 como resposta do passo (senha ou código errado),

@@ -2,6 +2,7 @@
 // Dez/2026: a linha mostra a etiqueta "Presença não confirmada pela recepção" e os avisos de possível remarcação ou
 // duplicado que a API calcula; o que sai da fila é decisão da API (só por ação da recepção, nunca por tempo), e as
 // pendências começam em 10/10/2026 (o anterior fica em "Todas as sessões").
+import {mostrarErroDeCampo,limparErroDeCampo} from './erro-de-campo.js';
 export function criarFilaEnfermagem({estado,api,esc,dia,hora,montar,executar,nav,abrirSessao}){
   const dataHoje=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
   const ontem=()=>{const d=new Date(`${dataHoje()}T12:00:00Z`);d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);};
@@ -32,9 +33,13 @@ export function criarFilaEnfermagem({estado,api,esc,dia,hora,montar,executar,nav
     document.querySelector('#filtros-enfermagem').onsubmit=e=>{
       e.preventDefault();
       const valores=Object.fromEntries([...new FormData(e.target)].filter(([,v])=>v));
+      const de=e.target.elements.inicio,ate=e.target.elements.fim;
+      if(de)limparErroDeCampo(de);
+      if(de&&valores.inicio&&valores.fim&&valores.inicio>valores.fim){mostrarErroDeCampo(de,'A data inicial está depois da data final. Escolha uma data de início igual ou anterior a “Até”.');de.focus();return;}
       filtros=historico?{...filtrosHistorico(),...valores}:{...filtrosHoje(),...valores};
       executar(()=>abrir(0));
     };
+    for(const campo of [document.querySelector('#filtros-enfermagem [name="inicio"]'),document.querySelector('#filtros-enfermagem [name="fim"]')])if(campo)campo.oninput=()=>limparErroDeCampo(document.querySelector('#filtros-enfermagem [name="inicio"]'));
     document.querySelector('#limpar-filtros-enfermagem').onclick=()=>{filtros=historico?filtrosHistorico():filtrosHoje();executar(()=>abrir(0));};
     document.querySelector('#en-visao-hoje').onclick=()=>executar(()=>abrirHoje());
     document.querySelector('#en-visao-historico').onclick=()=>executar(()=>abrirHistorico());
