@@ -531,7 +531,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#en-sessao')?.value==='101'&&!document.querySelector('#en-salvar')?.disabled);await page.locator('#en-texto').fill('Texto ainda não salvo no Voltar');
   await page.goBack();await page.locator('#dialogo').getByRole('heading',{name:'Sair sem salvar?'}).waitFor();
   await page.locator('#dialogo').getByRole('button',{name:'Voltar',exact:true}).click();assert.equal(await page.locator('#en-texto').inputValue(),'Texto ainda não salvo no Voltar','o Voltar do navegador não descarta a edição');
-  await page.goBack();await page.locator('#dialogo').getByRole('button',{name:'Sair sem salvar',exact:true}).click();await page.locator('#nav-infusoes[aria-current="page"]').waitFor();
+  await page.goBack();await page.locator('#dialogo').getByRole('button',{name:'Sair sem salvar',exact:true}).click();await page.locator('#nav-enfermagem[aria-current="page"]').waitFor();
   await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/menu-enfermagem-corrigido.png',fullPage:true});
   assert.deepEqual(erros,[]);console.log('Posto: ficha, receita avulsa, devolução e revisão, enfermagem, responsividade e acessibilidade aprovados.');
 }catch(e){console.error({erros,tela:await page.locator('#dialogo').innerText(),erroDialogo:await page.locator('#erro-dialogo').textContent().catch(()=>null)});throw e;}finally{await browser.close();server.close();}
