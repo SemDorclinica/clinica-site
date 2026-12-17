@@ -527,7 +527,7 @@ try{
   assert.equal(await page.locator('#nav-enfermagem[aria-current="page"]').count(),1);
   await page.locator('#nav-infusoes').click();await page.locator('#nav-infusoes[aria-current="page"]').waitFor();
   await page.locator('#nav-enfermagem').click();await page.getByRole('heading',{name:/^Sessões (de hoje|anteriores)$/}).waitFor();
-  for(let t=0;t<4&&!(await page.getByRole('heading',{name:'Sessões anteriores',exact:true}).isVisible());t++){await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.getByRole('heading',{name:'Sessões anteriores',exact:true}).waitFor({timeout:2500}).catch(()=>{});}await page.getByRole('button',{name:'Registrar chegada',exact:true}).click();
+  ficha.enfermagem.splice(0,ficha.enfermagem.length,...ficha.enfermagem.filter(e=>e.faseAtendimento!=='Chegada'&&e.faseAtendimento!=='AposAplicacao'));await page.getByRole('tab',{name:'Sessões anteriores',exact:true}).click();await page.getByRole('button',{name:'Registrar chegada',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#en-sessao')?.value==='101'&&!document.querySelector('#en-salvar')?.disabled);await page.locator('#en-texto').fill('Texto ainda não salvo no Voltar');
   await page.goBack();await page.locator('#dialogo').getByRole('heading',{name:'Sair sem salvar?'}).waitFor();
   await page.locator('#dialogo').getByRole('button',{name:'Voltar',exact:true}).click();assert.equal(await page.locator('#en-texto').inputValue(),'Texto ainda não salvo no Voltar','o Voltar do navegador não descarta a edição');
