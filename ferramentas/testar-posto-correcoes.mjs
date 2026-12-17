@@ -103,6 +103,19 @@ try{
   assert.equal(modelosGravados.length,1,'o Arquivar manda o pedido');
   assert.equal(modelosGravados[0].ativo,false);
   assert.equal(await page.getByRole('button',{name:'Editar',exact:true}).count(),0,'o modelo sai da lista');
+  // QA #63 — data vazia na agenda diz o que fazer (e mantém a data), em vez de "Não foi possível concluir"
+  await page.locator('#meu-dia').click();await page.locator('#data-agenda').waitFor();
+  const dataAntes=await page.locator('#data-agenda').inputValue();
+  await page.locator('#data-agenda').fill('');
+  await page.getByText('Escolha uma data para ver a agenda.').waitFor();
+  assert.equal(await page.locator('#data-agenda').inputValue(),dataAntes,'a data anterior volta ao campo');
+  assert.equal(await page.getByText('Não foi possível concluir. Tente novamente.').count(),0);
+  // QA #63 — Sair pede confirmação, como na Gestão, e só sai ao confirmar
+  await page.locator('#sair').click();
+  await page.getByText('Sua sessão no portal será encerrada.').waitFor();
+  await page.getByRole('button',{name:'Voltar',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('#dialogo')?.open);
+  assert.equal(await page.locator('#sair').isVisible(),true,'Voltar mantém a sessão');
   assert.deepEqual(erros,[]);
-  console.log('Posto: R6-B1, R9-A1, R9-A6, R1-A2 e R1-A3 conferidos.');
+  console.log('Posto: R6-B1, R9-A1, R9-A6, R1-A2, R1-A3, data vazia e Sair conferidos.');
 }finally{await browser.close();server.close();}

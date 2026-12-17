@@ -51,7 +51,7 @@ function perguntarDescarte(){
 dialog.addEventListener('input',e=>{if(!e.target.closest?.('.dialogo-corpo')||e.target.tagName==='SELECT'||['search','password','checkbox','radio'].includes(e.target.type)||e.target.closest('[data-sem-descarte]'))return;dialog.dataset.sujo='1';if(!historicoDialogo){historicoDialogo=true;history.pushState({dialogoClinica:true},'');}});
 dialog.addEventListener('cancel',e=>{if(dialogoSujo()){e.preventDefault();perguntarDescarte();}});
 dialog.addEventListener('close',()=>{dialog.dataset.sujo='';if(historicoDialogo){historicoDialogo=false;ignorarPop=true;history.back();}});
-window.addEventListener('popstate',()=>{if(ignorarPop){ignorarPop=false;return;}if(dialogoSujo()){history.pushState({dialogoClinica:true},'');historicoDialogo=true;perguntarDescarte();}});
+window.addEventListener('popstate',e=>voltarDoNavegador(e));
 dialog.addEventListener('close',()=>{if(!dialog.open)dialog.replaceChildren();});
 const menuAreas=document.querySelector('#menu-areas'),navAreas=document.querySelector('#nav-areas');
 function fecharMenuAreas(){document.body.classList.remove('menu-aberto');menuAreas.setAttribute('aria-expanded','false');}
@@ -78,7 +78,36 @@ function atualizarSelecaoNavegacao(){
     else item.removeAttribute('aria-current');
   });
 }
-function montar(html){fecharMenuAreas();main.innerHTML=html;atualizarSelecaoNavegacao();if(!document.hidden)main.focus({preventScroll:true});}
+// Voltar do navegador (dez/2026, QA #63): cada área aberta ganha uma entrada no histórico, e o Voltar reabre a área anterior
+// (com o "Sair sem salvar?" quando há edição) em vez de tirar a pessoa do portal. Várias renderizações da mesma área
+// (abas, filtros) não criam entrada: o que distingue uma área da outra é a página mais o paciente, atendimento ou infusão.
+let areaAtual=null,reabrindoDoHistorico=false;
+function chaveDaArea(){const p=estado.pagina;return {pagina:p,id:(p==='atendimento'?estado.registro?.agendamento?.id:p==='ficha'?estado.ficha?.paciente?.id:p==='infusao'?estado.infusao?.id:null)??null};}
+function registrarArea(){
+  const area=chaveDaArea();
+  if(areaAtual&&areaAtual.pagina===area.pagina&&areaAtual.id===area.id)return;
+  const primeira=!areaAtual||areaAtual.pagina==='entrada'||area.pagina==='entrada';
+  if(primeira||reabrindoDoHistorico)history.replaceState({area},'');else history.pushState({area},'');
+  areaAtual=area;
+}
+function reabrirArea({pagina,id}){
+  const padrao=()=>estado.permissoes?.sessoesEnfermagem?posto.sessoesEnfermagem():agenda();
+  const abridores={agenda:()=>agenda(),pacientes:()=>posto.buscarTela(),'sessoes-enfermagem':()=>posto.sessoesEnfermagem(),infusoes:()=>posto.fila(),pendencias:()=>posto.pendencias(),documentos:()=>posto.documentos(),modelos:()=>biblioteca.abrir(),'planejamento-enfermagem':()=>planejamento.abrir(),atendimento:()=>id?abrir(id):padrao(),ficha:()=>id?posto.ficha(id):posto.buscarTela(),infusao:()=>id?posto.infusao(id):posto.fila()};
+  return (abridores[pagina]||padrao)();
+}
+function voltarDoNavegador(ev){
+  if(ignorarPop){ignorarPop=false;return;}
+  if(dialogoSujo()){history.pushState({dialogoClinica:true},'');historicoDialogo=true;perguntarDescarte();return;}
+  const alvo=ev.state?.area;
+  if(!alvo||!areaAtual||estado.pagina==='entrada')return;
+  if(dialog.open)dialog.close();
+  if(alvo.pagina==='entrada'){history.pushState({area:areaAtual},'');return;}
+  if(alvo.pagina===areaAtual.pagina&&alvo.id===areaAtual.id){history.back();return;}
+  const ir=async()=>{reabrindoDoHistorico=true;try{await reabrirArea(alvo);}finally{reabrindoDoHistorico=false;}};
+  if(estado.alterado){history.pushState({area:areaAtual},'');confirmar('Sair sem salvar?','Há alterações na evolução que ainda não foram gravadas.',()=>{estado.alterado=false;return ir();},'Sair sem salvar');return;}
+  executar(ir);
+}
+function montar(html){fecharMenuAreas();main.innerHTML=html;atualizarSelecaoNavegacao();registrarArea();if(!document.hidden)main.focus({preventScroll:true});}
 function proteger(t='Conferindo seu acesso…'){document.body.classList.add('protegido');shield.hidden=false;document.querySelector('#texto-protecao').textContent=t;}
 function desproteger(){document.body.classList.remove('protegido');shield.hidden=true;}
 // opcoes.entrada: as rotas de login respondem 401/410 como resposta do passo (senha ou código errado),
@@ -232,7 +261,7 @@ async function agenda(){
   const d=await api((estado.permissoes?.atender===false?'/posto/agenda?data=':'/clinico/dia?data=')+encodeURIComponent(estado.data));estado.pagina='agenda';estado.registro=null;estado.ficha=null;estado.infusao=null;estado.rascunho=null;estado.alterado=false;
   const pendentes=d.horarios.filter(h=>!h.finalizado).length;
   montar(`<header class="abertura"><div><span class="selo">${esc(d.profissional)}</span><h1>Meu dia</h1><p class="suave">Seus pacientes, do início à conclusão.</p></div><div class="linha"><button class="secundario" data-acao="hoje">Hoje</button><label class="sr-only" for="data-agenda">Dia da agenda</label><input class="data" id="data-agenda" type="date" value="${esc(estado.data)}"><button class="discreto" data-acao="atualizar">Atualizar</button></div></header>${erroHTML}<section class="folha" aria-label="Seus atendimentos"><div class="agenda-cabecalho"><strong>${dia(estado.data)}</strong><span class="suave">${d.horarios.length} atendimentos · ${pendentes} a concluir</span></div>${d.horarios.length>8?`<div class="agenda-filtros"><label class="campo-busca"><span class="sr-only">Buscar paciente no dia</span><input type="search" id="agenda-busca" placeholder="Buscar paciente pelo nome" autocomplete="off" value="${esc(estado.buscaDia||'')}"></label><label><span class="sr-only">Ordem e filtro</span><select id="agenda-filtro"><option value="primeiro">A concluir primeiro</option><option value="concluir">Só a concluir (${pendentes})</option><option value="concluidos">Só concluídos (${d.horarios.length-pendentes})</option><option value="horario">Todos por horário</option></select></label></div><p class="suave agenda-sem-resultado" id="agenda-sem-resultado" hidden>Nenhum paciente com esse nome neste filtro.</p>`:''}<ol class="agenda">${d.horarios.map((h,i)=>`<li class="horario" data-ordem="${i}" data-fim="${h.finalizado?1:0}" data-nome="${esc(semAcentoDia(h.nome))}"><time>${hora(h.dataHora)}</time><div><h2>${esc(h.nome)}</h2><p class="suave">${esc(nomes[h.modalidade]||h.modalidade)} · Nascimento: ${dia(h.nascimento)}</p><span class="status ${h.finalizado?'concluido':h.chegadaEm?'chegou':''}">${h.finalizado?'Concluído':h.inicioAtendimentoEm?'Em atendimento':h.chegadaEm?'Paciente chegou':'Agendado'}${h.temEvolucao&&!h.finalizado?' · evolução registrada':''}</span></div><div class="acoes"><button class="${h.finalizado?'secundario':''}" ${estado.permissoes?.atender===false?`data-posto="ficha" data-id="${h.pacienteId}"`:`data-acao="abrir" data-id="${h.id}"`}>${estado.permissoes?.atender===false?'Ver ficha':h.finalizado?'Ver atendimento':'Atender'} <span aria-hidden="true">→</span></button></div></li>`).join('')}</ol>${!d.horarios.length?'<div class="vazio"><h2>Agenda livre nesta data</h2><p>Escolha outro dia ou continue pelas áreas de trabalho abaixo.</p></div>':''}</section><section class="acesso-rapido" aria-label="Áreas de trabalho"><div><span class="selo">ACESSO RÁPIDO</span><h2>Continue seu trabalho</h2><p>Abra as filas e registros ligados ao seu acesso.</p></div><div class="acesso-rapido-links">${estado.permissoes?.prescrever?`<button class="acesso-rapido-item" data-posto="fila">${iconesAtalho.fila}<span><strong>Fila de infusões</strong><small>Execuções e assinaturas</small></span><span class="acesso-numero" id="atalho-infusoes-count" hidden></span><span aria-hidden="true">→</span></button><button class="acesso-rapido-item" data-posto="documentos">${iconesAtalho.documentos}<span><strong>Documentos para assinar</strong><small>Rascunhos pendentes</small></span><span aria-hidden="true">→</span></button>`:''}<button class="acesso-rapido-item" data-posto="buscar">${iconesAtalho.pacientes}<span><strong>Pacientes</strong><small>Consultar prontuário</small></span><span aria-hidden="true">→</span></button></div></section>`);
-  document.querySelector('#data-agenda').onchange=e=>executar(async()=>{estado.data=e.target.value;await agenda();});
+  document.querySelector('#data-agenda').onchange=e=>{if(!e.target.value){e.target.value=estado.data;avisar('Escolha uma data para ver a agenda.');return;}executar(async()=>{estado.data=e.target.value;await agenda();});};
   const filtroDia=document.querySelector('#agenda-filtro');
   if(filtroDia){filtroDia.value=estado.filtroDia||'primeiro';filtroDia.onchange=filtrarAgenda;document.querySelector('#agenda-busca').oninput=filtrarAgenda;filtrarAgenda();}
 }
@@ -565,7 +594,9 @@ document.querySelector('#nav-documentos').onclick=()=>sairDaTela(()=>posto.docum
 document.querySelector('#nav-modelos').onclick=()=>sairDaTela(()=>biblioteca.abrir());
 document.querySelector('#nav-infusoes').onclick=()=>sairDaTela(()=>posto.fila());
 document.querySelector('#meu-dia').onclick=()=>sairDaTela(estado.permissoes?.sessoesEnfermagem?()=>posto.sessoesEnfermagem():agenda);
-document.querySelector('#sair').onclick=()=>sairDaTela(async()=>{await api('/sair',{});canal?.postMessage('revalidar');limpar();entrada();});
+function encerrarSessao(){return async()=>{await api('/sair',{});canal?.postMessage('revalidar');limpar();entrada();};}
+// Igual à Gestão: Sair pede confirmação, com o mesmo texto (com edição não salva, vale o aviso próprio da evolução).
+document.querySelector('#sair').onclick=()=>{if(estado.alterado)sairDaTela(encerrarSessao());else confirmar('Sair do portal','Sua sessão no portal será encerrada. Salve o que estiver editando antes de continuar.',encerrarSessao(),'Sair');};
 // Ir à gestão é deixar o posto nesta aba: reabrir o portal depois volta a seguir a ordem dos destinos.
 document.querySelector('#nav-gestao').onclick=e=>{e.preventDefault();sairDaTela(async()=>{areaPosto.esquecer();location.assign('/gestao/');});};
 document.querySelector('#portal-termos').onclick=e=>{if(estado.alterado){e.preventDefault();sairDaTela(async()=>location.assign('/profissional/termos.html'));}};
