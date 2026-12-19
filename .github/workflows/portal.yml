@@ -43,6 +43,8 @@ jobs:
         run: for arquivo in portal/profissional/*.js; do node --input-type=module --check < "$arquivo" || exit 1; done
       - run: node ferramentas/testar-execucao-direta.mjs
       - run: node ferramentas/testar-posto-clinico.mjs
+      - name: Telas do Consultório no portal (semana, prontuários, exames, medicamentos, números, dor e avaliações)
+        run: node ferramentas/testar-consultorio-no-portal.mjs
       - run: node ferramentas/testar-posto-correcoes.mjs
       - run: node ferramentas/testar-posto-rodada2.mjs
       - run: node ferramentas/testar-posto-documentos-rodada2.mjs

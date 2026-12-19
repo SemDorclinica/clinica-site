@@ -44,7 +44,7 @@ const medir=()=>{
   const d=document.querySelector('dialog[open]');
   return {lado:document.documentElement.scrollWidth-W,dialogo:d?d.scrollWidth-d.clientWidth:0,fora:[...new Set(fora.filter(e=>!fora.includes(e.parentElement)).map(e=>nome(e)+` (+${Math.round(e.getBoundingClientRect().right-W)}px)`))].slice(0,4)};
 };
-const areas=['meu-dia','nav-enfermagem','nav-planejamento','nav-infusoes','nav-pendencias','nav-pacientes','nav-documentos','nav-modelos','portal-termos','nav-gestao','nav-segundo-fator','meu-certificado','nav-treinamento'];
+const areas=['meu-dia','nav-enfermagem','nav-planejamento','nav-infusoes','nav-semana','nav-pendencias','nav-numeros','nav-pacientes','nav-prontuarios','nav-exames','nav-medicamentos','nav-documentos','nav-modelos','portal-termos','nav-gestao','nav-segundo-fator','meu-certificado','nav-treinamento'];
 const falhas=[],visitas=new Set();await mkdir('artifacts/responsivo-portal',{recursive:true});
 const pausa=ms=>new Promise(r=>setTimeout(r,ms));
 for(const motor of MOTORES){
