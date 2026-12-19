@@ -25,13 +25,8 @@ main{max-width:1440px;padding:clamp(24px,3vw,48px) clamp(20px,3vw,48px) 96px}
 .posto-linha>button{flex-shrink:0}
 .documento-linha[data-documento-selecionado]{border-left:3px solid var(--acento);background:var(--acento-suave);padding:20px 16px;margin:0 -16px}
 .documento-linha[data-documento-selecionado]:hover{background:var(--acento-suave)}
-.fila-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:28px}
-.fila-indicador{min-width:0;padding:18px 20px;border-left:3px solid var(--acento)}
-.fila-indicador strong{font-size:2rem;line-height:1.05;letter-spacing:-.04em}
-.fila-indicador span{font-size:.875rem}
 .fila-grupos{gap:32px}
 .fila-grupo+.fila-grupo{border-top:1px solid var(--borda);padding-top:28px}
-.fila-grupo>p{margin:2px 0 14px;max-width:68ch}
 .fila-infusao-item{align-items:center}
 .fila-infusao-item .fila-status{margin-top:10px}
 .fila-infusao-item .infusao-proxima-acao{font-weight:400;max-width:68ch}
@@ -69,9 +64,6 @@ main{max-width:1440px;padding:clamp(24px,3vw,48px) clamp(20px,3vw,48px) 96px}
  .abertura{gap:16px;padding-bottom:20px;margin-bottom:24px}
  .abertura>.acoes,.abertura>.acoes button{width:100%}
  .painel{padding:20px 16px}
- .fila-resumo{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .fila-indicador{padding:14px}
- .fila-indicador strong{font-size:1.75rem}
  .fila-infusao-item>button{width:100%;max-width:none}
  .reserva-aviso button,.agenda-vazio button{width:100%}
  .documento-linha[data-documento-selecionado]{margin:0 -8px;padding:16px 8px}
@@ -115,17 +107,12 @@ main{max-width:1480px;padding:36px clamp(24px,3vw,54px) 100px}
 .agenda-vazio{padding:38px 24px 34px}
 .agenda-vazio p{font-size:1rem}
 .agenda-vazio button{margin-top:6px}
-.fila-resumo{gap:14px;margin:0 0 24px}
-.fila-indicador{min-height:112px;padding:20px 24px;border:1px solid #dbe4f0;border-top:3px solid var(--azul-600);border-left:1px solid #dbe4f0;border-radius:14px;background:white}
-.fila-indicador strong{font-size:2.25rem;color:#102c70;font-variant-numeric:tabular-nums}
-.fila-indicador span{color:#52627a;font-size:.875rem;font-weight:600}
 .fila-grupos{gap:28px}
-.fila-grupo h2{font-size:1.125rem;color:#172b4d}
-.fila-grupo>p{font-size:.875rem;color:#52627a}
+.fila-grupo h2{font-size:1.125rem;color:var(--texto-primario)}
 .fila-infusao-item{gap:24px;padding:22px 0}
 .fila-infusao-item h3{font-size:1.125rem;margin:8px 0 3px}
 .fila-infusao-item .fila-status{margin-top:12px}
-.fila-infusao-item .infusao-proxima-acao{margin-top:8px;color:#465977;font-size:.875rem}
+.fila-infusao-item .infusao-proxima-acao{margin-top:8px;color:var(--texto-secundario);font-size:.875rem}
 .posto-linha{border-color:#e5ebf3}
 .posto-linha h2{font-size:1.125rem;margin:8px 0 4px}
 .posto-linha>.selo{margin-bottom:6px}
@@ -191,10 +178,6 @@ button.acesso-rapido-item:hover{background:#edf4fe;border-color:#b8ccec}
  .abertura{gap:18px;padding-bottom:22px;margin-bottom:22px}
  .abertura h1{font-size:1.75rem}
  .abertura .acoes,.abertura .linha{width:100%}
- .fila-indicador{min-height:96px;padding:16px}
- .fila-indicador strong{font-size:2rem}
- .fila-indicador span{font-size:.8125rem}
- .fila-resumo{grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))}
  .folha{border-radius:14px}
  .agenda-cabecalho{padding:16px}
  .horario{grid-template-columns:52px minmax(0,1fr);padding:18px 16px}
@@ -231,13 +214,11 @@ button.acesso-rapido-item:hover{border-color:#a8b9ea;background:#f7f9ff}
 .vazio{padding:28px 18px}
 .agenda-vazio{padding:28px 18px}
 .fila-grupo h2{font-size:1.0625rem}
-.fila-infusao-item{padding:16px 14px;border-left:3px solid var(--azul-600);border-bottom-color:#e2e7f0;background:#fff}
+.fila-infusao-item{padding:var(--space-4) 0}
 .fila-infusao-item h3{margin:5px 0 2px;font-size:1rem}
 .fila-infusao-item .infusao-proxima-acao{margin-top:6px}
 .posto-linha{padding-top:16px;padding-bottom:16px}
 .documento-linha{padding-top:16px;padding-bottom:16px}
-.fila-indicador{min-height:88px;padding:15px 18px;border:1px solid #e2e7f0;border-radius:10px}
-.fila-indicador strong{font-size:1.875rem}
 .rodape-editor{padding:12px 18px}
 .topbar .nav-item:disabled{opacity:1}
 .nav-icone{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -277,7 +258,6 @@ button.acesso-rapido-item:hover{border-color:#a8b9ea;background:#f7f9ff}
  button.acesso-rapido-item{grid-template-columns:22px minmax(0,1fr) auto;align-items:start;gap:10px;min-height:74px}
  .acesso-rapido-item>span:last-child{display:none}
  .acesso-numero{align-self:start}
- .fila-resumo{grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))}
 }
 
 /* Prontuário e atendimento priorizam a tarefa clínica. */
@@ -353,17 +333,6 @@ button.acesso-rapido-item:hover{border-color:#a8b9ea;background:#f7f9ff}
 .confirmacao>.rodape-nota{margin:12px 0 0;padding-top:10px;border-top:1px solid #e2e7f0}
 @media(max-width:600px){.confirmacao{padding:18px 16px}}
 
-/* A cor identifica a próxima responsabilidade na fila clínica. */
-.fila-grupo{border-radius:16px;padding:18px 20px;background:var(--superficie);box-shadow:0 4px 20px rgba(7,31,92,.05)}
-.fila-grupo[data-etapa="revisarDevolucao"]{border:1px solid var(--laranja-100);border-left:5px solid var(--laranja-600);background:#fffaf4}
-.fila-grupo[data-etapa="assinarEnfermagem"]{border:1px solid var(--ciano-100);border-left:5px solid var(--ciano-500);background:#f7fcff}
-.fila-grupo[data-etapa="assinarMedico"]{border:1px solid var(--azul-100);border-left:5px solid var(--azul-600);background:#f8faff}
-.fila-grupo[data-etapa="executar"]{border:1px solid var(--verde-100);border-left:5px solid var(--verde-600);background:#f8fdf9}
-.fila-grupo+.fila-grupo{border-top:1px solid var(--borda);padding-top:18px}
-.fila-grupo .posto-linha{background:rgba(255,255,255,.85);padding-left:16px;padding-right:16px;border-radius:10px}
-.fila-grupo .posto-linha:hover{background:#fff}
-@media(max-width:600px){.fila-grupo{padding:14px 12px}.fila-grupo .posto-linha{padding:14px 12px}}
-
 /* Contexto clínico e ações: uma hierarquia clara em toda largura de tela. */
 body.portal-autenticado .paciente-cabecalho{position:relative;padding:22px 26px;margin-bottom:18px;border:1px solid #dbe4f0;border-radius:14px;background:#fff;box-shadow:0 2px 12px rgba(18,42,86,.035)}
 body.portal-autenticado .paciente-cabecalho::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;border-radius:14px 0 0 14px;background:#2144a5}
@@ -386,22 +355,23 @@ body.portal-autenticado .paciente-cabecalho>button{margin-top:16px}
 button:disabled:not(.nav-item):not(.discreto){opacity:1;background:#e3e9f2;color:#3e506d;border-color:#cbd5e3;cursor:not-allowed}
 button.discreto:disabled{opacity:1;color:#596a80;cursor:not-allowed}
 
-/* Fila: etapa selecionada visível, sem cartões aninhados no celular. */
-.fila-filtros{display:flex;gap:8px;overflow-x:auto;padding:4px 1px 14px;margin:0 0 12px;scrollbar-width:thin}
-.fila-filtro{flex:none;min-height:42px;padding:9px 14px;border:1px solid #d6e0ef;border-radius:999px;background:#fff;color:#2f4766;font-size:.8125rem;white-space:nowrap}
-.fila-filtro:hover{background:#f2f6ff;border-color:#aabfe9}
-.fila-filtro[aria-pressed="true"]{background:#193d9d;border-color:#193d9d;color:#fff}
-.fila-grupo{background:#fff!important;box-shadow:none!important;border-top:1px solid #dfe6f0!important;border-right:1px solid #dfe6f0!important;border-bottom:1px solid #dfe6f0!important}
-.fila-grupo .posto-linha{background:transparent;border:0;border-top:1px solid #e6ebf3;border-radius:0}
+/* Fila de infusões (#207): um painel só, sem cartão dentro de cartão e sem cor por etapa. O título
+   do grupo diz a etapa e as linhas se separam pela borda, como nas outras listas do posto. */
+.fila-filtros{display:flex;gap:var(--space-2);overflow-x:auto;padding:var(--space-1) 1px var(--space-3);margin:0 0 var(--space-3);scrollbar-width:thin}
+.fila-filtro{flex:none;min-height:42px;padding:9px 14px;border:1px solid var(--borda);border-radius:var(--radius-pilula);background:var(--superficie);color:var(--texto-primario);font-size:.8125rem;white-space:nowrap}
+.fila-filtro:hover{background:var(--superficie-hover)}
+/* O filtro escolhido segue o item ativo do menu (fundo suave): o único botão cheio do topo é a ação. */
+.fila-filtro[aria-pressed="true"]{background:var(--acento-suave);border-color:var(--acento);color:var(--acento)}
+.fila-grupos{gap:var(--space-6)}
+.fila-grupo+.fila-grupo{padding-top:var(--space-6);border-top:1px solid var(--borda)}
+.fila-grupo .posto-linha{border:0;border-top:1px solid var(--borda);border-radius:0;background:none}
 .fila-grupo .posto-linha:first-of-type{border-top:0}
 @media(max-width:600px){
  body.portal-autenticado .paciente-cabecalho{padding:17px 18px}
  body.portal-autenticado .paciente-cabecalho h1{font-size:1.375rem}
  .editor .ferramentas{padding-bottom:14px;margin-bottom:16px}
- .fila-resumo{grid-template-columns:repeat(2,minmax(0,1fr))}
- .fila-grupo{padding:13px 14px;border-left-width:4px!important;border-radius:12px}
- .fila-grupo h2{margin:0 0 4px;font-size:.9375rem}
- .fila-grupo .posto-linha{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:13px 0;background:transparent}
+ .fila-grupo h2{font-size:.9375rem}
+ .fila-grupo .posto-linha{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-3);padding:var(--space-3) 0}
  .fila-grupo .posto-linha>button{width:100%;max-width:none}
  .fila-infusao-item h3{font-size:1.0625rem}
  .fila-filtros{margin-right:-16px;padding-right:16px}

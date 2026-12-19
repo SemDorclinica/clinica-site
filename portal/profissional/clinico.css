@@ -137,12 +137,8 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 .nav-grupo-titulo{color:var(--texto-secundario);font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;margin-right:4px}
 .nav-item{flex:none;border-radius:0;border-bottom:3px solid transparent;min-height:56px;padding:10px 12px;white-space:nowrap}
 .nav-item[aria-current="page"]{border-bottom-color:var(--acento);background:var(--acento-suave);color:var(--acento)}
-.fila-grupos{display:grid;gap:24px}.fila-grupo{min-width:0}.fila-grupo h2{margin:0 0 4px}.fila-grupo>p{margin:0 0 8px}
+.fila-grupos{display:grid;gap:24px}.fila-grupo{min-width:0}.fila-grupo h2{margin:0 0 4px}
 .fila-grupo .posto-linha:first-of-type{border-top:1px solid var(--borda)}
-.fila-resumo{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:0 0 24px}
-.fila-resumo strong{font-size:1.5rem;line-height:1}.fila-resumo p{margin:0}
-.fila-indicador{display:grid;gap:2px;align-content:center;min-width:130px;flex:1 1 130px;border:1px solid var(--borda);border-radius:var(--radius-card);background:var(--superficie);padding:12px 16px}
-.fila-indicador span{color:var(--texto-secundario);font-size:.8125rem}
 .fila-status{display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:4px 10px;border-radius:var(--radius-pilula);font-size:.75rem;font-weight:600;background:var(--acento-suave);color:var(--acento)}
 .fila-status[data-tipo="enfermagem"],.fila-status[data-tipo="medico"]{background:var(--aviso-suave);color:var(--aviso-texto)}
 .fila-status[data-tipo="rascunho"]{background:var(--cinza-100);color:var(--cinza-700)}
@@ -164,20 +160,25 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 @keyframes infusao-confirmar{from{bottom:18px}to{bottom:24px}}
 @media(prefers-reduced-motion:reduce){.indicador-progresso,#mensagem.confirmado{animation:none}}
 
-.legenda-etapas{color:#536175;margin:12px 0;font-size:.8125rem}
+.legenda-etapas{color:var(--texto-secundario);margin:12px 0;font-size:.8125rem}
 .fila-infusao-item>div{flex:1;min-width:0}
-.etapas-fila-infusao{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:16px 0 0}
-.etapas-fila-infusao li{flex:1 1 180px;display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--borda);border-radius:8px;background:#f8fafc;color:#536175}
-.etapas-fila-infusao strong{font-size:.8125rem;line-height:1.4;display:block}
-.etapas-fila-infusao small{display:block;margin-top:4px;font-size:.75rem;color:inherit}
-.etapas-fila-infusao .concluida{background:#edf8f0;color:#14532d;border-color:#badfc5}
-.etapas-fila-infusao .atual{border:2px solid var(--acento);background:#eff5ff;color:#17377e;padding:9px}
-.etapas-fila-infusao .atencao{border-color:#a65a07;background:#fff7e8;color:#783b0c}
-.marcador-etapa{width:22px;flex:none;text-align:center;font-weight:700}
+/* Etapas da infusão em linha, sem caixa em volta de cada uma (#207): a marca e a palavra dizem o
+   estado, e só a etapa atual e a que pede revisão ganham selo de fundo suave. */
+.etapas-fila-infusao{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:var(--space-2) var(--space-4);max-width:52rem;padding:0;margin:var(--space-3) 0 0}
+.etapas-fila-infusao li{display:flex;align-items:flex-start;gap:var(--space-2);min-width:0;color:var(--texto-secundario)}
+.etapas-fila-infusao strong{display:block;font-size:.8125rem;line-height:1.4}
+.etapas-fila-infusao small{display:inline-block;margin-top:2px;font-size:.75rem;color:inherit}
+.etapas-fila-infusao .concluida{color:var(--texto-primario)}
+.etapas-fila-infusao .concluida .marcador-etapa,.etapas-fila-infusao .concluida small{color:var(--sucesso-forte)}
+.etapas-fila-infusao .atual{color:var(--acento)}
+.etapas-fila-infusao .atual small{padding:0 var(--space-2);border-radius:var(--radius-pilula);background:var(--acento-suave);font-weight:600}
+.etapas-fila-infusao .atencao{color:var(--aviso-texto)}
+.etapas-fila-infusao .atencao small{background:var(--aviso-suave)}
+.marcador-etapa{width:16px;flex:none;text-align:center;font-weight:700;line-height:1.4}
 .etapas-fila-infusao .atual .marcador-etapa{animation:etapa-em-andamento 1.8s ease-in-out infinite}
 @keyframes etapa-em-andamento{50%{transform:scale(1.2)}}
 @media(prefers-reduced-motion:reduce){.etapas-fila-infusao .atual .marcador-etapa{animation:none}}
-@media(max-width:600px){.etapas-fila-infusao{display:grid;grid-template-columns:1fr}.etapas-fila-infusao li{min-width:0}}
+@media(max-width:600px){.etapas-fila-infusao{grid-template-columns:1fr}.etapas-fila-infusao li>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--space-2)}}
 
 .diluicao-total,.execucao-direta{padding:20px;background:#edf7f6;border:1px solid #b8d7d2;border-radius:12px;margin:18px 0}
 .execucao-direta .campo{max-width:220px}.execucao-linha{display:flex;gap:24px;align-items:end;flex-wrap:wrap;padding-top:12px}.hora-item{width:150px}.execucao-opcoes{border:0;margin:0;padding:0;display:flex;gap:12px;flex-wrap:wrap}.execucao-opcoes legend{font-weight:600;margin-bottom:8px}.execucao-opcoes label{display:flex;align-items:center;gap:8px;min-height:48px;border:1px solid #adbec9;border-radius:8px;padding:8px 14px;background:#fff;cursor:pointer}.execucao-opcoes input{width:20px;height:20px;accent-color:#146b65}.execucao-opcoes label:has(input:focus-visible){outline:3px solid #2263a6;outline-offset:2px}@media(max-width:600px){.execucao-linha{gap:12px}.execucao-opcoes{gap:8px}.execucao-opcoes label{padding:8px 10px}}

@@ -1,0 +1,81 @@
+/* Telas do Consultório no portal (issue #196): Minha semana, Prontuários, Exames, Medicamentos,
+   Meus números e as abas Evolução da dor e Avaliações da ficha. Só tokens do sistema. */
+.consultorio-barra{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:0 0 var(--space-4)}
+.consultorio-barra .campo{margin:0;min-width:min(100%,260px)}
+/* O rótulo do campo fica em cima; a caixa de marcar alinha com o campo, não com o rótulo. */
+.consultorio-barra:has(.campo) .opcao{align-self:flex-end;align-items:center;min-height:46px;padding:0}
+.consultorio-aba-topo{margin-bottom:var(--space-2)}
+.consultorio-aba-topo h2{margin:0}
+.consultorio-periodo{margin-left:auto;font-size:.9375rem}
+.consultorio-escopo{margin:0 0 var(--space-4);padding:10px 14px;border-radius:var(--radius-control);background:var(--info-suave);color:var(--info-texto)}
+.consultorio-aviso{margin:0 0 var(--space-4);padding:10px 14px;border-radius:var(--radius-control);background:var(--aviso-suave);color:var(--aviso-texto)}
+.consultorio-aviso .discreto{margin-left:var(--space-2)}
+.consultorio-situacao{display:inline-block;margin-top:var(--space-2);padding:2px 10px;border-radius:var(--radius-pilula);background:var(--cinza-100);color:var(--texto-secundario);font-size:.8125rem;font-weight:600}
+.consultorio-situacao.tom-aviso{background:var(--aviso-suave);color:var(--aviso-texto)}
+.consultorio-situacao.tom-perigo{background:var(--erro-suave);color:var(--erro-texto)}
+.consultorio-situacao.tom-sucesso{background:var(--sucesso-suave);color:var(--sucesso-forte)}
+.consultorio-situacao.tom-info{background:var(--info-suave);color:var(--info-texto)}
+.consultorio-ressalva{margin-top:var(--space-6);font-size:.8125rem}
+
+/* Minha semana: sete colunas no notebook, uma coluna no celular. A sessão é grade, e o justify-content:center
+   que vem de button encolheria a coluna ao tamanho do texto: o nome curto ficaria no meio do cartão. */
+.semana-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-2)}
+.semana-dia{min-width:0;padding:var(--space-3);border:1px solid var(--borda);border-radius:var(--radius-card);background:var(--superficie)}
+.semana-dia.hoje{border-color:var(--acento)}
+.semana-dia header h2{margin:0;font-size:.9375rem}
+.semana-dia header h2 span{color:var(--texto-secundario);font-weight:400}
+.semana-dia header h2 .semana-hoje{display:inline-block;padding:0 var(--space-2);border-radius:var(--radius-pilula);background:var(--acento-suave);color:var(--acento);font-size:.75rem;font-weight:600}
+.semana-dia header p{margin:2px 0 var(--space-2);font-size:.8125rem}
+.semana-dia ol{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.semana-sessao{display:grid;justify-content:stretch;gap:2px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--borda);border-radius:var(--radius-control);background:var(--superficie);color:var(--texto-primario);text-align:left;font-weight:400}
+.semana-sessao:hover{background:var(--superficie-hover);border-color:var(--borda-hover)}
+.semana-sessao time{color:var(--acento);font-weight:700;font-size:.8125rem}
+.semana-sessao strong{overflow-wrap:anywhere;font-size:.875rem;line-height:1.3}
+.semana-sessao span{color:var(--texto-secundario);font-size:.75rem;line-height:1.3}
+.semana-situacao{font-weight:600}
+[data-grupo="atendido"] .semana-situacao{color:var(--sucesso-forte)}
+[data-grupo="no-local"] .semana-situacao,[data-grupo="em-atendimento"] .semana-situacao{color:var(--aviso-texto)}
+[data-grupo="faltou"] .semana-sessao,[data-grupo="cancelado"] .semana-sessao,[data-grupo="substituido"] .semana-sessao{background:var(--cinza-50)}
+[data-grupo="cancelado"] .semana-sessao strong,[data-grupo="substituido"] .semana-sessao strong{text-decoration:line-through}
+.semana-bloqueio{margin:0 0 6px;padding:6px 8px;border-radius:var(--radius-pequeno);background:var(--cinza-100);color:var(--texto-secundario);font-size:.75rem}
+.semana-livre{margin:0;font-size:.8125rem}
+@media(max-width:1100px){.semana-grade{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+@media(max-width:600px){.semana-grade{grid-template-columns:1fr}.consultorio-periodo{margin-left:0;width:100%}}
+
+/* Meus números e os cartões da dor. */
+.numeros-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:var(--space-3);margin:0 0 var(--space-4)}
+.numero-cartao{display:grid;gap:6px;align-content:start;padding:var(--space-4);border:1px solid var(--borda);border-radius:var(--radius-card);background:var(--superficie)}
+.numero-cartao h2,.numero-cartao h3{margin:0;color:var(--texto-secundario);font-size:.8125rem;font-weight:600}
+.numero-cartao strong{font-size:1.75rem;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.numero-barra{display:block;height:6px;border-radius:var(--radius-pilula);background:var(--cinza-100);overflow:hidden}
+.numero-barra span{display:block;height:100%;background:var(--acento)}
+.numero-variacao{margin:0;font-size:.8125rem}
+.numero-variacao[data-leitura="melhorou"]{color:var(--sucesso-forte)}
+.numero-variacao[data-leitura="piorou"]{color:var(--erro-texto)}
+
+/* Curvas da dor e das escalas: SVG desenhado aqui, sem biblioteca. */
+.consultorio-curva{margin:var(--space-4) 0;padding:var(--space-3);border:1px solid var(--borda);border-radius:var(--radius-card);background:var(--superficie)}
+.consultorio-curva svg{display:block;width:100%;height:auto;max-height:240px}
+.consultorio-curva text{fill:var(--texto-secundario);font-size:11px}
+.consultorio-curva .eixo{stroke:var(--cinza-300)}
+.consultorio-curva .guia{stroke:var(--cinza-100);stroke-dasharray:4 4}
+.consultorio-curva polyline{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.consultorio-curva .serie-antes{stroke:var(--cinza-500)}
+.consultorio-curva .serie-depois{stroke:var(--acento)}
+.consultorio-curva figcaption{display:flex;gap:var(--space-4);margin-top:var(--space-2);font-size:.8125rem;color:var(--texto-secundario)}
+.consultorio-curva .legenda::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;border-radius:2px;background:var(--cinza-500)}
+.consultorio-curva .legenda.serie-depois::before{background:var(--acento)}
+.tabela-rolavel{overflow-x:auto}
+.consultorio-tabela{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.consultorio-tabela th{height:var(--table-header-height);padding:var(--table-cell-pad);background:var(--table-header-bg);text-align:left;font-size:.8125rem}
+.consultorio-tabela td{padding:var(--table-cell-pad);border-top:1px solid var(--borda)}
+.consultorio-tabela td.aliviou{color:var(--sucesso-forte);font-weight:600}
+
+/* Avaliações: o pop-out de aplicar usa um bloco por item. */
+.historico-item details{margin-top:var(--space-2)}
+.historico-item summary{cursor:pointer;color:var(--acento);font-weight:600}
+.escala-item{margin:0 0 var(--space-3);padding:var(--space-3);border:1px solid var(--borda);border-radius:var(--radius-control)}
+.escala-item legend{padding:0 4px;font-weight:600}
+.opcao{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0;font-weight:500}
+/* Sem isto o rádio herda width:100% de clinico.css e encolhe de tamanho diferente a cada linha. */
+.opcao input{flex:none;width:20px;height:20px;min-height:20px;margin:2px 0 0;padding:0;accent-color:var(--acento)}
