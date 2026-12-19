@@ -75,6 +75,7 @@ try{
   assert.equal(await page.locator('#nav-semana').getAttribute('aria-current'),'page');
   assert.equal(await page.locator('.semana-dia').count(),7);
   assert.equal(await page.locator('.semana-dia.hoje').count(),1);
+  assert.equal(await page.locator('.semana-dia.hoje .semana-hoje').innerText(),'Hoje','o dia de hoje se diz por escrito, não só pela borda');
   // Dia vazio diz "Sem sessões." uma vez só; dia com bloqueio mostra o bloqueio e não repete; o "—" da API não aparece.
   assert.equal(await page.locator('.semana-dia').nth(0).innerText().then(t=>t.split('Sem sessões').length-1),1);
   assert.equal(await page.locator('.semana-dia').nth(5).locator('.semana-livre').count(),0);
