@@ -10,7 +10,8 @@ import path from 'node:path';
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost'),file=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname;
   if(!/^\/(profissional\/|marca\/)[a-zA-Z0-9/._-]+$/.test(file)){res.writeHead(404).end();return;}
-  try{res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2'})[path.extname(file)]||'application/octet-stream');res.end(await readFile(path.join('portal',file)));}catch{res.writeHead(404).end();}
+  try{// A mesma política da API (Program.cs): atributo style em HTML montado é barrado, como na clínica.
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; frame-src 'self'");res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2'})[path.extname(file)]||'application/octet-stream');res.end(await readFile(path.join('portal',file)));}catch{res.writeHead(404).end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(),context=await browser.newContext({viewport:{width:1366,height:900}}),page=await context.newPage();
@@ -18,7 +19,7 @@ page.setDefaultTimeout(15000);
 const erros=[],pedidos=[];let modo='entrada',perfil='medica';
 const xss='Paciente fictícia <img src=x onerror=alert(1)>';
 const hoje=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
-const dias=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'].map((t,i)=>({dia:`2026-12-${String(14+i).padStart(2,'0')}`,titulo:t,subtitulo:`${14+i}/12`,ehHoje:i===3,resumo:i===3?'2 sessões':'Sem sessões',bloqueios:i===5?['Clínica fechada (fictício)']:[],sessoes:i===3?[
+const dias=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'].map((t,i)=>({dia:`2026-12-${String(14+i).padStart(2,'0')}`,titulo:t,subtitulo:`${14+i}/12`,ehHoje:i===3,resumo:i===3?'2 sessão(ões)':'—',bloqueios:i===5?['Clínica fechada (fictício)']:[],sessoes:i===3?[
   {agendamentoId:55,dataHora:'2026-12-17T09:00:00',pacienteId:1,paciente:xss,modalidade:'Acupuntura',sala:'Sala 1',grupo:'atendido',registroPendente:true,foraDoDia:false},
   {agendamentoId:56,dataHora:'2026-12-17T10:00:00',pacienteId:1,paciente:'Paciente fictício B',modalidade:'Consulta',sala:null,grupo:'faltou',registroPendente:false,foraDoDia:false}]:[]}));
 const semana=data=>({inicio:'2026-12-14',fim:'2026-12-20',referencia:data&&data!=='9999-01-01'?data:'2026-12-17',aviso:data==='9999-01-01'?'Data fora do intervalo aceito; mostrando a semana atual.':null,anterior:'2026-12-10',proxima:data==='2026-12-24'?null:'2026-12-24',periodo:'14/12 a 20/12/2026',resumo:'2 sessões na semana',profissional:'Médica fictícia',daClinica:false,motivo:null,dias});
@@ -34,6 +35,7 @@ let aplicadas=[{linha:{avaliacaoId:31,data:'10/12/2026',instrumento:'Oswestry fi
 const ficha={paciente:{id:1,nome:xss,dataNascimento:'1980-03-12',convenioNome:'Convênio fictício'},podeAtender:true,podePrescrever:true,podeExecutar:false,podeEditarFicha:true,podeAnexar:true,pagina:0,mais:false,sessoes:[],evolucoes:[],documentos:[],infusoes:[],medidas:[],anexos:[],problemas:[],enfermagem:[],exames:[{id:21,data:'2026-12-01',nome:'Hemograma fictício',valor:'Normal',unidade:null}],avaliacoes:[{id:31,data:'2026-12-10',instrumentoNome:'Oswestry fictício',pontuacao:40,pontuacaoMaxima:100,unidade:'%',respostas:[{enunciado:'Intensidade da dor',opcaoRotulo:'Forte',valor:5}]}]};
 let falharDor=true;
 page.on('pageerror',e=>erros.push(e.message+' @ '+String(e.stack).split('\n').slice(1,4).join(' | ')));
+page.on('console',m=>{if(m.type()==='error'&&/Content Security Policy/.test(m.text()))erros.push('CSP: '+m.text().slice(0,160));});
 page.on('dialog',d=>{erros.push('alert: '+d.message());d.dismiss();});
 await page.route('**/api/**',async route=>{
   const req=route.request(),u=new URL(req.url()),p=u.pathname,body=req.method()==='POST'?req.postDataJSON():null;let json={};
@@ -73,6 +75,10 @@ try{
   assert.equal(await page.locator('#nav-semana').getAttribute('aria-current'),'page');
   assert.equal(await page.locator('.semana-dia').count(),7);
   assert.equal(await page.locator('.semana-dia.hoje').count(),1);
+  // Dia vazio diz "Sem sessões." uma vez só; dia com bloqueio mostra o bloqueio e não repete; o "—" da API não aparece.
+  assert.equal(await page.locator('.semana-dia').nth(0).innerText().then(t=>t.split('Sem sessões').length-1),1);
+  assert.equal(await page.locator('.semana-dia').nth(5).locator('.semana-livre').count(),0);
+  assert.ok(!(await page.locator('.semana-grade').innerText()).includes('—'));
   assert.equal(await page.locator('.semana-sessao img').count(),0,'nome do paciente é texto, não HTML');
   assert.match(await page.locator('.semana-sessao').first().innerText(),/evolução a escrever/);
   await axe('Minha semana');await semRolagemLateral('Minha semana em 1366');
@@ -185,6 +191,8 @@ try{
   await page.getByRole('heading',{name:'Meus números',exact:true}).waitFor();
   assert.equal(await page.locator('.numero-cartao').count(),8);
   assert.equal(await page.locator('.numero-variacao[data-leitura="piorou"]').count(),1);
+  const larguras=await page.locator('.numero-barra span').evaluateAll(l=>l.map(b=>b.style.width));
+  assert.ok(larguras.length>0&&larguras.every(w=>/^\d+%$/.test(w)),'as barras recebem a largura: '+larguras.join(','));
   await axe('Meus números');
   await page.screenshot({path:'artifacts/consultorio-numeros-1366.png',fullPage:true});
   await page.getByRole('button',{name:'Semana',exact:true}).click();
