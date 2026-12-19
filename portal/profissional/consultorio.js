@@ -86,10 +86,11 @@ export function criarConsultorio({estado,marcarDialogoSujo,api,esc,dia,hora,mont
   // Na ficha: as abas "Evolução da dor" e "Avaliações" se carregam depois que a ficha abre.
   const curva=(series,maximo)=>{
     const pontos=series[0]?.pontos||[];if(pontos.length<2)return '';
-    const largura=600,altura=180,margem=28,passo=(largura-2*margem)/(pontos.length-1);
+    // No celular o desenho é mais estreito, para o texto não encolher junto com a figura.
+    const estreita=matchMedia('(max-width:600px)').matches,largura=estreita?320:600,altura=180,margem=28,passo=(largura-2*margem)/(pontos.length-1);
     const y=v=>altura-margem-(Math.max(0,Math.min(maximo,v))/maximo)*(altura-2*margem);
     const linha=s=>s.pontos.map((p,i)=>p.valor===null||p.valor===undefined?null:`${(margem+i*passo).toFixed(1)},${y(p.valor).toFixed(1)}`).filter(Boolean).join(' ');
-    const rotulos=pontos.map((p,i)=>i===0||i===pontos.length-1||pontos.length<=8?`<text x="${(margem+i*passo).toFixed(1)}" y="${altura-6}" text-anchor="middle">${esc(p.rotulo)}</text>`:'').join('');
+    const rotulos=pontos.map((p,i)=>i===0||i===pontos.length-1||pontos.length<=(estreita?5:8)?`<text x="${(margem+i*passo).toFixed(1)}" y="${altura-6}" text-anchor="middle">${esc(p.rotulo)}</text>`:'').join('');
     return `<figure class="consultorio-curva"><svg viewBox="0 0 ${largura} ${altura}" role="img" aria-label="${esc(series.map(s=>s.nome).join(' e '))}"><line x1="${margem}" y1="${y(0)}" x2="${largura-margem}" y2="${y(0)}" class="eixo"/><line x1="${margem}" y1="${y(maximo)}" x2="${largura-margem}" y2="${y(maximo)}" class="guia"/><text x="4" y="${y(maximo)+4}">${maximo}</text><text x="4" y="${y(0)+4}">0</text>${series.map(s=>`<polyline class="${s.classe}" points="${linha(s)}"/>`).join('')}${rotulos}</svg>${series.length>1?`<figcaption>${series.map(s=>`<span class="legenda ${s.classe}">${esc(s.nome)}</span>`).join('')}</figcaption>`:''}</figure>`;
   };
 
@@ -112,7 +113,7 @@ export function criarConsultorio({estado,marcarDialogoSujo,api,esc,dia,hora,mont
     // As respostas item a item já vêm com a ficha (as 25 mais recentes); a lista da API traz o escore e a faixa.
     const respostas=new Map((estado().ficha?.avaliacoes||[]).map(x=>[x.id,x.respostas||[]]));
     const detalhe=id=>respostas.get(id)?.length?`<details><summary>Respostas</summary><dl class="ficha-dados">${respostas.get(id).map(x=>`<div><dt>${esc(x.enunciado)}</dt><dd>${esc(x.opcaoRotulo)}</dd></div>`).join('')}</dl></details>`:'';
-    return `<div data-consultorio-avaliacoes><div class="linha"><h2>Avaliações</h2>${r.podeAplicar&&r.instrumentos.length?'<button data-consultorio="aplicar-escala">Aplicar escala</button>':''}</div><p class="suave">${esc(r.resumo)}</p>
+    return `<div data-consultorio-avaliacoes><div class="linha consultorio-aba-topo"><h2>Avaliações</h2>${r.podeAplicar&&r.instrumentos.length?'<button data-consultorio="aplicar-escala">Aplicar escala</button>':''}</div><p class="suave">${esc(r.resumo)}</p>
       ${r.instrumentos.length?`<div class="consultorio-barra"><label class="campo"><span>Escala</span><select id="escala-escolhida">${r.instrumentos.map(i=>`<option value="${esc(i.codigo)}" ${i.codigo===r.escolhido?'selected':''}>${esc(i.nome)}</option>`).join('')}</select></label><label class="opcao"><input id="escalas-todas" type="checkbox" ${r.todos?'checked':''}> Mostrar escalas de todas as especialidades</label></div>`:''}
       ${escolhido?`<p class="suave">${esc(escolhido.descricao)}</p>`:''}
       ${l?`<dl class="ficha-dados">${[['Primeira',l.primeira],['Atual',l.atual],['Diferença',l.ganho],['Faixa atual',l.faixa]].map(([t,v])=>`<div><dt>${t}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p>${esc(l.frase)}</p>${l.temCurva?curva([{nome:escolhido?.nome||'Escore',classe:'serie-depois',pontos:l.curva}],escolhido?.pontuacaoMaxima||10):''}`:''}

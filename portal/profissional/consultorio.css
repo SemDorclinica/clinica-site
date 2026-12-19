@@ -2,6 +2,10 @@
    Meus números e as abas Evolução da dor e Avaliações da ficha. Só tokens do sistema. */
 .consultorio-barra{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:0 0 var(--space-4)}
 .consultorio-barra .campo{margin:0;min-width:min(100%,260px)}
+/* O rótulo do campo fica em cima; a caixa de marcar alinha com o campo, não com o rótulo. */
+.consultorio-barra:has(.campo) .opcao{align-self:flex-end;align-items:center;min-height:46px;padding:0}
+.consultorio-aba-topo{margin-bottom:var(--space-2)}
+.consultorio-aba-topo h2{margin:0}
 .consultorio-periodo{margin-left:auto;font-size:.9375rem}
 .consultorio-escopo{margin:0 0 var(--space-4);padding:10px 14px;border-left:3px solid var(--info);border-radius:var(--radius-control);background:var(--info-suave);color:var(--info-texto)}
 .consultorio-aviso{margin:0 0 var(--space-4);padding:10px 14px;border-left:3px solid var(--aviso);border-radius:var(--radius-control);background:var(--aviso-suave);color:var(--aviso-texto)}
