@@ -31,7 +31,7 @@ const medicamentos=[{codigo:'OFC-1',nome:'Dipirona fictícia',principioAtivo:'di
 const cartao=(rotulo,valor,fracao=null,variacao=null)=>({rotulo,valor,fracao,variacao});
 const numeros=periodo=>({periodo:periodo||'Mês',periodos:['Semana','Mês','Trimestre'],intervalo:'01/12 a 17/12/2026',profissional:'Médica fictícia',daClinica:false,nota:null,divida:'1 evolução a escrever.',pendentes:1,semMovimento:periodo==='Semana',leituraCompletude:'95% das sessões com evolução.',notaOcupacao:null,dicaOcupacao:null,cartoes:[cartao('Sessões atendidas','42',null,{texto:'+5',leitura:'Melhorou',rotulo:'vs. período anterior',detalhe:null}),cartao('Pacientes','18'),cartao('Faltas','3',null,{texto:'+1',leitura:'Piorou',rotulo:'vs. período anterior',detalhe:null}),cartao('Ocupação','80%',0.8),cartao('Evoluções no prazo','95%',0.95),cartao('Primeiras consultas','4'),cartao('Alívio médio','2,1'),cartao('Retornos','30')]});
 const instrumentos=[{codigo:'ODI',nome:'Oswestry fictício',descricao:'Incapacidade lombar (fictício).',fonte:'Fonte fictícia',janela:'Responda pensando nos últimos 7 dias.',unidade:'%',pontuacaoMaxima:100,aceitaItemOmitido:false,itens:[{codigo:'i1',enunciado:'Intensidade da dor',opcoes:[{valor:0,rotulo:'Nenhuma'},{valor:5,rotulo:'Forte'}]},{codigo:'i2',enunciado:'Cuidados pessoais',opcoes:[{valor:0,rotulo:'Sem ajuda'},{valor:5,rotulo:'Com ajuda'}]}]},{codigo:'EVA',nome:'EVA fictícia',descricao:'Escala visual (fictício).',fonte:'Fonte fictícia',janela:'Agora.',unidade:'',pontuacaoMaxima:10,aceitaItemOmitido:true,itens:[{codigo:'e1',enunciado:'Dor agora',opcoes:[{valor:3,rotulo:'3'},{valor:7,rotulo:'7'}]}]}];
-let aplicadas=[{linha:{avaliacaoId:31,data:'10/12/2026',instrumento:'Oswestry fictício',pontuacao:'40%',faixa:'Moderada',observacoes:null,temAlerta:false,alerta:null,faixaAlerta:null},cancelada:false,versao:'v31'}];
+let aplicadas=[{linha:{avaliacaoId:31,data:'10/12/2026',instrumento:'Oswestry fictício',pontuacao:'40%',faixa:'Moderada',observacoes:null,temAlerta:false,alerta:null,faixaAlerta:null},versao:'v31'}];
 const ficha={paciente:{id:1,nome:xss,dataNascimento:'1980-03-12',convenioNome:'Convênio fictício'},podeAtender:true,podePrescrever:true,podeExecutar:false,podeEditarFicha:true,podeAnexar:true,pagina:0,mais:false,sessoes:[],evolucoes:[],documentos:[],infusoes:[],medidas:[],anexos:[],problemas:[],enfermagem:[],exames:[{id:21,data:'2026-12-01',nome:'Hemograma fictício',valor:'Normal',unidade:null}],avaliacoes:[{id:31,data:'2026-12-10',instrumentoNome:'Oswestry fictício',pontuacao:40,pontuacaoMaxima:100,unidade:'%',respostas:[{enunciado:'Intensidade da dor',opcaoRotulo:'Forte',valor:5}]}]};
 let falharDor=true;
 page.on('pageerror',e=>erros.push(e.message+' @ '+String(e.stack).split('\n').slice(1,4).join(' | ')));
@@ -57,7 +57,7 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/posto/pacientes/1/evolucao-dor'){if(falharDor){falharDor=false;await route.fulfill({status:503,json:{erro:'Serviço indisponível no momento. Tente de novo.'}});return;}json={dorInicial:'8',dorAtual:'3',ganhoAcumulado:'5 pontos',alivioMedio:'2,1',resumo:'4 sessões com dor registrada.',tendencia:'A dor vem caindo.',tendenciaPreocupa:false,temCurva:true,linhas:[{data:'01/12',antes:'8',depois:'6',variacao:'-2',aliviou:true},{data:'08/12',antes:'6',depois:'4',variacao:'-2',aliviou:true},{data:'15/12',antes:'5',depois:'3',variacao:'-2',aliviou:true}],curvaAntes:[{rotulo:'01/12',valor:8},{rotulo:'08/12',valor:6},{rotulo:'15/12',valor:5}],curvaDepois:[{rotulo:'01/12',valor:6},{rotulo:'08/12',valor:4},{rotulo:'15/12',valor:3}]};}
   else if(p==='/api/posto/pacientes/1/avaliacoes'&&req.method()==='GET'){const escolhido=u.searchParams.get('instrumento')||'ODI';json={ressalva:'Escalas são apoio; não substituem o exame clínico.',resumo:`${aplicadas.length} aplicação(ões)`,podeAplicar:true,todos:u.searchParams.get('todos')==='true',escolhido,instrumentos,aplicadas:aplicadas.filter(a=>instrumentos.find(i=>i.codigo===escolhido).nome===a.linha.instrumento),leitura:escolhido==='ODI'?{primeira:'40%',atual:'40%',ganho:'0',faixa:'Moderada',frase:'Uma aplicação até agora.',temCurva:false,curva:[]}:null};}
   else if(p==='/api/posto/pacientes/1/avaliacoes'){assert.ok(body.idempotencia);assert.equal(body.instrumentoCodigo,'ODI');assert.deepEqual(body.respostas,{i1:5,i2:0});assert.equal(body.data,hoje);aplicadas=[{linha:{avaliacaoId:32,data:'17/12/2026',instrumento:'Oswestry fictício',pontuacao:'50%',faixa:'Moderada',observacoes:body.observacoes,temAlerta:false,alerta:null,faixaAlerta:null},cancelada:false,versao:'v32'},...aplicadas];json={id:32,pontuacao:'50%',faixa:'Moderada',alerta:null};}
-  else if(p==='/api/posto/pacientes/1/avaliacoes/31/cancelar'){assert.ok(body.idempotencia);assert.equal(body.versao,'v31');assert.equal(body.motivo,'Aplicada no paciente errado');aplicadas.find(a=>a.linha.avaliacaoId===31).cancelada=true;}
+  else if(p==='/api/posto/pacientes/1/avaliacoes/31/cancelar'){assert.ok(body.idempotencia);assert.equal(body.versao,'v31');assert.equal(body.motivo,'Aplicada no paciente errado');aplicadas=aplicadas.filter(a=>a.linha.avaliacaoId!==31);}
   await route.fulfill({json});
 });
 const contar=(metodo,caminho)=>pedidos.filter(x=>x.metodo===metodo&&x.p===caminho).length;
@@ -143,6 +143,12 @@ try{
   await page.locator('#dialogo').getByRole('button',{name:'Voltar',exact:true}).click();
   assert.equal(await page.locator('#dialogo').evaluate(d=>d.open),true,'voltar com respostas marcadas pergunta antes de descartar');
   await page.locator('#dialogo [data-continuar]').click();
+  // O Voltar do navegador (o do celular) também pergunta: as respostas marcadas não somem nem a pessoa sai do portal.
+  const endereco=page.url();await page.goBack();
+  await page.locator('#dialogo [data-continuar]').waitFor();
+  assert.equal(page.url(),endereco,'Voltar do navegador com a escala marcada fica no portal');
+  await page.locator('#dialogo [data-continuar]').click();
+  assert.equal(await page.getByLabel('Forte').isChecked(),true,'as respostas continuam marcadas');
   await page.getByLabel('Sem ajuda').check();
   await page.locator('#escala-obs').fill('Aplicada na sessão (fictício)');
   await page.getByRole('button',{name:'Gravar aplicação'}).dblclick();
@@ -153,8 +159,9 @@ try{
   assert.match(await page.locator('#erro-dialogo').textContent(),/Informe o motivo/);
   await page.getByLabel('Motivo do cancelamento').fill('Aplicada no paciente errado');
   await page.getByRole('button',{name:'Cancelar aplicação',exact:true}).click();
-  await page.getByText('Aplicação cancelada. O registro segue no histórico.').waitFor();
-  await page.locator('.historico-item.cancelada').waitFor();assert.equal(await page.locator('.historico-item.cancelada').count(),1);
+  await page.getByText('Aplicação cancelada. Ela fica guardada no prontuário, fora da curva.').waitFor();
+  // Como no app e na API: a cancelada sai da lista (a consulta do serviço não a traz).
+  await page.locator('[data-consultorio="cancelar-escala"][data-id="31"]').waitFor({state:'detached'});
   await page.locator('#escala-escolhida').selectOption('EVA');
   await page.waitForFunction(()=>document.querySelector('#escala-escolhida')?.value==='EVA');
   assert.ok(pedidos.some(x=>x.p==='/api/posto/pacientes/1/avaliacoes'&&x.q.includes('instrumento=EVA')));

@@ -1,7 +1,7 @@
 // As telas do Consultório no portal (dez/2026, issue #196): Minha semana, Prontuários, Exames,
 // Medicamentos e Meus números, e na ficha a Evolução da dor e as Avaliações. Os números, as frases e
 // de quem é a lista vêm prontos da API, que usa as mesmas regras do app Consultório; aqui só se desenha.
-export function criarConsultorio({estado,api,esc,dia,hora,montar,executar,recibo,limparRecibo,dialogo,toast,sairDaTela,nav,abrirFicha,abrirAtendimento}){
+export function criarConsultorio({estado,marcarDialogoSujo,api,esc,dia,hora,montar,executar,recibo,limparRecibo,dialogo,toast,sairDaTela,nav,abrirFicha,abrirAtendimento}){
   const erro='<p id="erro" class="erro" role="alert"></p>';
   const vazio=(titulo,texto)=>`<div class="vazio"><h2>${esc(titulo)}</h2>${texto?`<p>${esc(texto)}</p>`:''}</div>`;
   const tom=t=>['aviso','perigo','sucesso','info'].includes(t)?` tom-${t}`:'';
@@ -116,7 +116,7 @@ export function criarConsultorio({estado,api,esc,dia,hora,montar,executar,recibo
       ${r.instrumentos.length?`<div class="consultorio-barra"><label class="campo"><span>Escala</span><select id="escala-escolhida">${r.instrumentos.map(i=>`<option value="${esc(i.codigo)}" ${i.codigo===r.escolhido?'selected':''}>${esc(i.nome)}</option>`).join('')}</select></label><label class="opcao"><input id="escalas-todas" type="checkbox" ${r.todos?'checked':''}> Mostrar escalas de todas as especialidades</label></div>`:''}
       ${escolhido?`<p class="suave">${esc(escolhido.descricao)}</p>`:''}
       ${l?`<dl class="ficha-dados">${[['Primeira',l.primeira],['Atual',l.atual],['Diferença',l.ganho],['Faixa atual',l.faixa]].map(([t,v])=>`<div><dt>${t}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p>${esc(l.frase)}</p>${l.temCurva?curva([{nome:escolhido?.nome||'Escore',classe:'serie-depois',pontos:l.curva}],escolhido?.pontuacaoMaxima||10):''}`:''}
-      <h3>Aplicadas</h3>${r.aplicadas.length?r.aplicadas.map(a=>`<article class="historico-item${a.cancelada?' cancelada':''}"><span class="selo">${esc(a.linha.data)}${a.cancelada?' · cancelada':''}</span><h3>${esc(a.linha.instrumento)}</h3><p><strong>${esc(a.linha.pontuacao)}</strong> · ${esc(a.linha.faixa)}</p>${a.linha.temAlerta?`<p class="consultorio-aviso">${esc(a.linha.alerta)}</p>`:''}${a.linha.observacoes?`<p class="texto">${esc(a.linha.observacoes)}</p>`:''}${detalhe(a.linha.avaliacaoId)}${r.podeAplicar&&!a.cancelada?`<button class="discreto" data-consultorio="cancelar-escala" data-id="${a.linha.avaliacaoId}">Cancelar aplicação feita por engano</button>`:''}</article>`).join(''):'<p class="suave">Nenhuma aplicação ainda.</p>'}
+      <h3>Aplicadas</h3>${r.aplicadas.length?r.aplicadas.map(a=>`<article class="historico-item"><span class="selo">${esc(a.linha.data)}</span><h3>${esc(a.linha.instrumento)}</h3><p><strong>${esc(a.linha.pontuacao)}</strong> · ${esc(a.linha.faixa)}</p>${a.linha.temAlerta?`<p class="consultorio-aviso">${esc(a.linha.alerta)}</p>`:''}${a.linha.observacoes?`<p class="texto">${esc(a.linha.observacoes)}</p>`:''}${detalhe(a.linha.avaliacaoId)}${r.podeAplicar?`<button class="discreto" data-consultorio="cancelar-escala" data-id="${a.linha.avaliacaoId}">Cancelar aplicação feita por engano</button>`:''}</article>`).join(''):'<p class="suave">Nenhuma aplicação ainda.</p>'}
       <p class="suave consultorio-ressalva">${esc(r.ressalva)}</p></div>`;
   }
 
@@ -131,7 +131,7 @@ export function criarConsultorio({estado,api,esc,dia,hora,montar,executar,recibo
     const paciente=e.ficha.paciente.id;
     dialogo(`Aplicar ${esc(i.nome)}`,`<p class="suave">${esc(i.janela)}</p><label class="campo"><span>Data da aplicação</span><input id="escala-data" type="date" required max="${hojeIso()}" value="${hojeIso()}"></label>${i.itens.map((x,n)=>`<fieldset class="escala-item" data-item="${esc(x.codigo)}"><legend>${n+1}. ${esc(x.enunciado)}</legend>${x.opcoes.map(o=>`<label class="opcao"><input type="radio" name="item-${esc(x.codigo)}" value="${o.valor}"> ${esc(o.rotulo)}</label>`).join('')}</fieldset>`).join('')}<label class="campo"><span>Observações (opcional)</span><textarea id="escala-obs" maxlength="2000" rows="3"></textarea></label><p class="suave">Fonte: ${esc(i.fonte)}</p>`,'<button class="secundario" data-fechar>Voltar</button><button id="gravar-escala">Gravar aplicação</button>');
     const caixa=document.querySelector('#dialogo');
-    caixa.querySelectorAll('.escala-item input').forEach(input=>input.addEventListener('change',()=>{caixa.dataset.sujo='1';}));
+    caixa.querySelectorAll('.escala-item input').forEach(input=>input.addEventListener('change',marcarDialogoSujo));
     document.querySelector('#gravar-escala').onclick=()=>executar(async()=>{
       const respostas={};caixa.querySelectorAll('.escala-item').forEach(f=>{const marcado=f.querySelector('input:checked');if(marcado)respostas[f.dataset.item]=Number(marcado.value);});
       const faltam=i.itens.length-Object.keys(respostas).length,data=document.querySelector('#escala-data').value;
@@ -150,14 +150,14 @@ export function criarConsultorio({estado,api,esc,dia,hora,montar,executar,recibo
   function cancelarEscala(id){
     const e=estado(),a=e.avaliacoes?.aplicadas.find(x=>x.linha.avaliacaoId===id);if(!a)return;
     const paciente=e.ficha.paciente.id;
-    dialogo('Cancelar aplicação',`<p>${esc(a.linha.instrumento)} de ${esc(a.linha.data)}: ${esc(a.linha.pontuacao)}. A aplicação continua no histórico, marcada como cancelada.</p><label class="campo"><span>Motivo do cancelamento</span><textarea id="escala-motivo" required maxlength="500" rows="3" placeholder="Ex.: aplicada no paciente errado"></textarea></label>`,'<button class="secundario" data-fechar>Voltar</button><button id="confirmar-cancelamento" class="perigo-solido">Cancelar aplicação</button>');
+    dialogo('Cancelar aplicação',`<p>${esc(a.linha.instrumento)} de ${esc(a.linha.data)}: ${esc(a.linha.pontuacao)}. Ela sai da curva e desta lista e fica guardada no prontuário, com as respostas e este motivo.</p><label class="campo"><span>Motivo do cancelamento</span><textarea id="escala-motivo" required maxlength="500" rows="3" placeholder="Ex.: aplicada no paciente errado"></textarea></label>`,'<button class="secundario" data-fechar>Voltar</button><button id="confirmar-cancelamento" class="perigo-solido">Cancelar aplicação</button>');
     document.querySelector('#confirmar-cancelamento').onclick=()=>executar(async()=>{
       const motivo=document.querySelector('#escala-motivo').value.trim();
       if(!motivo){document.querySelector('#erro-dialogo').textContent='Informe o motivo do cancelamento.';document.querySelector('#escala-motivo').focus();return;}
       const chave='cancelar-escala-'+id;
       await api(`/posto/pacientes/${paciente}/avaliacoes/${id}/cancelar`,recibo(chave,{versao:a.versao,motivo}));
       limparRecibo(chave);const caixa=document.querySelector('#dialogo');caixa.dataset.sujo='';caixa.close();
-      await abrirFicha(paciente,'avaliacoes');toast('Aplicação cancelada. O registro segue no histórico.',true);
+      await abrirFicha(paciente,'avaliacoes');toast('Aplicação cancelada. Ela fica guardada no prontuário, fora da curva.',true);
     });
   }
 

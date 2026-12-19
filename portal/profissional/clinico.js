@@ -49,7 +49,9 @@ function perguntarDescarte(){
   caixa.querySelector('[data-descartar]').onclick=()=>{dialog.dataset.sujo='';dialog.close();};
   caixa.querySelector('[data-continuar]').focus();
 }
-dialog.addEventListener('input',e=>{if(!e.target.closest?.('.dialogo-corpo')||e.target.tagName==='SELECT'||['search','password','checkbox','radio'].includes(e.target.type)||e.target.closest('[data-sem-descarte]'))return;dialog.dataset.sujo='1';if(!historicoDialogo){historicoDialogo=true;history.pushState({dialogoClinica:true},'');}});
+// Também para quem conta marcações como preenchimento (as respostas de uma escala): Esc e Voltar perguntam igual.
+function marcarDialogoSujo(){dialog.dataset.sujo='1';if(!historicoDialogo){historicoDialogo=true;history.pushState({dialogoClinica:true},'');}}
+dialog.addEventListener('input',e=>{if(!e.target.closest?.('.dialogo-corpo')||e.target.tagName==='SELECT'||['search','password','checkbox','radio'].includes(e.target.type)||e.target.closest('[data-sem-descarte]'))return;marcarDialogoSujo();});
 dialog.addEventListener('cancel',e=>{if(dialogoSujo()){e.preventDefault();perguntarDescarte();}});
 dialog.addEventListener('close',()=>{dialog.dataset.sujo='';if(historicoDialogo){historicoDialogo=false;ignorarPop=true;history.back();}});
 window.addEventListener('popstate',()=>{if(ignorarPop){ignorarPop=false;return;}if(dialogoSujo()){history.pushState({dialogoClinica:true},'');historicoDialogo=true;perguntarDescarte();}});
@@ -95,7 +97,8 @@ async function api(path,body,opcoes={}){
   try {
   const g=geracao;let r;
   try{r=await fetch('/api'+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json','X-CSRF-TOKEN':estado.csrf},body:body===undefined?undefined:JSON.stringify(body)});}
-  catch{throw new Error('Não foi possível confirmar o envio. Confira a conexão e tente novamente; o mesmo envio será reutilizado.');}
+  // Leitura não envia nada: a frase do reenvio só vale para o POST.
+  catch{throw new Error(body===undefined?'Não foi possível carregar. Confira a conexão e tente novamente.':'Não foi possível confirmar o envio. Confira a conexão e tente novamente; o mesmo envio será reutilizado.');}
   if(g!==geracao)throw new Error('O acesso mudou. Entre novamente.');
   const data=r.status===204?null:await r.json().catch(()=>null);
   if(!r.ok){if(!opcoes.entrada&&(r.status===401||r.status===403)){limpar();entrada();desproteger();}const falha=new Error(data?.erro||(r.status===429?'Aguarde um minuto antes de tentar novamente.':'Não foi possível concluir. Tente novamente.'));falha.status=r.status;falha.servidor=typeof data?.erro==='string'?data.erro:undefined;throw falha;}
@@ -557,7 +560,7 @@ const posto=criarPosto({aoAbrirAba:()=>consultorio.preencherFicha(),estado:()=>e
 criarContinuidade({estado:()=>estado,api,recibo,esc,dialogo:abrirDialogo,executar,toast,recarregar:id=>posto.infusao(id)});
 const biblioteca=criarBibliotecaModelos({estado:()=>estado,api,esc,montar,executar,recibo,limparRecibo:chave=>envios.delete(chave),toast,sairDaTela,confirmar,vias});
 document.querySelector('#nav-pendencias').onclick=()=>sairDaTela(()=>posto.pendencias());
-const consultorio=criarConsultorio({estado:()=>estado,api,esc,dia,hora,montar,executar,recibo,limparRecibo:chave=>envios.delete(chave),dialogo:abrirDialogo,toast,sairDaTela,nav:()=>posto.nav(),abrirFicha:(id,aba)=>posto.ficha(id,0,aba),abrirAtendimento:abrir});
+const consultorio=criarConsultorio({estado:()=>estado,marcarDialogoSujo,api,esc,dia,hora,montar,executar,recibo,limparRecibo:chave=>envios.delete(chave),dialogo:abrirDialogo,toast,sairDaTela,nav:()=>posto.nav(),abrirFicha:(id,aba)=>posto.ficha(id,0,aba),abrirAtendimento:abrir});
 document.querySelector('#nav-semana').onclick=()=>sairDaTela(()=>consultorio.semana());
 document.querySelector('#nav-numeros').onclick=()=>sairDaTela(()=>consultorio.numeros());
 document.querySelector('#nav-prontuarios').onclick=()=>sairDaTela(()=>consultorio.prontuarios());

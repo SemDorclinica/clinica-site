@@ -65,11 +65,11 @@
 .consultorio-tabela td{padding:var(--table-cell-pad);border-top:1px solid var(--borda)}
 .consultorio-tabela td.aliviou{color:var(--sucesso-forte);font-weight:600}
 
-/* Avaliações: cancelada fica no histórico, apagada; o pop-out de aplicar usa um bloco por item. */
-.historico-item.cancelada{background:var(--cinza-50)}
-.historico-item.cancelada h3{text-decoration:line-through}
+/* Avaliações: o pop-out de aplicar usa um bloco por item. */
 .historico-item details{margin-top:var(--space-2)}
 .historico-item summary{cursor:pointer;color:var(--acento);font-weight:600}
 .escala-item{margin:0 0 var(--space-3);padding:var(--space-3);border:1px solid var(--borda);border-radius:var(--radius-control)}
 .escala-item legend{padding:0 4px;font-weight:600}
-.opcao{display:flex;align-items:center;gap:8px;min-height:36px}
+.opcao{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0;font-weight:500}
+/* Sem isto o rádio herda width:100% de clinico.css e encolhe de tamanho diferente a cada linha. */
+.opcao input{flex:none;width:20px;height:20px;min-height:20px;margin:2px 0 0;padding:0;accent-color:var(--acento)}
