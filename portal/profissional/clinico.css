@@ -247,3 +247,9 @@ body:has(dialog[open]){overflow:hidden}
    DIGITA ele fica preso embaixo — acima do teclado, porque o viewport encolhe com ele
    (interactive-widget=resizes-content no index.html). */
 @media(max-width:900px){main:has(textarea:focus,input:not([type=checkbox]):not([type=radio]):focus) .rodape-editor{position:sticky;bottom:0;padding:8px 16px}main:has(textarea:focus,input:not([type=checkbox]):not([type=radio]):focus) .rodape-editor small{display:none}}
+/* Evolução pendente (dez/2026): o paciente chegou num dia anterior e a evolução não foi salva. */
+.evolucao-pendente{margin:0 0 var(--space-6);padding:var(--space-4) var(--space-6);border:1px solid var(--borda);border-radius:var(--radius-card);background:var(--aviso-suave);color:var(--aviso-texto)}
+.evolucao-pendente-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap}
+.evolucao-pendente-lista{list-style:none;margin:var(--space-3) 0 0;padding:0}
+.evolucao-pendente-lista li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--borda);color:var(--texto-primario)}
+.evolucao-pendente-lista li>span{min-width:0}

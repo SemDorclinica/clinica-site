@@ -32,7 +32,7 @@ await page.route('**/api/**',async route=>{
   else if(url.pathname==='/api/clinico/a1')json={habilitado:false,cadastrado:false};
   else if(url.pathname==='/api/clinico/safeid')json={habilitado:false};
   else if(url.pathname==='/api/posto/modelos-documento')json=[{id:1,nome:'Modelo fictício',tipo:'Receita',corpo:'Texto de modelo fictício',itens:[]}];
-  else if(url.pathname==='/api/clinico/dia')json={data:'2026-09-16',profissional:registro.profissional,horarios:[{id:registro.agendamento.id,nome:registro.paciente.nome,dataHora:registro.agendamento.dataHora,nascimento:registro.paciente.nascimento,modalidade:'AcupunturaSimples',finalizado:registro.agendamento.finalizado}]};
+  else if(url.pathname==='/api/clinico/dia')json={data:'2026-09-16',profissional:registro.profissional,horarios:[{id:registro.agendamento.id,nome:registro.paciente.nome,dataHora:registro.agendamento.dataHora,nascimento:registro.paciente.nascimento,modalidade:'AcupunturaSimples',finalizado:registro.agendamento.finalizado}],evolucoesPendentes:{total:1,sessoes:[{id:registro.agendamento.id,pacienteId:registro.agendamento.pacienteId,paciente:registro.paciente.nome,dataHora:'2026-09-15T14:00:00',modalidade:'Acupuntura simples',semConclusao:true,concluidaPeloSistema:false}]}};
   else if(url.pathname.endsWith('/pdf')){await route.fulfill({contentType:'application/pdf',body:await readFile('ferramentas/fixtures/infusao-ficticia.pdf')});return;}
   else if(url.pathname.endsWith('/materiais')){
     if(body){
@@ -99,6 +99,10 @@ try{
   await page.evaluate(()=>document.documentElement.style.fontSize='');
   await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/agenda-clinica-desktop.png',fullPage:true});await page.setViewportSize({width:820,height:1180});
   assert.equal(await page.locator('img[src="x"]').count(),0,'Nome do paciente não vira HTML');
+  // Evolução pendente (dez/2026): o aviso de dia anterior, com o Evoluir agora, sem menção a guia.
+  await page.getByText('Você tem 1 atendimento de dia anterior sem evolução. Evolua para que ele conte no seu repasse.',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:/Evoluir agora/}).count(),1);
+  assert.equal(await page.locator('.evolucao-pendente').getByText(/guia/i).count(),0);
   await page.getByRole('button',{name:'Atender'}).click();await page.getByRole('button',{name:'Copiar última evolução'}).waitFor();
   await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/atendimento-clinico-desktop.png',fullPage:true});await page.setViewportSize({width:820,height:1180});
   await page.getByRole('button',{name:'Copiar última evolução'}).click();
@@ -192,7 +196,7 @@ try{
   liberarAtividade();bloquearAtividade=false;
   await page.getByText(/Não foi possível confirmar o envio/).waitFor();
   await page.getByRole('button',{name:'Salvar e concluir atendimento',exact:true}).click();
-  await page.getByText('Sessão salva e concluída. 1 guia(s) aplicável(is).',{exact:true}).waitFor();
+  await page.getByText('Sessão salva e concluída.',{exact:true}).waitFor();
   assert.equal(salvos[0].idempotencia,salvos[1].idempotencia);assert.equal(salvos[1].evolucao.mapa.pontos.length,1);assert.equal(salvos[1].evolucao.evaAntes,6);
   assert.equal(salvos.at(-1).consumo,undefined);
   assert.equal(materiaisConsultas,0,'Conclusão não consulta estoque');
@@ -238,7 +242,7 @@ try{
   await page.getByText(registro.pendenciaConclusao,{exact:true}).waitFor();
   assert.equal(await page.locator('[data-acao=finalizar]').count(),0);
   await page.getByRole('button',{name:'Salvar e concluir atendimento',exact:true}).click();
-  await page.getByText('Sessão salva e concluída. 1 guia(s) aplicável(is).',{exact:true}).waitFor();
+  await page.getByText('Sessão salva e concluída.',{exact:true}).waitFor();
   assert.equal(salvos.at(-1).finalizar,false);
   assert.equal(salvos.at(-1).houveEnfermagem,null);assert.equal(salvos.at(-1).concluirAoSalvar,true);assert.equal(registro.agendamento.finalizado,true);await page.getByText(registro.pendenciaConclusao,{exact:true}).waitFor();
   modo='paciente';await alternar();await page.getByRole('button',{name:'Entrar',exact:true}).waitFor();
