@@ -1,5 +1,5 @@
 import {continuidadeAtiva} from './continuidade.js';
-// Registros de enfermagem preservam a sessão médica; conclusão e guias ficam com o médico.
+// Registros de enfermagem preservam a sessão médica; a conclusão fica com o médico.
 export function criarFluxoEnfermagem({estado,api,esc,dia,executar,recibo,formulario,campo,area,val,salvar,infusao,limparRecibo,toast}){
   const hoje=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
   const select=(id,titulo,opcoes)=>`<label class="campo"><span>${titulo}</span><select id="${id}" aria-label="${titulo}" required>${opcoes}</select></label>`;
@@ -36,7 +36,7 @@ export function criarFluxoEnfermagem({estado,api,esc,dia,executar,recibo,formula
   function vinculo(){const v=val('en-sessao');if(!v||document.querySelector('#en-sessao').disabled)throw new Error('Escolha a sessão ou informe que o registro é avulso.');return v==='avulso'?null:Number(v);}
   async function vincular(id){
     const f=estado().ficha,n=f.enfermagem.find(e=>e.id===id),p=f.paciente.id;
-    formulario('Vincular evolução à sessão',`<p>Observação de ${dia(n.data)}. O vínculo preserva a data original, a conclusão do médico e as guias existentes.</p>${campo('en-data','Data da sessão',n.data,'date','required')}${sessao()}${area('en-motivo','Motivo do vínculo','',500)}`,()=>{const agendamentoId=vinculo();if(!agendamentoId)throw new Error('Escolha a sessão à qual pertence a evolução.');return salvar(`/posto/pacientes/${p}/enfermagem/${id}/vincular`,'vinculo-enfermagem-'+id,{agendamentoId,motivo:val('en-motivo')},p,'enfermagem');},'Vincular à sessão original');
+    formulario('Vincular evolução à sessão',`<p>Observação de ${dia(n.data)}. O vínculo preserva a data original e a conclusão do médico.</p>${campo('en-data','Data da sessão',n.data,'date','required')}${sessao()}${area('en-motivo','Motivo do vínculo','',500)}`,()=>{const agendamentoId=vinculo();if(!agendamentoId)throw new Error('Escolha a sessão à qual pertence a evolução.');return salvar(`/posto/pacientes/${p}/enfermagem/${id}/vincular`,'vinculo-enfermagem-'+id,{agendamentoId,motivo:val('en-motivo')},p,'enfermagem');},'Vincular à sessão original');
     await carregarSessoes(p,'en-data');
   }
   async function registrarInfusao(anterior=null){

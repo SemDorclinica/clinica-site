@@ -75,7 +75,7 @@ a assinatura com certificado real não é executada na demonstração. Os comand
 O médico usa “Salvar sessão”, que conclui a parte médica e faz a sessão contar.
 Em BSV e BSV + acupuntura, a evolução de enfermagem ausente continua pendente e pode
 ser registrada depois. “Salvar sessão” na enfermagem salva somente suas observações,
-preservando a conclusão médica e as guias. O formulário tem uma data e uma sessão,
+preservando a conclusão médica. O formulário tem uma data e uma sessão,
 dois blocos iniciais de hora/evolução e permite adicionar ou remover blocos (até 20
 por envio). Cada bloco preenchido gera uma evolução própria com autoria, sinais e
 intercorrência próprios. Blocos vazios são ignorados; os preenchidos são gravados

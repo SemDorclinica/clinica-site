@@ -4,13 +4,13 @@
 // R5-D10/R4-1: janela com algo digitado pergunta antes de fechar (Voltar, ✕ e Esc).
 // R1-D16: as Pendências lembram a prescrição de infusão em rascunho e levam à Fila de infusões.
 // R5-D11: a fila da médica diz quantos registros externos aguardam a enfermagem.
-// R8-D11: "sem app" vem explicado no resumo das guias. Dados fictícios.
+// Dez/2026: o resumo da sessão não fala de guia (o dono: "Qualquer menção a guia não precisa"). Dados fictícios.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
-import {explicarSemApp} from '../portal/profissional/confirmacoes.js';
+import {resumoFaturamento} from '../portal/profissional/confirmacoes.js';
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost'),file=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname;
   if(!/^\/(profissional\/|marca\/)[a-zA-Z0-9/._-]+$/.test(file)&&!['/portal.js','/portal.css'].includes(file)){res.writeHead(404).end();return;}
@@ -38,9 +38,10 @@ await page.route('**/api/**',async route=>{
   await route.fulfill({json});
 });
 try{
-  // R8-D11 — a explicação é da tela, o texto do faturamento continua o mesmo
-  assert.match(explicarSemApp('Paciente sem app: 2º código (acupuntura) não é possível.'),/sem app \(não tem o aplicativo do convênio, que autoriza o 2º código\)/);
-  assert.equal(explicarSemApp(explicarSemApp('sem app')),explicarSemApp('sem app'),'não explica duas vezes');
+  // Dez/2026 — o resumo da sessão mostra convênio, avisos e cobrança; as guias que a API ainda manda não aparecem
+  const resumo=resumoFaturamento({previa:true,convenioNome:'Convênio fictício',avisos:['Carteirinha não informada.'],guias:[{tipo:'Acupuntura',ordem:'Primeiro',situacao:'Aberto'}]},t=>String(t),d=>d,h=>h);
+  assert.match(resumo,/Convênio desta sessão/);assert.match(resumo,/Carteirinha não informada/);
+  assert.doesNotMatch(resumo,/guia/i,'nenhuma menção a guia no resumo da sessão');
   // R9-A4 — antes do JavaScript, a tela já mostra a barra de espera
   const html=await readFile('portal/profissional/index.html','utf8');
   assert.match(html,/class="barra-espera"/);assert.match(html,/A conexão está lenta/);
