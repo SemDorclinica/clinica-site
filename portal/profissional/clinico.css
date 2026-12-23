@@ -210,9 +210,9 @@ dialog:has(#en-observacoes) .dialogo-cabecalho,dialog:has(#en-observacoes) .dial
 
 /* Diálogo de assinatura (nov/2026, QA de design): o corpo rola e as ações ficam sempre à vista; em 390 px o
    "Continuar assinatura" ficava abaixo da dobra do diálogo. */
-dialog[open]:has(#confirmar-prescricao){display:flex;flex-direction:column;overflow:hidden}
-dialog:has(#confirmar-prescricao) .dialogo-corpo{overflow-y:auto;min-height:0;flex:1}
-dialog:has(#confirmar-prescricao) .dialogo-cabecalho,dialog:has(#confirmar-prescricao) .dialogo-acoes{flex-shrink:0;background:white}
+dialog[open]:has(#confirmar-prescricao),dialog[open]:has(.comparacao){display:flex;flex-direction:column;overflow:hidden}
+dialog:has(#confirmar-prescricao) .dialogo-corpo,dialog:has(.comparacao) .dialogo-corpo{overflow-y:auto;min-height:0;flex:1}
+dialog:has(#confirmar-prescricao) .dialogo-cabecalho,dialog:has(#confirmar-prescricao) .dialogo-acoes,dialog:has(.comparacao) .dialogo-cabecalho,dialog:has(.comparacao) .dialogo-acoes{flex-shrink:0;background:white}
 #endereco-assinatura>.grade{margin-top:8px}
 .sprite-icones{position:absolute}.problemas-descartados{padding:16px 0;border-bottom:1px solid var(--borda)}.problemas-descartados summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding:8px 0}
 .aviso-correcao{margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--aviso-suave);color:var(--aviso-texto);font-size:.8125rem}
@@ -247,3 +247,12 @@ body:has(dialog[open]){overflow:hidden}
    DIGITA ele fica preso embaixo — acima do teclado, porque o viewport encolhe com ele
    (interactive-widget=resizes-content no index.html). */
 @media(max-width:900px){main:has(textarea:focus,input:not([type=checkbox]):not([type=radio]):focus) .rodape-editor{position:sticky;bottom:0;padding:8px 16px}main:has(textarea:focus,input:not([type=checkbox]):not([type=radio]):focus) .rodape-editor small{display:none}}
+/* D255: o texto gravado ao lado do texto de quem está no posto; no celular, um embaixo do outro. */
+.comparacao{margin-top:var(--space-6)}
+.comparacao section+section{margin-top:var(--space-6);padding-top:var(--space-6);border-top:1px solid var(--borda)}
+.comparacao h3{margin:0 0 var(--space-3)}
+.comparacao .grade{gap:var(--space-4) var(--space-6)}
+.comparacao .texto{margin:var(--space-1) 0 0}
+/* A recusa do Salvar aparece junto do botão: com a evolução comprida ela ficava abaixo da tela. */
+.rodape-editor>.erro{flex-basis:100%;margin:0}
+.rodape-editor>.erro:empty{display:none}
