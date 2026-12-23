@@ -256,3 +256,6 @@ body:has(dialog[open]){overflow:hidden}
 /* A recusa do Salvar aparece junto do botão: com a evolução comprida ela ficava abaixo da tela. */
 .rodape-editor>.erro{flex-basis:100%;margin:0}
 .rodape-editor>.erro:empty{display:none}
+/* D275: com a recusa escrita, o rodapé fica preso até a pessoa mexer no que faltou. Ao tocar em Salvar o foco sai do
+   campo, e o rodapé voltaria para o fim da página, com a frase fora da tela. */
+.rodape-editor:has(>.erro:not(:empty)){position:sticky;bottom:0}

@@ -26,8 +26,8 @@ export async function abrirObservacoesEnfermagem({paciente,nome,registros,sessao
             <fieldset class="en-alergias"><legend>Paciente relata alergias?</legend><label><input type="radio" name="en-alergia-resposta" value="sim"> Sim</label><label><input type="radio" name="en-alergia-resposta" value="nao"> Não</label></fieldset>
             ${campo('en-alergia','Se sim, descreva o agente observado','','text','maxlength="300" disabled placeholder="Ex.: dipirona"')}<p id="en-alergia-origem" class="suave" hidden>Alergia trazida da chegada. Confira e ajuste se necessário.</p>
             <button type="button" class="secundario" id="en-adicionar-observacao">Adicionar observação</button><p class="suave">Outra observação, com seu próprio horário, na mesma sessão.</p><div id="en-observacoes"></div></div>
-        </form></section><p id="erro" class="erro" role="alert"></p>
-      <footer class="rodape-editor"><small id="situacao-gravacao">Sem alterações salvas nesta sessão.</small><div class="acoes"><button type="submit" form="en-form" id="en-salvar" disabled>Salvar chegada</button></div></footer>
+        </form></section>
+      <footer class="rodape-editor"><p id="erro" class="erro" role="alert"></p><small id="situacao-gravacao">Sem alterações salvas nesta sessão.</small><div class="acoes"><button type="submit" form="en-form" id="en-salvar" disabled>Salvar chegada</button></div></footer>
     </section>`);
   const painelTermos=document.querySelector('#en-painel-termos');
   function mostrarTermos(abrir){
