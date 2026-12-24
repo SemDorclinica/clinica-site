@@ -4,10 +4,10 @@ Esta interface requer a API com `ResumoAtendimentoTablet`, `EdicaoFichaTablet`,
 `RascunhosTablet`, `RegistrosFichaTablet`, `AnexosFichaTablet` e `PendenciasPostoTablet`
 do repositório Clinica. Interface e API devem ser promovidas no mesmo pacote.
 
-O atendimento mostra protocolo e guias persistidos, avisos de convênio e situação
-operacional da recepção. Salvar evolução continua disponível com convênio a definir;
-concluir exige o cadastro definido. Conclusão clínica, baixa de guia e recebimento
-são estados diferentes. A cobrança e a movimentação financeira ficam no sistema
+O atendimento mostra o protocolo, os avisos de convênio e carteirinha e a situação
+operacional da recepção; a situação das guias é do Faturamento e não aparece aqui
+(dez/2026). Salvar evolução continua disponível com convênio a definir; concluir
+exige o cadastro definido. Conclusão clínica e recebimento são estados diferentes. A cobrança e a movimentação financeira ficam no sistema
 Clínica, conforme o perfil de acesso.
 
 A ficha permite anamnese e histórico, medidas, problemas/alergias, exames,

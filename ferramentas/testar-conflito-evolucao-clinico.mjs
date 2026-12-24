@@ -61,7 +61,7 @@ async function abrirSessao({width,height,concluida,mandaVersao,copia=true}){
   await page.goto(`http://127.0.0.1:${server.address().port}/profissional/?posto`);
   await page.getByLabel('Usuário',{exact:true}).fill('ficticio');await page.getByLabel('Senha',{exact:true}).fill('ficticia');await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.getByRole('button',{name:'Atender'}).first().click();await page.locator('[data-campo="textoEvolucao"]').waitFor();
-  return {page,contexto,gestaoGrava,salvos,erros};
+  return {page,contexto,registro,gestaoGrava,salvos,erros};
 }
 const naTela=(page,seletor)=>page.locator(seletor).evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;});
 const dialogo=page=>page.locator('#dialogo');
@@ -110,6 +110,13 @@ try{
     const {page,contexto,gestaoGrava}=await abrirSessao({width:1366,height:768,concluida:true,mandaVersao:true});
     gestaoGrava();await page.locator('[data-acao="salvar"]').click();await page.getByText('Este é o registro gravado').waitFor();
     assert.equal(await page.locator('[data-campo="textoEvolucao"]').inputValue(),daGestao);assert.equal(await dialogo(page).evaluate(d=>d.open),false);await contexto.close();
+  }
+  { // O sistema concluiu a sessão sem evolução: não há outro texto gravado, então o posto não fala em dois textos.
+    const {page,contexto,registro,salvos}=await abrirSessao({width:1366,height:768,concluida:true,mandaVersao:false});
+    await page.locator('[data-campo="textoEvolucao"]').fill(meu);registro.agendamento.finalizado=true;registro.agendamento.evolucaoQueFalta=true;
+    await page.locator('[data-acao="salvar"]').click();await page.locator('#erro').filter({hasText:'já foi concluído'}).waitFor();
+    assert.equal(salvos.length,1);assert.equal(await dialogo(page).evaluate(d=>d.open),false);assert.equal(await page.locator('[data-acao="ver-conflito"]').count(),0);
+    assert.equal(await page.locator('[data-campo="textoEvolucao"]').inputValue(),meu);await contexto.close();
   }
   { // Sem área de transferência: o texto da pessoa fica selecionado e a janela diz o que fazer.
     const {page,contexto,gestaoGrava}=await abrirSessao({width:390,height:844,concluida:true,mandaVersao:true,copia:false});

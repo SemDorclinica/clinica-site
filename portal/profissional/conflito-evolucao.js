@@ -46,7 +46,7 @@ export function criarConflitoEvolucao({estado,api,esc,campos,dialogo,dialog,exec
     const atual=await api('/clinico/atendimentos/'+id).catch(()=>null),s=estado();
     if(s.registro?.agendamento.id!==id)return false;
     const gravada=e.versaoAtual??atual?.evolucao??null,base=s.registro.evolucao;
-    const concluido=atual?!!atual.agendamento.finalizado:/concluíd/i.test(e.message||'');
+    const concluido=atual?!!atual.agendamento.finalizado&&!atual.agendamento.evolucaoQueFalta:/concluíd/i.test(e.message||'');
     if(!concluido&&(!gravada||gravada.id===base?.id&&gravada.versao===base?.versao))return false;
     // Quem não escreveu nada não tem o que perder: a tela passa a mostrar o que está gravado.
     if(atual&&!camposDiferentes(rotulos,base,s.rascunho).length&&JSON.stringify(base?.mapa??null)===JSON.stringify(s.rascunho.mapa??null)){await reabrir(id);toast('Esta sessão mudou em outro acesso. Este é o registro gravado.');return true;}

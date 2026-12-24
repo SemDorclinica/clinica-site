@@ -6,8 +6,17 @@ esta pasta junto do site institucional: ela faz parte do pacote `portal-release`
 
 O profissional vê sua agenda, evolução, histórico, prescrições em texto livre,
 infusões e mapa corporal. Copiar traz conteúdo para revisão; salvar mantém o
-registro anterior. Ao salvar a sessão médica, conclui o atendimento e gera as guias aplicáveis.
+registro anterior. Ao salvar a sessão médica, conclui o atendimento e a sessão passa a contar nos valores.
 Modelos de pontos cadastrados aqui ficam vinculados ao paciente.
+
+**Evolução pendente (dez/2026).** No Meu dia de hoje, o `GET /api/clinico/dia` traz
+`evolucoesPendentes` (`total` e até 50 `sessoes`): dias anteriores em que o paciente chegou
+e a evolução não foi salva, a mesma lista do Meu dia do Consultório. O portal mostra o aviso
+"Você tem N atendimentos de dias anteriores sem evolução. Evolua para que contem no seu repasse."
+com **Evoluir agora**. Salvar a evolução de um dia anterior conclui o atendimento no servidor
+com a data do horário. A sessão que o sistema concluiu sem evolução (`evolucaoQueFalta` no
+atendimento) continua aberta só para a evolução que faltava; o botão vira **Salvar evolução**.
+Em **Minhas pendências** elas aparecem em "Concluídas pelo sistema sem evolução".
 
 ## Áreas de trabalho
 
@@ -63,10 +72,10 @@ a assinatura com certificado real não é executada na demonstração. Os comand
 
 ## Enfermagem e conclusão da sessão
 
-O médico usa “Salvar sessão”, que conclui a parte médica e gera as guias aplicáveis.
+O médico usa “Salvar sessão”, que conclui a parte médica e faz a sessão contar.
 Em BSV e BSV + acupuntura, a evolução de enfermagem ausente continua pendente e pode
 ser registrada depois. “Salvar sessão” na enfermagem salva somente suas observações,
-preservando a conclusão médica e as guias. O formulário tem uma data e uma sessão,
+preservando a conclusão médica. O formulário tem uma data e uma sessão,
 dois blocos iniciais de hora/evolução e permite adicionar ou remover blocos (até 20
 por envio). Cada bloco preenchido gera uma evolução própria com autoria, sinais e
 intercorrência próprios. Blocos vazios são ignorados; os preenchidos são gravados
