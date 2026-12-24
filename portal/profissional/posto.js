@@ -5,6 +5,7 @@ import {criarExecucaoDireta} from './execucao-direta.js';
 import {etapasDaFila} from './etapas-infusao.js';
 import {criarFilaEnfermagem} from './fila-enfermagem.js';
 import {criarEdicaoFicha} from './ficha-edicao.js';
+import {quantidade} from './contagem.js';
 import {assinaturasInfusao,rotuloPrescricao,estadoAssinaturas} from './confirmacoes.js';
 // As regras de acesso e de conclusão são conferidas novamente pela API.
 export function criarPosto({estado,api,esc,dia,hora,montar,executar,recibo,abrir,dialogo,confirmar,toast,textoDocumento,assinar,abrirPdf,sairDaTela,abrirImagem,atualizarDocumentos,limparRecibo}){
@@ -17,7 +18,6 @@ export function criarPosto({estado,api,esc,dia,hora,montar,executar,recibo,abrir
   const vital=(n,k,t,u)=>{const v=n[k];if(v===null||v===undefined||v==='')return '';const fora=(n.foraDaFaixa||[]).includes(k);return `<div${fora?' class="fora-da-faixa"':''}><dt>${esc(t)}</dt><dd>${esc(v)} ${esc(u)}${fora?' <strong>· fora da faixa</strong>':''}</dd></div>`;};
   const texto=(t,v)=>v?`<h3>${esc(t)}</h3><p class="texto">${esc(v)}</p>`:'';
   const data=v=>v?dia(v):'Não informado';
-  const quantidade=(n,um,varios)=>`${n} ${n===1?um:varios}`;
   const avisoAssinatura=(id,safeid=false)=>`<p class="aviso-assinatura" id="${id}" role="status">${safeid?'A1 indisponível neste acesso: a assinatura de infusões aguarda o A1. Receitas e documentos podem ser assinados com o SafeID.':'A1 indisponível neste acesso. Confira o PDF; a assinatura será liberada quando o serviço estiver disponível.'} Se o aviso persistir, informe o suporte da clínica.</p>`;
   // Nomes internos (enum da API) viram rótulo de tela (homologação dez/2026, Clínico D1).
   const rotuloModalidade=m=>({AcupunturaSimples:'Acupuntura (apenas)',AcupunturaComEletro:'Acupuntura + eletroacupuntura',BsvComAcupuntura:'BSV + acupuntura',BsvApenas:'BSV (apenas)',Consulta:'Consulta'})[m]||m;
