@@ -7,6 +7,7 @@ export function criarPlanejamentoEnfermagem({estado,api,esc,dia,hora,montar,exec
   const nomeDia=d=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z')).replace('.','');
   const icone='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 9 15M22 2l-7 20-4-9-9-4 20-7Z"/></svg>';
   const rotulo=s=>({Novo:'Enviado à recepção',Visto:'Visto pela recepção',Encerrado:'Aviso encerrado',Retirado:'Retirado',Expirado:'Expirado'})[s]||s;
+  const contar=(n,um,varios)=>`${n} ${n===1?um:varios}`;
   let data=hoje(),semana=segunda(data),dias=[],periodo=null,geracao=0,pagina=0;
   const vigente=(g,e)=>g===geracao&&estado()===e&&e.pagina==='planejamento-enfermagem';
   function invalidar(){geracao++;}
@@ -41,7 +42,7 @@ export function criarPlanejamentoEnfermagem({estado,api,esc,dia,hora,montar,exec
   }
   function renderSemana(){
     const el=document.querySelector('#en-semana');if(!el)return;
-    el.innerHTML=dias.map(d=>`<button type="button" data-en-dia="${d.dia}" aria-pressed="${d.dia===data}" class="planejamento-dia-botao" aria-label="${esc(nomeDia(d.dia))}, ${dia(d.dia)}, ${d.total} agendados"><span class="en-dia-semana">${esc(nomeDia(d.dia))}${d.dia===hoje()?'<small>Hoje</small>':''}</span><strong>${d.dia.slice(8,10)}</strong><span class="en-dia-total">${d.total} <span>agendados</span></span><span class="en-dia-modalidades">${d.bsv} BSV<br>${d.bsvAcupuntura} BSV + acup.</span>${d.bloqueios?'<span class="en-dia-bloqueio">Com bloqueio</span>':''}</button>`).join('');
+    el.innerHTML=dias.map(d=>`<button type="button" data-en-dia="${d.dia}" aria-pressed="${d.dia===data}" class="planejamento-dia-botao" aria-label="${esc(nomeDia(d.dia))}, ${dia(d.dia)}, ${contar(d.total,'agendado','agendados')}"><span class="en-dia-semana">${esc(nomeDia(d.dia))}${d.dia===hoje()?'<small>Hoje</small>':''}</span><strong>${d.dia.slice(8,10)}</strong><span class="en-dia-total">${d.total} <span>${d.total===1?'agendado':'agendados'}</span></span><span class="en-dia-modalidades">${d.bsv} BSV<br>${d.bsvAcupuntura} BSV + acup.</span>${d.bloqueios?'<span class="en-dia-bloqueio">Com bloqueio</span>':''}</button>`).join('');
     el.querySelectorAll('[data-en-dia]').forEach(b=>b.onclick=()=>executar(async()=>{data=b.dataset.enDia;document.querySelector('#en-data').value=data;renderSemana();await carregarDia();}));
   }
   async function carregarDia(novaPagina=0){
@@ -60,7 +61,7 @@ export function criarPlanejamentoEnfermagem({estado,api,esc,dia,hora,montar,exec
   function renderDia(){
     const r=periodo;
     document.querySelector('#en-solicitar').disabled=data<r.atualizadoEm.slice(0,10);
-    document.querySelector('#planejamento-periodo').innerHTML=`<div class="en-dia-resumo"><strong>${r.total} agendados</strong><span>${r.bsv} BSV · ${r.bsvAcupuntura} BSV + acupuntura · ${r.outrasModalidades} outras modalidades</span><small>Atualizado às ${hora(r.atualizadoEm)}</small></div>
+    document.querySelector('#planejamento-periodo').innerHTML=`<div class="en-dia-resumo"><strong>${contar(r.total,'agendado','agendados')}</strong><span>${r.bsv} BSV · ${r.bsvAcupuntura} BSV + acupuntura · ${contar(r.outrasModalidades,'outra modalidade','outras modalidades')}</span><small>Atualizado às ${hora(r.atualizadoEm)}</small></div>
       ${r.bloqueios.length?`<div class="planejamento-alerta"><strong>Bloqueios neste dia</strong><ul>${r.bloqueios.map(b=>`<li>${hora(b.inicio)}–${hora(b.fim)} · ${esc(b.recurso)}</li>`).join('')}</ul></div>`:''}
       ${r.horarios.length?`<ol class="en-agenda-pacientes">${r.horarios.map(h=>`<li><div class="en-agenda-hora"><strong>${hora(h.inicio)}</strong><span>até ${hora(h.fim)}</span></div><div class="en-agenda-paciente"><h3>${esc(h.paciente)}</h3><p>${esc(h.medico)} · ${esc(h.sala)}</p></div><div class="en-agenda-modalidade"><span>${esc(h.modalidade)}</span><small>${esc(h.situacao)}</small></div></li>`).join('')}</ol>`:'<div class="en-agenda-vazia"><h3>Nenhum atendimento agendado</h3><p>Se houver disponibilidade da equipe, use Solicitar à recepção.</p></div>'}
       ${pagina>0||r.mais?`<div class="acoes en-paginacao"><button class="secundario" id="en-pag-anterior" ${pagina===0?'disabled':''}>Anteriores</button><span>Página ${pagina+1}</span><button class="secundario" id="en-pag-proxima" ${r.mais?'':'disabled'}>Próximos</button></div>`:''}`;
@@ -89,7 +90,7 @@ export function criarPlanejamentoEnfermagem({estado,api,esc,dia,hora,montar,exec
         const r=await api(base+'/periodo',{inicio:`${d}T${i}:00`,fim:`${d}T${f}:00`});
         if(!ativo()||c!==consulta)return;
         if(r.inicio<=r.atualizadoEm){alvo.textContent='Escolha um período que ainda não começou.';return;}
-        referencia=r;alvo.textContent=`${r.total} já agendados nesse período${r.bloqueios.length?' · há bloqueios de agenda':''}. A quantidade solicitada é adicional.`;botao.disabled=false;conferir.hidden=true;
+        referencia=r;alvo.textContent=`${contar(r.total,'já agendado','já agendados')} nesse período${r.bloqueios.length?' · há bloqueios de agenda':''}. A quantidade solicitada é adicional.`;botao.disabled=false;conferir.hidden=true;
       }catch(err){if(ativo()&&c===consulta){alvo.textContent='Não foi possível conferir a agenda. Tente novamente.';conferir.hidden=false;}}
       finally{if(ativo()&&c===consulta)conferir.disabled=false;}
     }
@@ -126,7 +127,7 @@ export function criarPlanejamentoEnfermagem({estado,api,esc,dia,hora,montar,exec
   async function detalhe(id){
     const e=estado(),g=geracao;
     const d=await api(base+'/pedidos/'+id);if(!vigente(g,e))return;const p=d.pedido;
-    dialogo('Pedido à recepção',`<p><strong>${dia(p.inicio)} · ${hora(p.inicio)}–${hora(p.fim)}</strong></p><p>Até ${p.quantidade} atendimentos adicionais · ${esc(p.modalidade)}</p><p>${esc(rotulo(p.situacao))}</p><p class="texto">${esc(p.observacao)}</p>
+    dialogo('Pedido à recepção',`<p><strong>${dia(p.inicio)} · ${hora(p.inicio)}–${hora(p.fim)}</strong></p><p>Até ${contar(p.quantidade,'atendimento adicional','atendimentos adicionais')} · ${esc(p.modalidade)}</p><p>${esc(rotulo(p.situacao))}</p><p class="texto">${esc(p.observacao)}</p>
       ${d.agendaAlterada?'<p class="planejamento-alerta">A agenda mudou desde o envio. A recepção precisa conferir o período atual.</p>':''}
       <h3>Histórico do aviso</h3><ol>${d.historico.map(h=>`<li>${dia(h.em)} ${hora(h.em)} · ${esc(h.autor)} · ${esc(h.acao)}${h.observacao?`<p class="texto">${esc(h.observacao)}</p>`:''}</li>`).join('')}</ol>`,
       `${p.podeRetirar?'<button id="en-retirar" class="secundario">Retirar pedido</button>':''}<button data-fechar>Fechar</button>`);
