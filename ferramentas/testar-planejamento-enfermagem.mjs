@@ -12,7 +12,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(),context=await browser.newContext({viewport:{width:1180,height:900}}),page=await context.newPage();
-const erros=[],envios=[],pedidos=[];let falhaPeriodo=false,perderResposta=true,testarEscape=true;
+const erros=[],envios=[],pedidos=[];let falhaPeriodo=false,perderResposta=true,testarEscape=true,umSo=false;
 const dia=new Date(Date.now()+172800000).toISOString().slice(0,10);
 const somar=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
 let periodo;
@@ -26,12 +26,14 @@ await page.route('**/api/**',async route=>{
   else if(p==='/api/clinico/safeid')json={habilitado:false};
   else if(p==='/api/posto/infusoes')json={itens:[],total:0,mais:false,resumo:{}};
   else if(p==='/api/posto/enfermagem/sessoes/buscar')json={itens:[],mais:false};
-  else if(p==='/api/posto/enfermagem/planejamento/semana')json=Array.from({length:7},(_,i)=>{const total=somar(body.inicio,i)===dia?6:[14,12,9,4,8,0,0][i];return {dia:somar(body.inicio,i),total,bsv:Math.max(0,total-2),bsvAcupuntura:total?1:0,bloqueios:0};});
+  else if(p==='/api/posto/enfermagem/planejamento/semana')json=Array.from({length:7},(_,i)=>{const total=somar(body.inicio,i)===dia?(umSo?1:6):[14,12,9,4,8,0,0][i];return {dia:somar(body.inicio,i),total,bsv:Math.max(0,total-2),bsvAcupuntura:total?1:0,bloqueios:0};});
   else if(p==='/api/posto/enfermagem/planejamento/periodo'){
     if(falhaPeriodo){await route.fulfill({status:503,json:{erro:'Falha simulada'}});return;}
     periodo={...body,total:6,bsv:4,bsvAcupuntura:1,outrasModalidades:1,referencia:'referencia-sintetica',atualizadoEm:new Date().toISOString().slice(0,19),
       horarios:['Ana Luiza Ferreira','Carlos Eduardo Souza','Beatriz Almeida','Marcos Paulo Lima','Helena Costa','Rafael Oliveira'].map((nome,i)=>({id:i+1,paciente:testarEscape&&i===0?'Paciente fictício <script>alert(1)</script>':nome,
-        inicio:body.inicio.slice(0,10)+`T${String(8+i).padStart(2,'0')}:00:00`,fim:body.inicio.slice(0,10)+`T${String(8+i).padStart(2,'0')}:30:00`,modalidade:i===4?'BSV + acupuntura':i===5?'Consulta':'BSV',medico:'Dra. Mariana · demonstração',sala:'Sala 1',situacao:'Agendado'})),bloqueios:[],mais:false};json=periodo;
+        inicio:body.inicio.slice(0,10)+`T${String(8+i).padStart(2,'0')}:00:00`,fim:body.inicio.slice(0,10)+`T${String(8+i).padStart(2,'0')}:30:00`,modalidade:i===4?'BSV + acupuntura':i===5?'Consulta':'BSV',medico:'Dra. Mariana · demonstração',sala:'Sala 1',situacao:'Agendado'})),bloqueios:[],mais:false};
+    if(umSo)periodo={...periodo,total:1,bsv:0,bsvAcupuntura:0,horarios:periodo.horarios.slice(5)};
+    json=periodo;
   }
   else if(p==='/api/posto/enfermagem/planejamento/pedidos'&&req.method()==='GET')json=pedidos;
   else if(p==='/api/posto/enfermagem/planejamento/pedidos'){
@@ -76,6 +78,24 @@ try{
   await page.getByRole('heading',{name:'Ana Luiza Ferreira',exact:true}).waitFor();
   assert.equal(await page.locator('#en-pedido').count(),0,'Agenda vem antes do formulário');
   assert.equal(await page.locator('[data-en-dia]').count(),7);
+  // Com um paciente só, a contagem sai no singular na semana, no resumo do dia e no pedido;
+  // com mais de um, no plural (o mesmo dia, antes e depois).
+  const contagens=async()=>({semana:(await escolhido.locator('.en-dia-total').innerText()).replace(/\s+/g,' ').trim(),
+    lida:(await escolhido.getAttribute('aria-label')).split(', ').pop(),
+    dia:await page.locator('.en-dia-resumo strong').innerText(),outras:(await page.locator('.en-dia-resumo span').innerText()).split(' · ').pop()});
+  assert.deepEqual(await contagens(),{semana:'6 agendados',lida:'6 agendados',dia:'6 agendados',outras:'1 outra modalidade'});
+  umSo=true;
+  await page.getByRole('button',{name:'Atualizar agenda e avisos'}).click();
+  await page.locator('.en-dia-resumo strong').filter({hasText:/^1 /}).waitFor();
+  assert.deepEqual(await contagens(),{semana:'1 agendado',lida:'1 agendado',dia:'1 agendado',outras:'1 outra modalidade'});
+  await validar('um-paciente');
+  await page.getByRole('button',{name:'Solicitar à recepção',exact:true}).click();
+  await page.locator('#en-enviar:not([disabled])').waitFor();
+  assert.match(await page.locator('#en-contexto-pedido').innerText(),/^1 já agendado nesse período/);
+  await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+  umSo=false;
+  await page.getByRole('button',{name:'Atualizar agenda e avisos'}).click();
+  await page.locator('.en-dia-resumo strong').filter({hasText:/^6 /}).waitFor();
   await validar('consulta');
   await page.getByRole('button',{name:'Solicitar à recepção',exact:true}).click();
   await page.locator('#en-enviar:not([disabled])').waitFor();

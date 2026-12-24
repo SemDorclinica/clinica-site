@@ -99,6 +99,8 @@ try{
   await page.evaluate(()=>document.documentElement.style.fontSize='');
   await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'artifacts/agenda-clinica-desktop.png',fullPage:true});await page.setViewportSize({width:820,height:1180});
   assert.equal(await page.locator('img[src="x"]').count(),0,'Nome do paciente não vira HTML');
+  // D10: o número concorda com a palavra também quando há um só.
+  assert.match(await page.locator('.agenda-cabecalho').innerText(),/\b1 atendimento · 1 a concluir/);
   // Evolução pendente (dez/2026): o aviso de dia anterior, com o Evoluir agora, sem menção a guia.
   await page.getByText('Você tem 1 atendimento de dia anterior sem evolução. Evolua para que ele conte no seu repasse.',{exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:/Evoluir agora/}).count(),1);
@@ -155,9 +157,11 @@ try{
 
   await page.getByRole('tab',{name:'Mapa corporal',exact:true}).click();await page.getByText('Adicionar ponto pelo teclado',{exact:true}).click();
   await page.getByLabel('Ponto (opcional)',{exact:true}).fill('IG4');await page.getByRole('button',{name:'Adicionar ponto',exact:true}).click();
-  assert.equal(await page.locator('circle.ponto').count(),1);await responsivo();await acessivel();
+  assert.equal(await page.locator('circle.ponto').count(),1);await page.getByRole('heading',{name:'1 ponto marcado',exact:true}).waitFor();await responsivo();await acessivel();
+  await page.screenshot({path:'artifacts/mapa-um-ponto.png',fullPage:true});
   await page.getByRole('button',{name:'Guardar pontos como modelo'}).click();await page.getByLabel('Nome do modelo').fill('Modelo fictício');await page.getByRole('button',{name:'Guardar modelo',exact:true}).click();
   await page.getByText('Modelo de pontos guardado para este paciente.').waitFor();
+  await page.getByRole('tab',{name:'Histórico',exact:true}).click();await page.getByText('1 registro recente',{exact:true}).waitFor();
   await page.getByRole('tab',{name:'Prescrições e documentos'}).click();
   await page.locator('[data-acao=copiar-documento][data-id="41"]').click();
   assert.equal(await page.locator('#tipo-documento').inputValue(),'receita');

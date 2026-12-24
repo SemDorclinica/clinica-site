@@ -1,5 +1,6 @@
 import {vincularPreparoCompartilhado} from './grupos-infusao.js';
 import {editorTexto,juntar} from './texto-formatado.js';
+import {quantidade} from './contagem.js';
 const tipos={Receita:'receita',Atestado:'atestado',PedidoExame:'exame',Comparecimento:'comparecimento',RelatorioEvolucao:'relatorio',Anamnese:'anamnese'};
 const codigos={receita:0,'controle-especial':0,infusao:0,atestado:1,comparecimento:2,exame:3,relatorio:4,anamnese:6};
 const normal=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
@@ -31,7 +32,7 @@ export async function prepararModelos({dialog,api,executar,recibo,limparRecibo,p
     const encontrados=modelos.filter(m=>(m.paraInfusao?'infusao':tipos[m.tipo])===(tipo.value==='controle-especial'?'receita':tipo.value)&&normal(m.nome).includes(normal(busca.value.trim())));
     opcoes=encontrados.slice(0,30);indice=-1;lista.replaceChildren();busca.removeAttribute('aria-activedescendant');
     for(const [n,m] of opcoes.entries()){const li=document.createElement('li');li.id='modelo-opcao-'+m.id;li.setAttribute('role','option');li.setAttribute('aria-selected','false');li.textContent=m.nome;li.onmousedown=e=>e.preventDefault();li.onclick=()=>escolher(m);lista.append(li);}
-    situacao.textContent=encontrados.length?`${encontrados.length} modelo(s) encontrado(s).${encontrados.length>30?' Continue digitando para refinar.':''}`:(somenteAplicar?'Nenhum modelo encontrado para este tipo. Para criar um, use o menu Modelos.':'Nenhum modelo encontrado para este tipo. Você pode salvar um novo abaixo.');
+    situacao.textContent=encontrados.length?`${quantidade(encontrados.length,'modelo encontrado','modelos encontrados')}.${encontrados.length>30?' Continue digitando para refinar.':''}`:(somenteAplicar?'Nenhum modelo encontrado para este tipo. Para criar um, use o menu Modelos.':'Nenhum modelo encontrado para este tipo. Você pode salvar um novo abaixo.');
     lista.hidden=!opcoes.length;busca.setAttribute('aria-expanded',String(opcoes.length>0));
   }
   function escolher(m){selecionado=m;busca.value=m.nome;previa.textContent=conteudo(m).texto;previa.hidden=false;situacao.textContent=`Selecionado: ${m.nome}. Confira a prévia antes de usar.`;fechar();estadoBotoes();}
